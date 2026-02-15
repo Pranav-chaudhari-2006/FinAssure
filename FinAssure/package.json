@@ -1,0 +1,8 @@
+{
+    "name": "finassure",
+    "version": "1.0.0",
+    "private": true,
+    "scripts": {
+        "build": "npm install --prefix frontend --legacy-peer-deps && cd frontend && CI=false npm run build && cd .. && rm -rf build && mv frontend/build build"
+    }
+}

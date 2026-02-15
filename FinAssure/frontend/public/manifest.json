@@ -1,0 +1,16 @@
+{
+    "short_name": "FinAssure",
+    "name": "FinAssure - Financial Companion",
+    "icons": [
+        {
+            "src": "favicon.svg",
+            "sizes": "192x192 512x512 any",
+            "type": "image/svg+xml",
+            "purpose": "any maskable"
+        }
+    ],
+    "start_url": ".",
+    "display": "standalone",
+    "theme_color": "#020617",
+    "background_color": "#020617"
+}

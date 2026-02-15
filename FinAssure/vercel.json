@@ -1,0 +1,11 @@
+{
+    "buildCommand": "npm install --prefix frontend --legacy-peer-deps && cd frontend && CI=false npm run build",
+    "outputDirectory": "build",
+    "framework": "create-react-app",
+    "crons": [
+        {
+            "path": "/api/send-reminders",
+            "schedule": "0 0 * * *"
+        }
+    ]
+}

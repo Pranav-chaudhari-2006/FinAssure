@@ -1,0 +1,11 @@
+{
+    "version": 2,
+    "buildCommand": "cd FinAssure && CI=false npm install --legacy-peer-deps && npm run build",
+    "outputDirectory": "FinAssure/build",
+    "rewrites": [
+        {
+            "source": "/(.*)",
+            "destination": "/index.html"
+        }
+    ]
+}
