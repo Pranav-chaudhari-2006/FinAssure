@@ -280,8 +280,12 @@ export const aiAPI = {
     reader.onerror = error => reject(error);
   }),
   callOpenRouter: async (messages, modelType = 'general', responseFormat = null) => {
-    let OPENROUTER_API_KEY = process.env.REACT_APP_OPENROUTER_API_KEY;
-    if (!OPENROUTER_API_KEY) throw new Error("OpenRouter API Key missing");
+    const OPENROUTER_API_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY || "").trim();
+    if (!OPENROUTER_API_KEY) {
+      console.error("[Neural Core] CRITICAL: API Key is missing. Check your .env file.");
+      throw new Error("Neural Sync Failure: API Key missing");
+    }
+
     const models = {
       general: [
         "google/gemini-2.0-flash-001",
@@ -289,38 +293,57 @@ export const aiAPI = {
         "anthropic/claude-3-haiku",
         "meta-llama/llama-3.1-8b-instruct:free",
         "mistralai/mistral-7b-instruct:free",
-        "google/gemini-pro-1.5",
-        "perplexity/sonar-reasoning"
+        "google/gemini-flash-1.5",
+        "microsoft/phi-3-mini-128k-instruct:free"
       ],
       vision: [
         "google/gemini-2.0-flash-001",
         "openai/gpt-4o-mini",
         "mistralai/pixtral-12b",
-        "qwen/qwen-2-vl-7b-instruct"
+        "qwen/qwen-2-vl-7b-instruct",
+        "google/gemini-flash-1.5"
       ],
       deep: [
         "openai/gpt-4o-mini",
         "anthropic/claude-3-sonnet",
+        "meta-llama/llama-3.1-405b",
+        "google/gemini-pro-1.5",
         "meta-llama/llama-3.1-70b-instruct"
-      ],
-      online: [
-        "google/gemini-2.0-flash-001",
-        "perplexity/llama-3-sonar-large-32k-online"
       ]
     };
+
     const selectedModels = models[modelType] || models.general;
     let lastError = null;
+
     for (const model of selectedModels) {
       try {
-        console.log(`[AI] Trying model: ${model}`);
+        console.log(`[Neural Core] Attempting model: ${model} (${modelType})`);
         const response = await axios.post('https://openrouter.ai/api/v1/chat/completions',
-          { model, messages, temperature: 0.3, response_format: responseFormat },
-          { headers: { 'Authorization': `Bearer ${OPENROUTER_API_KEY}`, 'Content-Type': 'application/json', 'HTTP-Referer': 'https://finassure.app', 'X-Title': 'FinAssure' } }
+          {
+            model,
+            messages,
+            temperature: modelType === 'deep' ? 0.1 : 0.4,
+            response_format: responseFormat
+          },
+          {
+            headers: {
+              'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
+              'Content-Type': 'application/json',
+              'HTTP-Referer': 'https://finassure.app',
+              'X-Title': 'FinAssure'
+            }
+          }
         );
-        if (response.data && response.data.choices && response.data.choices.length > 0) return response.data.choices[0].message.content;
-      } catch (error) { lastError = error; }
+        if (response.data?.choices?.[0]?.message?.content) {
+          console.log(`[Neural Core] SUCCESS with ${model}`);
+          return response.data.choices[0].message.content;
+        }
+      } catch (error) {
+        lastError = error;
+        console.warn(`[Neural Core] Model ${model} failed:`, error.response?.data?.error?.message || error.message);
+      }
     }
-    throw lastError || new Error("All AI models failed");
+    throw lastError || new Error("All AI models in the neural chain failed.");
   },
   checkStatus: async () => {
     try {
@@ -385,80 +408,66 @@ export const aiAPI = {
     } catch (error) { return { savingsRate: "N/A", freedomScore: 0, analysis: "Analysis failed.", actions: [] }; }
   },
   getSavingsSuggestions: async (expenses) => {
-    const apiKey = process.env.REACT_APP_OPENROUTER_API_KEY;
-    const models = [
-      "meta-llama/llama-3.1-8b-instruct:free",
-      "mistralai/mistral-7b-instruct:free",
-      "microsoft/phi-3-mini-128k-instruct:free",
-      "qwen/qwen-2-7b-instruct:free"
-    ];
-
     const expenseSummary = (expenses && expenses.length > 0)
       ? expenses.slice(0, 15).map(e => `${e.category}: ₹${e.amount}`).join(", ")
       : "No recent expenses recorded yet.";
 
-    for (const model of models) {
-      try {
-        console.log(`[AI Insights] Attempting with model: ${model}`);
-        const response = await axios.post("https://openrouter.ai/api/v1/chat/completions", {
-          model: model,
-          messages: [
-            {
-              role: "system",
-              content: "You are a senior financial optimization bot. Analyze expenses and provide 3 high-impact savings suggestions. If no data, give 3 professional habits. Respond ONLY with a raw JSON array. NO MARKDOWN."
-            },
-            {
-              role: "user",
-              content: `Data: ${expenseSummary}. Output Format: [{"title": "String", "description": "String", "impact": "High/Med", "category": "String", "currentSpending": "Number", "suggestedSpending": "Number", "potentialSavings": "Number", "tip": "String"}].`
-            }
-          ],
-          temperature: 0.2
-        }, {
-          headers: {
-            "Authorization": `Bearer ${apiKey}`,
-            "Content-Type": "application/json",
-            "HTTP-Referer": "https://finassure.app",
-            "X-Title": "FinAssure"
-          }
-        });
-
-        const content = response.data.choices[0].message.content;
-        const cleanJson = content?.replace(/```json/g, '').replace(/```/g, '').trim();
-        if (!cleanJson) continue;
-
-        let parsed = JSON.parse(cleanJson);
-        if (!Array.isArray(parsed) && parsed.suggestions) parsed = parsed.suggestions;
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      } catch (error) {
-        console.warn(`[AI Insights] ${model} failed, moving to next...`);
+    const messages = [
+      {
+        role: "system",
+        content: "You are a senior financial optimization bot. Analyze expenses and provide 3 high-impact savings suggestions. If no data, give 3 professional habits. Respond ONLY with a raw JSON array. NO MARKDOWN."
+      },
+      {
+        role: "user",
+        content: `Data: ${expenseSummary}. Output Format: [{"title": "String", "description": "String", "impact": "High/Med", "category": "String", "currentSpending": "Number", "suggestedSpending": "Number", "potentialSavings": "Number", "tip": "String"}].`
       }
+    ];
+
+    try {
+      const content = await aiAPI.callOpenRouter(messages, 'general', { type: "json_object" });
+      const cleanJson = content?.replace(/```json/g, '').replace(/```/g, '').trim();
+      if (!cleanJson) return [];
+
+      let parsed = JSON.parse(cleanJson);
+      if (!Array.isArray(parsed) && parsed.suggestions) parsed = parsed.suggestions;
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (error) {
+      console.error("[AI Insights] Failed to generate suggestions:", error);
+      return [];
     }
-    throw new Error("All intelligence models exhausted.");
   },
   scanReceipt: async (file) => {
-    console.log("Scanning receipt with Single-Pass AI Pipeline...");
-    let apiKey = process.env.REACT_APP_OPENROUTER_API_KEY;
+    console.log("[Neural Scan] Starting Single-Pass AI Pipeline...");
     try {
       const base64Image = await aiAPI.fileToBase64(file);
-      const headers = { "Authorization": `Bearer ${apiKey}`, "Content-Type": "application/json", "HTTP-Referer": window.location.origin, "X-Title": "FinAssure" };
       const categories = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Education", "Others", "Groceries", "Rent", "Utilities"];
-      // Single-Pass Extraction (Gemini 2.0 Flash)
-      console.log("AI Scan: Extraction (Gemini 2.0 Flash)...");
-      const aiResponse = await axios.post("https://openrouter.ai/api/v1/chat/completions", {
-        model: "google/gemini-2.0-flash-001",
-        messages: [
-          {
-            role: "user", content: [
-              { type: "text", text: `Analyze this receipt. 1. Identify Total Amount & Currency. 2. If currency is NOT INR, CONVERT it to INR (approx: USD=86, EUR=92, GBP=108, AED=23). Return "amount" as the final INR number. 3. "description" MUST be the Merchant/Shop Name (e.g. 'Starbucks', 'Uber'). 4. "category" MUST be inferred from items purchased (STRICTLY choose from: ${categories.join(", ")}). Return strictly a flat JSON object: { "amount": number, "date": "YYYY-MM-DD", "description": "Merchant Name", "category": "Category" }` },
-              { type: "image_url", image_url: { url: base64Image } }
-            ]
-          }
-        ]
-      }, { headers });
-      let dataAI = aiResponse.data.choices[0].message.content.replace(/```json/g, '').replace(/```/g, '').trim();
-      const finalData = JSON.parse(dataAI);
-      return { ...finalData, models_used: ["google/gemini-2.0-flash-001"] };
-    } catch (error) { console.error("AI Scan failed:", error); throw new Error("Failed to scan receipt. Please try manual entry."); }
+
+      const messages = [
+        {
+          role: "system",
+          content: `You are a precision financial OCR engine. Extract data from this receipt with 100% accuracy.
+          RULES:
+          1. Return JSON only.
+          2. Category MUST be one of: ${categories.join(', ')}.
+          3. Convert all amounts to numbers.
+          4. Date format: YYYY-MM-DD.`
+        },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "Analyze this receipt image and return JSON: {merchant, amount, date, category, description, currency}." },
+            { type: "image_url", image_url: { url: base64Image } }
+          ]
+        }
+      ];
+
+      const content = await aiAPI.callOpenRouter(messages, 'vision', { type: "json_object" });
+      const cleanJson = content.replace(/```json/g, '').replace(/```/g, '').trim();
+      return JSON.parse(cleanJson);
+    } catch (error) {
+      console.error("[Neural Scan] Pipeline failed:", error);
+      throw new Error("Receipt scanning failed. Please ensure the image is clear and try again.");
+    }
   }
 };
 
