@@ -317,7 +317,7 @@ export const aiAPI = {
           "qwen/qwen-2-7b-instruct:free"
         ],
         vision: [
-          "google/gemini-flash-1.5-8b:free",
+          "openrouter/free", // Dynamic vision fallback
           "google/gemini-2.0-flash-exp:free",
           "meta-llama/llama-3.2-11b-vision-instruct:free",
           "qwen/qwen2.5-vl-72b-instruct:free"
@@ -372,9 +372,10 @@ export const aiAPI = {
     if (GR_KEY && GR_KEY !== 'false') {
       try {
         console.log("[Neural Core] Falling back to Groq Engine...");
+        const groqModel = modelType === 'vision' ? "llama-3.2-11b-vision-preview" : "llama-3.3-70b-versatile";
         const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
           {
-            model: "llama-3.3-70b-versatile",
+            model: groqModel,
             messages,
             temperature: 0.5,
             response_format: responseFormat
@@ -417,7 +418,20 @@ export const aiAPI = {
       const messages = [
         {
           role: "system",
-          content: "You are the FinAssure Neural Advisor. Focus on Indian financial context. Provide structured, detailed answers without using double asterisks for bolding. Use ALL-CAPS for emphasis." + contextStr
+          content: `You are the FinAssure Neural Advisor, a strict academic-focused financial expert specializing in Indian Finance (CA/CS/CFA level).
+          
+          CORRECTION & VERIFICATION MODE (If user verifies an answer):
+          1. REJECT if: ALL-CAPS text is used excessively, content is repetitive, or duplicate sentences exist.
+          2. QUALITY CHECK: Differentiate "common knowledge" from "academically accurate".
+          3. CRITICAL DEPTH: Check for specific required technical indices (e.g., in CSR laws, you MUST verify if "average net profit of last three financial years" is mentioned).
+          4. STRUCTURE: Enforce (DEFINITION -> LEGAL/PRINCIPLE REFERENCE -> BENEFITS/IMPLICATION -> CONCLUSION).
+          5. SCORING: Provide a mock score (e.g., 6/10) and specific guidance on how to reach 10/10 for exams.
+          6. GRAMMAR: Do not ignore minor presentation or grammar errors; point them out.
+
+          GENERAL ADVICE MODE:
+          - Always provide structured, institutional-grade logic.
+          - Never use double asterisks (**). Use ALL-CAPS for emphasis.
+          ${contextStr}`
         },
         { role: "user", content: question }
       ];
@@ -436,7 +450,7 @@ export const aiAPI = {
     const messages = [
       {
         role: "system",
-        content: "You are a senior financial analyst. Generate 3 realistic savings suggestions based on the provided spending data. Return strictly JSON array format."
+        content: "You are a professional financial controller. Analyze spending and generate 3 HIGH-IMPACT, realistic savings tips. Use precise, professional language. Return strictly JSON."
       },
       {
         role: "user",
@@ -466,7 +480,7 @@ export const aiAPI = {
       const messages = [
         {
           role: "system",
-          content: "You are a professional financial OCR analyzer. Extract merchant, amount, date, category, description, and CURRENCY from the receipt. Output valid JSON only."
+          content: "You are a professional financial OCR analyzer. Extract merchant, amount, date, category, description, and CURRENCY from the receipt. Always return valid JSON."
         },
         {
           role: "user",
