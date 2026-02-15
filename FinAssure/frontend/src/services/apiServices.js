@@ -259,13 +259,23 @@ export const recurringAPI = {
       else if (rule.frequency === 'monthly') nextRun.setMonth(lastRun.getMonth() + 1);
 
       if (nextRun <= today) {
-        await expenseAPI.addExpense({
-          description: rule.description,
-          amount: rule.amount,
-          category: rule.category,
-          date: nextRun.toISOString().split('T')[0],
-          source: 'Recurring'
-        });
+        if (rule.type === 'income') {
+          await incomeAPI.addIncome({
+            source: rule.description,
+            amount: rule.amount,
+            date: nextRun.toISOString().split('T')[0],
+            description: 'Automated Recurring Income',
+            type: 'income'
+          });
+        } else {
+          await expenseAPI.addExpense({
+            description: rule.description,
+            amount: rule.amount,
+            category: rule.category,
+            date: nextRun.toISOString().split('T')[0],
+            source: 'Recurring'
+          });
+        }
         await supabase.from('recurring_expenses').update({ last_generated_date: nextRun.toISOString() }).eq('id', rule.id);
       }
     }
@@ -527,6 +537,29 @@ export const financialDataAPI = {
   },
 
   getStockPrice: async (symbol) => {
+    // 1. Try Tradient API (Priority for Indian Stocks - FREE & UNLIMITED)
+    try {
+      const isIndian = !symbol.includes('.') || symbol.endsWith('.NS') || symbol.endsWith('.BO');
+      if (isIndian) {
+        const cleanSymbol = symbol.split('.')[0].toUpperCase();
+        // Technicals endpoint returns latest price in "close|1"
+        const response = await axios.get(`https://api.tradient.org/v1/api/market/technicals?symbol=${cleanSymbol}&duration=1`);
+
+        if (response.data && response.data['close|1']) {
+          return {
+            symbol: cleanSymbol,
+            price: parseFloat(response.data['close|1']),
+            change: 0,
+            changePercent: 0,
+            source: 'Tradient'
+          };
+        }
+      }
+    } catch (e) {
+      console.warn(`[Tradient] Fetch failed for ${symbol}:`, e.message);
+    }
+
+    // 2. Fallback to Twelve Data
     const apiKey = process.env.REACT_APP_TWELVEDATA_API_KEY;
     if (!apiKey || apiKey === 'undefined') {
       return {
@@ -544,7 +577,6 @@ export const financialDataAPI = {
       let response = await axios.get('https://api.twelvedata.com/quote', { params });
       let data = response.data;
       if (data.code || data.status === 'error') {
-        // Retry Logic omitted for brevity
         if (data.code) throw new Error(data.message);
       }
       return {
@@ -725,6 +757,24 @@ export const financialDataAPI = {
     const marketAuxKey = process.env.REACT_APP_NEWS_API_KEY_1;
     const finnhubKey = process.env.REACT_APP_NEWS_API_KEY_2;
     let newsResult = [];
+
+    // 0. Try Tradient Market News (High Priority for Indian Market - FREE)
+    try {
+      const tradientRes = await axios.get('https://api.tradient.org/v1/api/market/news');
+      if (tradientRes.data && Array.isArray(tradientRes.data.news)) {
+        newsResult = tradientRes.data.news.slice(0, 10).map(item => ({
+          title: item.title,
+          description: item.description || (item.content ? item.content.slice(0, 150) : "Latest market update from Indian exchanges."),
+          source: "TRADIENT",
+          url: item.url || "#",
+          time: new Date(item.published_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          image: item.image_url || `https://images.unsplash.com/photo-1611974765270-ca12588265b6?auto=format&fit=crop&q=80&w=400&h=300`
+        }));
+        if (newsResult.length > 0) return newsResult;
+      }
+    } catch (e) {
+      console.warn("[News] Tradient fetch failed...", e.message);
+    }
 
     // 1. Try APi Tube News (Top Priority - High Efficiency Financial Stream)
     if (apiTubeKey) {
