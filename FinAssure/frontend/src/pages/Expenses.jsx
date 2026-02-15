@@ -689,21 +689,36 @@ const Expenses = () => {
       {/* Recurring Dialog */}
       <Dialog open={isRecurringDialogOpen} onOpenChange={setIsRecurringDialogOpen}>
         <DialogContent className="bg-slate-900 border-slate-800 text-white max-w-2xl">
-          <DialogHeader><DialogTitle>Recurring Rules</DialogTitle></DialogHeader>
-          <div className="space-y-2 mt-4 max-h-[60vh] overflow-y-auto">
-            {recurringList.map(r => (
-              <div key={r.id} className="flex justify-between items-center p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-                <div className="text-sm">
-                  <p className="font-bold text-white">{r.description}</p>
-                  <p className="text-slate-400 text-xs">{r.frequency} • ₹{r.amount}</p>
+          <DialogHeader className="flex flex-row items-center justify-between">
+            <DialogTitle>Recurring Rules</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 mt-4">
+            <Button
+              onClick={() => {
+                setIsRecurringDialogOpen(false);
+                setNewExpense(prev => ({ ...prev, isRecurring: true }));
+                setIsAddDialogOpen(true);
+              }}
+              className="w-full h-12 bg-gradient-to-r from-cyan-600/20 to-blue-600/20 hover:from-cyan-600/30 hover:to-blue-600/30 border border-cyan-500/30 text-cyan-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg"
+            >
+              <Plus size={16} /> ADD RECURRING TRANSACTION
+            </Button>
+
+            <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+              {recurringList.map(r => (
+                <div key={r.id} className="flex justify-between items-center p-3 bg-slate-800/50 rounded-lg border border-slate-700">
+                  <div className="text-sm">
+                    <p className="font-bold text-white">{r.description}</p>
+                    <p className="text-slate-400 text-xs">{r.frequency} • ₹{r.amount}</p>
+                  </div>
+                  <div className="flex gap-2">
+                    <Switch checked={r.is_active} onCheckedChange={c => handleToggleRecurring(r.id, c)} />
+                    <Button variant="ghost" size="icon" onClick={() => handleDeleteRecurring(r.id)}><Trash2 size={14} className="text-red-400" /></Button>
+                  </div>
                 </div>
-                <div className="flex gap-2">
-                  <Switch checked={r.is_active} onCheckedChange={c => handleToggleRecurring(r.id, c)} />
-                  <Button variant="ghost" size="icon" onClick={() => handleDeleteRecurring(r.id)}><Trash2 size={14} className="text-red-400" /></Button>
-                </div>
-              </div>
-            ))}
-            {recurringList.length === 0 && <p className="text-center text-slate-500 text-sm">No rules set.</p>}
+              ))}
+              {recurringList.length === 0 && <p className="text-center text-slate-500 text-sm">No rules set.</p>}
+            </div>
           </div>
         </DialogContent>
       </Dialog>
