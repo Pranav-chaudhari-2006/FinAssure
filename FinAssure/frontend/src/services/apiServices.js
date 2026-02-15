@@ -282,8 +282,17 @@ export const recurringAPI = {
   }
 };
 
-const OPENROUTER_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY || "").trim();
-const GROQ_KEY = (process.env.REACT_APP_GROQ_API_KEY || "").trim();
+const getSafeEnv = (key) => {
+  const val = (process.env[key] || process.env[`REACT_APP_${key}`] || "").trim();
+  return val;
+};
+
+// Diagnostic: Log which keys are visible (censored)
+console.log('[Neural Link] System Handshake:', {
+  OR_PATH: !!getSafeEnv('OPENROUTER_API_KEY'),
+  GROQ_PATH: !!getSafeEnv('GROQ_API_KEY'),
+  ENV: process.env.NODE_ENV
+});
 
 export const aiAPI = {
   fileToBase64: (file) => new Promise((resolve, reject) => {
@@ -293,8 +302,11 @@ export const aiAPI = {
     reader.onerror = error => reject(error);
   }),
   callOpenRouter: async (messages, modelType = 'general', responseFormat = null) => {
+    const OR_KEY = getSafeEnv('OPENROUTER_API_KEY');
+    const GR_KEY = getSafeEnv('GROQ_API_KEY');
+
     // Priority 1: OpenRouter
-    if (OPENROUTER_KEY) {
+    if (OR_KEY && OR_KEY !== 'false') {
       const models = {
         general: [
           "google/gemini-2.0-flash-exp:free",
@@ -330,7 +342,7 @@ export const aiAPI = {
             },
             {
               headers: {
-                'Authorization': `Bearer ${OPENROUTER_KEY}`,
+                'Authorization': `Bearer ${OR_KEY}`,
                 'Content-Type': 'application/json',
                 'HTTP-Referer': 'https://finassure.app',
                 'X-Title': 'FinAssure'
@@ -347,13 +359,13 @@ export const aiAPI = {
           lastError = error;
           const msg = error.response?.data?.error?.message || error.message;
           console.warn(`[Neural Core] ${model} failed:`, msg);
-          if (error.response?.status === 401) break; // Key issue, move to Groq
+          if (error.response?.status === 401) break; // Key issue, fall to Groq
         }
       }
     }
 
     // Priority 2: Groq Fallback
-    if (GROQ_KEY) {
+    if (GR_KEY && GR_KEY !== 'false') {
       try {
         console.log("[Neural Core] Falling back to Groq Llama-3.3...");
         const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
@@ -365,7 +377,7 @@ export const aiAPI = {
           },
           {
             headers: {
-              'Authorization': `Bearer ${GROQ_KEY}`,
+              'Authorization': `Bearer ${GR_KEY}`,
               'Content-Type': 'application/json'
             }
           }
@@ -376,20 +388,23 @@ export const aiAPI = {
       }
     }
 
-    throw new Error("Neural Sync Failure: AI engines disconnected. Please verify your OpenRouter or Groq keys.");
+    throw new Error("Neural Sync Failure: AI engines disconnected. Please verify your OpenRouter or Groq keys and REDEPLOY on Vercel.");
   },
   checkStatus: async () => {
     try {
-      if (!OPENROUTER_KEY && !GROQ_KEY) return false;
-      if (OPENROUTER_KEY) {
+      const OR_KEY = getSafeEnv('OPENROUTER_API_KEY');
+      const GR_KEY = getSafeEnv('GROQ_API_KEY');
+
+      if (!OR_KEY && !GR_KEY) return false;
+      if (OR_KEY && OR_KEY !== 'false') {
         const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
-          headers: { 'Authorization': `Bearer ${OPENROUTER_KEY}` }
+          headers: { 'Authorization': `Bearer ${OR_KEY}` }
         });
         if (response.data) return true;
       }
-      return !!GROQ_KEY;
+      return !!GR_KEY;
     } catch (e) {
-      return !!GROQ_KEY;
+      return !!getSafeEnv('GROQ_API_KEY');
     }
   },
   getFinancialAdvice: async (question, context = null) => {
