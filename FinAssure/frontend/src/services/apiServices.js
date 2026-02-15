@@ -362,23 +362,17 @@ export const aiAPI = {
         return false;
       }
 
-      // Probing connection with a lightweight model instead of auth endpoint
-      const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-        model: "mistralai/mistral-7b-instruct:free",
-        messages: [{ role: "user", content: "ping" }],
-        max_tokens: 1
-      }, {
+      // Using the auth endpoint is much more reliable than trying to hit a model for a status check
+      const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
         headers: {
           'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
           'HTTP-Referer': 'https://finassure.app',
           'X-Title': 'FinAssure'
-        },
-        timeout: 5000
+        }
       });
-
-      return !!response.data?.choices;
+      return !!response.data;
     } catch (e) {
-      console.warn("[Neural Diagnostic] Connection probe failed:", e.response?.data?.error?.message || e.message);
+      console.error("[Neural Diagnostic] Offline:", e.message);
       return false;
     }
   },

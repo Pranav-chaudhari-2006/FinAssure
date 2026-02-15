@@ -167,7 +167,7 @@ const Income = () => {
                             <Link to="/dashboard" className="p-2 hover:bg-white/5 rounded-full transition-colors">
                                 <ArrowLeft size={20} className="text-slate-400" />
                             </Link>
-                            <h1 className="text-2xl md:text-3xl font-black text-white uppercase tracking-tighter">Income Pulse</h1>
+                            <h1 className="text-2xl md:text-3xl font-black text-white tracking-tighter capitalize">Income Pulse</h1>
                         </div>
                         <p className="text-slate-500 ml-12 text-sm font-medium tracking-tight">"Orchestrate your cash flow systems with precision."</p>
                     </div>
@@ -195,7 +195,7 @@ const Income = () => {
                         <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-emerald-500/5 rounded-full blur-3xl group-hover:bg-emerald-500/10 transition-all"></div>
                         <div className="flex justify-between items-start relative z-10">
                             <div>
-                                <h2 className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Total Yield (Current Range)</h2>
+                                <h2 className="text-[10px] font-black text-emerald-500 tracking-widest mb-1">Total Yield (Current Range)</h2>
                                 <p className="text-3xl md:text-4xl font-black text-white mt-2">₹{totalIncomeForMonth.toLocaleString('en-IN')}</p>
                             </div>
                             <div className="p-3 bg-white/5 rounded-xl border border-white/5">
@@ -205,7 +205,7 @@ const Income = () => {
                     </Card>
 
                     <Card className="p-4 md:p-6 flex flex-col justify-center bg-zinc-900/50 border-white/5">
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Sync Timeframe</label>
+                        <label className="text-[10px] font-black text-slate-500 tracking-widest mb-3">Sync timeframe</label>
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button
@@ -248,29 +248,29 @@ const Income = () => {
                 {/* History List */}
                 <Card className="shadow-2xl border-white/5 bg-zinc-950/50 overflow-hidden backdrop-blur-xl">
                     <div className="p-4 md:p-6 border-b border-white/5 bg-white/[0.02] flex justify-between items-center">
-                        <h3 className="font-black text-white text-xs uppercase tracking-widest flex items-center gap-2">
+                        <h3 className="font-black text-white text-xs tracking-widest flex items-center gap-2">
                             <CalendarIcon size={14} className="text-emerald-400" />
                             Transaction Sync
                         </h3>
-                        <div className="md:hidden text-[8px] font-black text-slate-600 uppercase">Swipe →</div>
+                        <div className="md:hidden text-[8px] font-black text-slate-600">Swipe →</div>
                     </div>
 
                     <div className="overflow-x-auto custom-scrollbar">
                         <table className="w-full text-left border-collapse">
                             <thead className="bg-black border-b border-white/5">
                                 <tr>
-                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Date</th>
-                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Source Entity</th>
-                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 uppercase tracking-widest">Description</th>
-                                    <th className="px-6 py-4 text-right text-[10px] font-black text-slate-500 uppercase tracking-widest">Amount</th>
-                                    <th className="px-6 py-4 text-center text-[10px] font-black text-slate-500 uppercase tracking-widest">Control</th>
+                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 tracking-widest">Date</th>
+                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 tracking-widest">Source Entity</th>
+                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 tracking-widest">Description</th>
+                                    <th className="px-6 py-4 text-right text-[10px] font-black text-slate-500 tracking-widest">Amount</th>
+                                    <th className="px-6 py-4 text-center text-[10px] font-black text-slate-500 tracking-widest">Control</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5">
                                 {loading ? (
                                     <tr><td colSpan="5" className="p-12 text-center text-slate-600 text-xs font-black uppercase tracking-widest animate-pulse">Syncing Records...</td></tr>
                                 ) : filteredIncomes.length === 0 ? (
-                                    <tr><td colSpan="5" className="p-12 text-center text-slate-600 text-xs font-black uppercase tracking-widest">No data for selected cycle</td></tr>
+                                    <tr><td colSpan="5" className="p-12 text-center text-slate-600 text-xs font-black tracking-widest">No data for selected cycle</td></tr>
                                 ) : (
                                     filteredIncomes.map((inc) => (
                                         <tr key={inc.id} className="hover:bg-white/[0.01] transition-colors group">
@@ -300,12 +300,12 @@ const Income = () => {
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl animate-in fade-in transition-all">
                         <div className="bg-black border border-white/10 rounded-[2rem] w-full max-w-md shadow-2xl overflow-hidden">
                             <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
-                                <h3 className="text-xl font-black text-white uppercase tracking-tighter italic">Record Entry</h3>
+                                <h3 className="text-xl font-black text-white tracking-tighter italic">Record entry</h3>
                                 <button onClick={() => setShowModal(false)} className="text-slate-500 hover:text-white transition-colors">✕</button>
                             </div>
                             <form onSubmit={handleAddIncome} className="p-8 space-y-5">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 italic">Transfer Date</label>
+                                    <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 italic">Transfer date</label>
                                     <input
                                         type="date"
                                         required
@@ -315,7 +315,7 @@ const Income = () => {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 italic">Income Source</label>
+                                    <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 italic">Income source</label>
                                     <input
                                         type="text"
                                         placeholder="e.g. Monthly Salary"
@@ -326,7 +326,7 @@ const Income = () => {
                                     />
                                 </div>
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1 italic">Yield Amount (₹)</label>
+                                    <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 italic">Yield amount (₹)</label>
                                     <input
                                         type="number"
                                         placeholder="0.00"
@@ -339,19 +339,19 @@ const Income = () => {
 
                                 <Card className="p-4 bg-emerald-500/5 border-emerald-500/10 space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-[10px] font-black text-emerald-500 uppercase tracking-widest italic">Automate Stream?</label>
+                                        <label className="text-[10px] font-black text-emerald-500 tracking-widest italic">Automate stream?</label>
                                         <Switch checked={newIncome.isRecurring} onCheckedChange={c => setNewIncome({ ...newIncome, isRecurring: c })} />
                                     </div>
                                     {newIncome.isRecurring && (
                                         <div className="space-y-2 animate-in slide-in-from-top-2 duration-300">
-                                            <p className="text-[8px] font-black text-emerald-600 uppercase mb-2">Select Frequency Cycle</p>
+                                            <p className="text-[8px] font-black text-emerald-600 mb-2">Select frequency cycle</p>
                                             <div className="grid grid-cols-3 gap-2">
                                                 {['daily', 'weekly', 'monthly'].map(f => (
                                                     <button
                                                         key={f}
                                                         type="button"
                                                         onClick={() => setNewIncome({ ...newIncome, frequency: f })}
-                                                        className={`p-2 text-[10px] font-black uppercase rounded-lg border transition-all ${newIncome.frequency === f ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-transparent border-white/5 text-slate-600'}`}
+                                                        className={`p-2 text-[10px] font-black rounded-lg border transition-all ${newIncome.frequency === f ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-transparent border-white/5 text-slate-600'}`}
                                                     >
                                                         {f}
                                                     </button>
@@ -361,8 +361,8 @@ const Income = () => {
                                     )}
                                 </Card>
 
-                                <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-5 rounded-2xl mt-4 uppercase tracking-widest shadow-lg shadow-emerald-500/10 text-xs italic">
-                                    EXECUTE ENTRY
+                                <Button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-black py-5 rounded-2xl mt-4 tracking-widest shadow-lg shadow-emerald-500/10 text-xs italic">
+                                    Execute entry
                                 </Button>
                             </form>
                         </div>
@@ -373,7 +373,7 @@ const Income = () => {
                 <Dialog open={isRecurringDialogOpen} onOpenChange={setIsRecurringDialogOpen}>
                     <DialogContent className="bg-black border-white/10 text-white max-w-2xl rounded-3xl">
                         <DialogHeader className="flex flex-row items-center justify-between border-b border-white/5 pb-4">
-                            <DialogTitle className="text-xl font-black uppercase tracking-tighter italic">Income Automation</DialogTitle>
+                            <DialogTitle className="text-xl font-black tracking-tighter italic">Income automation</DialogTitle>
                         </DialogHeader>
                         <div className="space-y-4 mt-6">
                             <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
@@ -381,7 +381,7 @@ const Income = () => {
                                     <div key={r.id} className="flex justify-between items-center p-4 bg-zinc-950/50 hover:bg-emerald-500/5 rounded-2xl border border-white/5 hover:border-emerald-500/20 transition-all group">
                                         <div>
                                             <p className="font-black text-slate-100 italic">{r.description}</p>
-                                            <p className="text-emerald-500/50 text-[10px] uppercase font-black tracking-widest mt-1 italic">{r.frequency} • ₹{r.amount}</p>
+                                            <p className="text-emerald-500/50 text-[10px] font-black tracking-widest mt-1 italic">{r.frequency} • ₹{r.amount}</p>
                                         </div>
                                         <div className="flex items-center gap-4">
                                             <Switch checked={r.is_active} onCheckedChange={() => handleToggleRecurring(r.id, r.is_active)} />
@@ -393,7 +393,7 @@ const Income = () => {
                                 ))}
                                 {recurringList.length === 0 && (
                                     <div className="text-center py-12 border border-dashed border-white/5 rounded-2xl">
-                                        <p className="text-slate-600 font-black text-xs uppercase tracking-widest">No Active Revenue Automations</p>
+                                        <p className="text-slate-600 font-black text-xs tracking-widest">No active revenue automations</p>
                                     </div>
                                 )}
                             </div>
@@ -403,9 +403,9 @@ const Income = () => {
                                     setNewIncome(prev => ({ ...prev, isRecurring: true }));
                                     setShowModal(true);
                                 }}
-                                className="w-full h-14 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all uppercase tracking-widest text-[11px] italic"
+                                className="w-full h-14 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-2xl flex items-center justify-center gap-2 transition-all tracking-widest text-[11px] italic"
                             >
-                                <Plus size={18} /> INITIALIZE NEW STREAM
+                                <Plus size={18} /> Initialize new stream
                             </Button>
                         </div>
                     </DialogContent>
