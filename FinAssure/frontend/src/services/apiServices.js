@@ -317,10 +317,11 @@ export const aiAPI = {
           "qwen/qwen-2-7b-instruct:free"
         ],
         vision: [
-          "openrouter/free", // Dynamic vision fallback
+          "google/gemini-2.0-flash:free", // New, highly stable vision model
           "google/gemini-2.0-flash-exp:free",
           "meta-llama/llama-3.2-11b-vision-instruct:free",
-          "qwen/qwen2.5-vl-72b-instruct:free"
+          "qwen/qwen2.5-vl-72b-instruct:free",
+          "openrouter/free"
         ],
         deep: [
           "openrouter/free",
@@ -341,7 +342,8 @@ export const aiAPI = {
               model,
               messages,
               temperature: modelType === 'deep' ? 0.1 : 0.4,
-              response_format: responseFormat
+              // Forced JSON can break vision models on OpenRouter free tier
+              response_format: modelType === 'vision' ? null : responseFormat
             },
             {
               headers: {
@@ -350,7 +352,7 @@ export const aiAPI = {
                 'HTTP-Referer': 'https://finassure.app',
                 'X-Title': 'FinAssure'
               },
-              timeout: 45000
+              timeout: 90000 // Increased to 90s for vision/heavy loads
             }
           );
 
@@ -373,18 +375,20 @@ export const aiAPI = {
       try {
         console.log("[Neural Core] Falling back to Groq Engine...");
         const groqModel = modelType === 'vision' ? "llama-3.2-11b-vision-preview" : "llama-3.3-70b-versatile";
+
         const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
           {
             model: groqModel,
             messages,
             temperature: 0.5,
-            response_format: responseFormat
+            response_format: modelType === 'vision' ? null : responseFormat
           },
           {
             headers: {
               'Authorization': `Bearer ${GR_KEY}`,
               'Content-Type': 'application/json'
-            }
+            },
+            timeout: 60000
           }
         );
         if (response.data?.choices?.[0]?.message?.content) return response.data.choices[0].message.content;
@@ -475,23 +479,26 @@ export const aiAPI = {
     console.log("[Neural Scan] Injecting image into vision pipeline...");
     try {
       const base64Image = await aiAPI.fileToBase64(file);
+      // Ensure base64 prefix is present
+      const formattedImage = base64Image.startsWith('data:') ? base64Image : `data:image/jpeg;base64,${base64Image}`;
+
       const categories = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Education", "Others", "Groceries", "Rent", "Utilities"];
 
       const messages = [
         {
           role: "system",
-          content: "You are a professional financial OCR analyzer. Extract merchant, amount, date, category, description, and CURRENCY from the receipt. Always return valid JSON."
+          content: "You are a professional financial OCR analyzer. Extract merchant, amount, date, category, description, and CURRENCY from the receipt. Always return valid JSON format."
         },
         {
           role: "user",
           content: [
             { type: "text", text: `Analyze this receipt. Category must be one of: ${categories.join(', ')}. Format: {merchant, amount, date, category, description, currency}` },
-            { type: "image_url", image_url: { url: base64Image } }
+            { type: "image_url", image_url: { url: formattedImage } }
           ]
         }
       ];
 
-      const content = await aiAPI.callOpenRouter(messages, 'vision', { type: "json_object" });
+      const content = await aiAPI.callOpenRouter(messages, 'vision'); // Removed forced responseFormat here
       const cleanJson = content.replace(/```json/g, '').replace(/```/g, '').trim();
       const result = JSON.parse(cleanJson);
 

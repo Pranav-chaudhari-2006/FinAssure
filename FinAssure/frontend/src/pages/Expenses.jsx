@@ -179,12 +179,21 @@ const Expenses = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
+    const cached = useCache.getCache?.('savingsSuggestions');
+    if (cached) {
+      setSavingsSuggestions(cached);
+      return;
+    }
+
     // Fetch suggestions if we don't have them yet
-    if (savingsSuggestions.length === 0 && !loadingSuggestions && !modelsExhausted) {
+    if (savingsSuggestions.length === 0 && !loadingSuggestions && !modelsExhausted && expenses.length > 0) {
       console.log("[AI Insights] Triggering initial generation...");
       setLoadingSuggestions(true);
       aiAPI.getSavingsSuggestions(expenses).then(data => {
-        setSavingsSuggestions(data || []);
+        if (data && data.length > 0) {
+          useCache.setCache?.('savingsSuggestions', data);
+          setSavingsSuggestions(data);
+        }
         setLoadingSuggestions(false);
       }).catch((err) => {
         console.warn("[AI Insights] Fallback chain exhausted:", err);
@@ -192,9 +201,7 @@ const Expenses = () => {
         setLoadingSuggestions(false);
       });
     }
-  }, [expenses?.length, savingsSuggestions.length, loadingSuggestions, modelsExhausted]);
-
-
+  }, [expenses?.length, savingsSuggestions.length, loadingSuggestions, modelsExhausted, useCache]);
 
   // Handlers
   const fetchRecurring = async () => {
@@ -210,16 +217,18 @@ const Expenses = () => {
     setIsScanning(true);
     try {
       const scannedData = await aiAPI.scanReceipt(file);
+      if (!scannedData || !scannedData.amount) throw new Error("Could not extract valid data from receipt.");
+
       setNewExpense(prev => ({
         ...prev,
         amount: scannedData.amount,
-        date: scannedData.date,
-        description: scannedData.description || scannedData.merchant,
-        category: scannedData.category,
+        date: scannedData.date || new Date().toISOString().split('T')[0],
+        description: scannedData.description || scannedData.merchant || "Scanned Receipt",
+        category: scannedData.category || "Others",
         source: 'Scanned'
       }));
       setIsAddDialogOpen(true);
-      toast({ title: "Receipt Scanned", description: "Models used: " + (scannedData?.models_used?.join(", ") || "AI") });
+      toast({ title: "Receipt Scanned", description: "AI successfully extracted transaction details." });
     } catch (error) {
       toast({ title: "Scan Failed", description: error.message, variant: "destructive" });
     } finally {
@@ -578,10 +587,15 @@ const Expenses = () => {
                   size="icon"
                   disabled={loadingSuggestions}
                   onClick={() => {
+                    useCache.invalidateCache?.('savingsSuggestions');
+                    setSavingsSuggestions([]);
                     setLoadingSuggestions(true);
                     setModelsExhausted(false);
                     aiAPI.getSavingsSuggestions(expenses).then(data => {
-                      setSavingsSuggestions(data || []);
+                      if (data && data.length > 0) {
+                        useCache.setCache?.('savingsSuggestions', data);
+                        setSavingsSuggestions(data);
+                      }
                       setLoadingSuggestions(false);
                     }).catch(() => {
                       setModelsExhausted(true);
