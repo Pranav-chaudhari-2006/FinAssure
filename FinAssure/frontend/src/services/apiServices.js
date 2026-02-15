@@ -309,22 +309,24 @@ export const aiAPI = {
     if (OR_KEY && OR_KEY !== 'false') {
       const models = {
         general: [
-          "google/gemini-2.0-flash-lite-preview-02-05:free",
+          "openrouter/free", // Primary dynamic router
           "google/gemini-2.0-flash-exp:free",
-          "mistralai/mistral-7b-instruct:free",
-          "microsoft/phi-3-medium-128k-instruct:free",
           "meta-llama/llama-3.3-70b-instruct:free",
-          "qwen/qwen-2.5-72b-instruct:free"
+          "mistralai/mistral-7b-instruct:free",
+          "google/gemini-flash-1.5-8b:free",
+          "qwen/qwen-2-7b-instruct:free"
         ],
         vision: [
-          "google/gemini-2.0-flash-lite-preview-02-05:free",
+          "google/gemini-flash-1.5-8b:free",
           "google/gemini-2.0-flash-exp:free",
-          "qwen/qwen-2-vl-7b-instruct:free"
+          "meta-llama/llama-3.2-11b-vision-instruct:free",
+          "qwen/qwen2.5-vl-72b-instruct:free"
         ],
         deep: [
-          "google/gemini-2.0-flash-lite-preview-02-05:free",
+          "openrouter/free",
           "deepseek/deepseek-r1:free",
-          "google/gemini-2.0-flash-exp:free"
+          "google/gemini-2.0-flash-exp:free",
+          "meta-llama/llama-3.3-70b-instruct:free"
         ]
       };
 
@@ -360,7 +362,8 @@ export const aiAPI = {
           lastError = error;
           const msg = error.response?.data?.error?.message || error.message;
           console.warn(`[Neural Core] ${model} failed:`, msg);
-          if (error.response?.status === 401) break; // Key issue, fall to Groq
+          // If rate limited, try next. If key invalid (401), stop OR loop and try Groq.
+          if (error.response?.status === 401) break;
         }
       }
     }
@@ -368,7 +371,7 @@ export const aiAPI = {
     // Priority 2: Groq Fallback
     if (GR_KEY && GR_KEY !== 'false') {
       try {
-        console.log("[Neural Core] Falling back to Groq Llama-3.3...");
+        console.log("[Neural Core] Falling back to Groq Engine...");
         const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
           {
             model: "llama-3.3-70b-versatile",
