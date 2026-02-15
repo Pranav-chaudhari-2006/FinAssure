@@ -530,10 +530,35 @@ export const financialDataAPI = {
     }
   },
 
+  searchStocks: async (query) => {
+    try {
+      const TWELVE_DATA_KEY = process.env.REACT_APP_TWELVEDATA_API_KEY;
+      if (!TWELVE_DATA_KEY) {
+        console.warn("[Neural Search] Twelve Data key missing for stock search.");
+        return [];
+      }
+      const response = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${query}&apikey=${TWELVE_DATA_KEY}`);
+      if (response.data && response.data.data) {
+        return response.data.data.slice(0, 10).map(s => ({
+          symbol: s.symbol,
+          name: s.instrument_name,
+          exchange: s.exchange
+        }));
+      }
+      return [];
+    } catch (error) {
+      console.error("[Neural Search] Stock search failed:", error.message);
+      return [];
+    }
+  },
+
   getStockPrice: async (symbol) => {
     try {
       const TWELVE_DATA_KEY = process.env.REACT_APP_TWELVEDATA_API_KEY;
       const FMP_KEY = process.env.REACT_APP_FMP_API_KEY;
+      if (!symbol || typeof symbol !== 'string') {
+        return { symbol: 'UNKNOWN', price: 0, error: true };
+      }
       const cleanSymbol = symbol.trim().toUpperCase();
 
       // Detection logic
