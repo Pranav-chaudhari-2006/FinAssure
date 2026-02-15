@@ -14,6 +14,14 @@ import {
     DialogHeader,
     DialogTitle,
 } from "../components/ui/dialog";
+import { Calendar } from "../components/ui/calendar";
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from "../components/ui/popover";
+import { format, startOfMonth, endOfMonth, isWithinInterval, parseISO } from "date-fns";
+import { cn } from "../lib/utils";
 
 const Income = () => {
     const [incomes, setIncomes] = useState([]);
@@ -23,8 +31,10 @@ const Income = () => {
     const [recurringList, setRecurringList] = useState([]);
 
     // Date-wise filtering
-    const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
-    const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
+    const [dateRange, setDateRange] = useState({
+        from: startOfMonth(new Date()),
+        to: endOfMonth(new Date()),
+    });
 
     const [newIncome, setNewIncome] = useState({
         source: '',
@@ -137,8 +147,8 @@ const Income = () => {
 
     // Filter Logic
     const filteredIncomes = incomes.filter(inc => {
-        const d = new Date(inc.date);
-        return d.getMonth() === selectedMonth && d.getFullYear() === selectedYear;
+        const d = parseISO(inc.date);
+        return isWithinInterval(d, { start: dateRange.from, end: dateRange.to || dateRange.from });
     });
 
     const totalIncomeForMonth = filteredIncomes.reduce((sum, inc) => sum + Number(inc.amount), 0);
@@ -185,7 +195,7 @@ const Income = () => {
                         <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-emerald-500/5 rounded-full blur-3xl group-hover:bg-emerald-500/10 transition-all"></div>
                         <div className="flex justify-between items-start relative z-10">
                             <div>
-                                <h2 className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Monthly Yield ({months[selectedMonth]})</h2>
+                                <h2 className="text-[10px] font-black text-emerald-500 uppercase tracking-widest mb-1">Total Yield (Current Range)</h2>
                                 <p className="text-3xl md:text-4xl font-black text-white mt-2">₹{totalIncomeForMonth.toLocaleString('en-IN')}</p>
                             </div>
                             <div className="p-3 bg-white/5 rounded-xl border border-white/5">
@@ -195,23 +205,43 @@ const Income = () => {
                     </Card>
 
                     <Card className="p-4 md:p-6 flex flex-col justify-center bg-zinc-900/50 border-white/5">
-                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Filter Period</label>
-                        <div className="flex gap-2">
-                            <select
-                                value={selectedMonth}
-                                onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                                className="flex-1 p-2 bg-black border border-white/10 rounded-lg text-sm text-white outline-none focus:ring-1 focus:ring-emerald-500/50"
-                            >
-                                {months.map((m, i) => <option key={i} value={i} className="bg-slate-900">{m}</option>)}
-                            </select>
-                            <select
-                                value={selectedYear}
-                                onChange={(e) => setSelectedYear(Number(e.target.value))}
-                                className="w-24 p-2 bg-black border border-white/10 rounded-lg text-sm text-white outline-none focus:ring-1 focus:ring-emerald-500/50"
-                            >
-                                {[2023, 2024, 2025, 2026, 2027].map(y => <option key={y} value={y} className="bg-slate-900">{y}</option>)}
-                            </select>
-                        </div>
+                        <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Sync Timeframe</label>
+                        <Popover>
+                            <PopoverTrigger asChild>
+                                <Button
+                                    variant={"outline"}
+                                    className={cn(
+                                        "w-full justify-start text-left font-bold h-12 bg-black border-white/10 text-xs",
+                                        !dateRange && "text-muted-foreground"
+                                    )}
+                                >
+                                    <CalendarIcon className="mr-2 h-4 w-4 text-emerald-500" />
+                                    {dateRange?.from ? (
+                                        dateRange.to ? (
+                                            <>
+                                                {format(dateRange.from, "LLL dd, y")} -{" "}
+                                                {format(dateRange.to, "LLL dd, y")}
+                                            </>
+                                        ) : (
+                                            format(dateRange.from, "LLL dd, y")
+                                        )
+                                    ) : (
+                                        <span>Pick a range</span>
+                                    )}
+                                </Button>
+                            </PopoverTrigger>
+                            <PopoverContent className="w-auto p-0 bg-black border-white/10" align="end">
+                                <Calendar
+                                    initialFocus
+                                    mode="range"
+                                    defaultMonth={dateRange?.from}
+                                    selected={dateRange}
+                                    onSelect={setDateRange}
+                                    numberOfMonths={2}
+                                    className="bg-black text-white"
+                                />
+                            </PopoverContent>
+                        </Popover>
                     </Card>
                 </div>
 
