@@ -279,10 +279,30 @@ export const aiAPI = {
     let OPENROUTER_API_KEY = process.env.REACT_APP_OPENROUTER_API_KEY;
     if (!OPENROUTER_API_KEY) throw new Error("OpenRouter API Key missing");
     const models = {
-      general: ["google/gemini-2.0-flash-001", "openai/gpt-4o-mini", "meta-llama/llama-3-8b-instruct:free"],
-      vision: ["google/gemini-2.0-flash-001", "mistralai/pixtral-12b", "qwen/qwen-2-vl-7b-instruct"],
-      deep: ["openai/gpt-4o-mini"],
-      online: ["google/gemini-2.0-flash-001"]
+      general: [
+        "google/gemini-2.0-flash-001",
+        "openai/gpt-4o-mini",
+        "anthropic/claude-3-haiku",
+        "meta-llama/llama-3.1-8b-instruct:free",
+        "mistralai/mistral-7b-instruct:free",
+        "google/gemini-pro-1.5",
+        "perplexity/sonar-reasoning"
+      ],
+      vision: [
+        "google/gemini-2.0-flash-001",
+        "openai/gpt-4o-mini",
+        "mistralai/pixtral-12b",
+        "qwen/qwen-2-vl-7b-instruct"
+      ],
+      deep: [
+        "openai/gpt-4o-mini",
+        "anthropic/claude-3-sonnet",
+        "meta-llama/llama-3.1-70b-instruct"
+      ],
+      online: [
+        "google/gemini-2.0-flash-001",
+        "perplexity/llama-3-sonar-large-32k-online"
+      ]
     };
     const selectedModels = models[modelType] || models.general;
     let lastError = null;
