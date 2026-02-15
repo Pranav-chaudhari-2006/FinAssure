@@ -375,13 +375,19 @@ const Portfolio = () => {
   };
 
   const handleRemoveAsset = async (id) => {
-    if (!window.confirm("Delete this asset?")) return;
+    if (!window.confirm("Delete this asset matrix entry?")) return;
+
+    // Optimistic Update: Remove instantly from UI
+    const previousAssets = [...assets];
+    setAssets(prev => prev.filter(a => a.id !== id));
+
     try {
       await portfolioAPI.deleteAsset(id);
-      setAssets(prev => prev.filter(a => a.id !== id));
-      toast.success("Asset removed.");
+      toast.success("Terminal Entry Purged.");
     } catch (e) {
-      toast.error("Failed to delete asset.");
+      // Revert if failed
+      setAssets(previousAssets);
+      toast.error("Neural bypass failed. Entry retained.");
     }
   };
 
