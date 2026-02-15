@@ -309,21 +309,22 @@ export const aiAPI = {
     if (OR_KEY && OR_KEY !== 'false') {
       const models = {
         general: [
+          "google/gemini-2.0-flash-lite-preview-02-05:free",
           "google/gemini-2.0-flash-exp:free",
+          "mistralai/mistral-7b-instruct:free",
+          "microsoft/phi-3-medium-128k-instruct:free",
           "meta-llama/llama-3.3-70b-instruct:free",
-          "qwen/qwen-2.5-72b-instruct:free",
-          "deepseek/deepseek-chat:free",
-          "google/gemini-2.0-flash-thinking-exp:free"
+          "qwen/qwen-2.5-72b-instruct:free"
         ],
         vision: [
+          "google/gemini-2.0-flash-lite-preview-02-05:free",
           "google/gemini-2.0-flash-exp:free",
-          "qwen/qwen-2-vl-7b-instruct:free",
-          "google/gemini-flash-1.5:free"
+          "qwen/qwen-2-vl-7b-instruct:free"
         ],
         deep: [
-          "google/gemini-2.0-flash-thinking-exp:free",
-          "google/gemini-2.0-flash-exp:free",
-          "deepseek/deepseek-r1:free"
+          "google/gemini-2.0-flash-lite-preview-02-05:free",
+          "deepseek/deepseek-r1:free",
+          "google/gemini-2.0-flash-exp:free"
         ]
       };
 
