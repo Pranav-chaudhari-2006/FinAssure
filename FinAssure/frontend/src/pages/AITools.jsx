@@ -4,7 +4,7 @@ import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import DashboardLayout from '../components/DashboardLayout';
-import { aiAPI } from '../services/apiServices';
+import { aiAPI, portfolioAPI, expenseAPI, incomeAPI } from '../services/apiServices';
 
 const COLORS = {
   primary: '#FB7185', // Professional Rose-400
@@ -125,6 +125,35 @@ const AITools = () => {
     }
   }, [budgetChat]);
 
+  // Fetch financial context for better AI advice
+  const [financialContext, setFinancialContext] = useState(null);
+
+  useEffect(() => {
+    const fetchContext = async () => {
+      try {
+        const [portfolio, expenses, incomes] = await Promise.all([
+          portfolioAPI.getPortfolio().catch(e => []),
+          expenseAPI.getExpenses().catch(e => []),
+          incomeAPI.getIncome().catch(e => [])
+        ]);
+
+        const networth = portfolio.reduce((sum, item) => sum + (Number(item.quantity) * Number(item.current_price || item.buy_price)), 0);
+        const monthlyExpenses = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
+        const monthlyIncome = incomes.reduce((sum, item) => sum + Number(item.amount), 0);
+
+        setFinancialContext({
+          networth: `₹${networth.toLocaleString('en-IN')}`,
+          monthlyExpenses: `₹${monthlyExpenses.toLocaleString('en-IN')}`,
+          monthlyIncome: `₹${monthlyIncome.toLocaleString('en-IN')}`,
+          expenseSummary: expenses.slice(0, 5).map(e => `${e.category}: ₹${e.amount}`).join(", ")
+        });
+      } catch (e) {
+        console.warn("[AI Tools] Failed to fetch context for advisor");
+      }
+    };
+    fetchContext();
+  }, []);
+
   const handleBudgetChat = async (e) => {
     e.preventDefault();
     if (!budgetInput.trim()) return;
@@ -136,7 +165,7 @@ const AITools = () => {
     setIsFlat(false);
 
     try {
-      const response = await aiAPI.getFinancialAdvice(userMessage);
+      const response = await aiAPI.getFinancialAdvice(userMessage, financialContext);
 
       // Artificial delay to show 'flatline' effect before answering
       setTimeout(() => {

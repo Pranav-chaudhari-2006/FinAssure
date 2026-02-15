@@ -298,26 +298,24 @@ export const aiAPI = {
 
     const models = {
       general: [
-        "meta-llama/llama-3.3-70b-instruct:free",
         "google/gemini-2.0-flash-exp:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
         "qwen/qwen-2.5-72b-instruct:free",
+        "deepseek/deepseek-chat:free",
         "google/gemini-2.0-flash-thinking-exp:free",
         "meta-llama/llama-3.1-405b-instruct:free",
-        "meta-llama/llama-3.1-70b-instruct:free",
         "mistralai/mistral-7b-instruct:free"
       ],
       vision: [
         "google/gemini-2.0-flash-exp:free",
         "qwen/qwen-2-vl-7b-instruct:free",
-        "google/gemini-flash-1.5:free",
-        "microsoft/phi-3.5-vision-instruct:free"
+        "google/gemini-flash-1.5:free"
       ],
       deep: [
         "google/gemini-2.0-flash-thinking-exp:free",
         "google/gemini-2.0-flash-exp:free",
         "meta-llama/llama-3.3-70b-instruct:free",
-        "qwen/qwen-2.5-72b-instruct:free",
-        "meta-llama/llama-3.1-405b-instruct:free"
+        "deepseek/deepseek-r1:free"
       ]
     };
 
@@ -326,7 +324,7 @@ export const aiAPI = {
 
     for (const model of selectedModels) {
       try {
-        console.log(`[Neural Core] Attempting model: ${model} (${modelType})`);
+        console.log(`[Neural Core] Requesting: ${model} | Type: ${modelType}`);
         const response = await axios.post('https://openrouter.ai/api/v1/chat/completions',
           {
             model,
@@ -340,16 +338,24 @@ export const aiAPI = {
               'Content-Type': 'application/json',
               'HTTP-Referer': 'https://finassure.app',
               'X-Title': 'FinAssure'
-            }
+            },
+            timeout: 45000 // Higher timeout for AI
           }
         );
+
         if (response.data?.choices?.[0]?.message?.content) {
-          console.log(`[Neural Core] SUCCESS with ${model}`);
+          console.log(`[Neural Core] SUCCESS: ${model}`);
           return response.data.choices[0].message.content;
         }
       } catch (error) {
         lastError = error;
-        console.warn(`[Neural Core] Model ${model} failed:`, error.response?.data?.error?.message || error.message);
+        const msg = error.response?.data?.error?.message || error.message;
+        console.warn(`[Neural Core] Model ${model} failed:`, msg);
+
+        // If it's a 401, the key is definitely bad, don't keep trying others
+        if (error.response?.status === 401) {
+          throw new Error("Neural Sync Failure: Invalid or unauthorized API Key.");
+        }
       }
     }
     throw lastError || new Error("All AI models in the neural chain failed.");
@@ -357,12 +363,8 @@ export const aiAPI = {
   checkStatus: async () => {
     try {
       const OPENROUTER_API_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY || "").trim();
-      if (!OPENROUTER_API_KEY) {
-        console.warn("[Neural Diagnostic] Key missing in environment variables.");
-        return false;
-      }
+      if (!OPENROUTER_API_KEY) return false;
 
-      // Using the auth endpoint is much more reliable than trying to hit a model for a status check
       const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
         headers: {
           'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
@@ -372,63 +374,40 @@ export const aiAPI = {
       });
       return !!response.data;
     } catch (e) {
-      console.error("[Neural Diagnostic] Offline:", e.message);
+      console.error("[Neural Diagnostic] Connection down:", e.message);
       return false;
     }
   },
-  getFinancialAdvice: async (question) => {
+  getFinancialAdvice: async (question, context = null) => {
     try {
+      const contextStr = context ? `\n\nUSER CONTEXT:\n${JSON.stringify(context)}` : "";
       const messages = [
         {
           role: "system",
-          content: "You are the FinAssure Neural Advisor. " +
-            "STRICT RULES:\n" +
-            "1. ONLY answer finance-related queries (banking, investing, taxes, budgeting, etc.).\n" +
-            "2. IF the user asks anything beyond finance, reply exactly with: 'You are thinking Out of the box of my Knowledge ,Please Talk related Finance ..'\n" +
-            "3. STRICTLY NO BOLDING: Never use double asterisks **. Use ALL-CAPS for highlighting.\n" +
-            "4. FORMATTING: Use DOUBLE NEWLINES between every paragraph and list item. Every numbered point (1., 2., etc.) MUST be on its own line with a blank line above it.\n" +
-            "5. DEEP EXPLANATIONS: Provide detailed answers with REAL-LIFE EXAMPLES for every concept.\n" +
-            "6. Context: Use the Indian financial system context."
+          content: "You are the FinAssure Neural Advisor. Focus on Indian financial context. Provide structured, detailed answers without using double asterisks for bolding. Use ALL-CAPS for emphasis." + contextStr
         },
         { role: "user", content: question }
       ];
       const answer = await aiAPI.callOpenRouter(messages, 'general');
       return { answer };
-    } catch (error) { return { answer: "Interface connection unstable. Retrying in T-minus 5 seconds..." }; }
-  },
-  generateGoalPlan: async (goal, income, expenses) => {
-    try {
-      const content = await aiAPI.callOpenRouter([
-        { role: "system", content: "You are a smart financial planner. Output valid JSON only." },
-        { role: "user", content: `User Income: ₹${income}, Expenses: ₹${expenses}. Goal: "${goal}". Analyze affordability and create a plan. Output JSON: { "analysis": "text", "savingsRequired": "text", "recommendations": ["text"], "loanOption": {"bank": "text", "amount": "text", "emi": "text"} }` }
-      ], 'deep', { type: "json_object" });
-      const cleanJson = content.replace(/```json/g, '').replace(/```/g, '').trim();
-      return JSON.parse(cleanJson);
-    } catch (error) { return { analysis: "Could not generate plan.", savingsRequired: "N/A", recommendations: ["Check connection"], loanOption: { bank: "N/A", amount: "0", emi: "0" } }; }
-  },
-  getComprehensiveAnalysis: async (profileData) => {
-    try {
-      const content = await aiAPI.callOpenRouter([
-        { role: "system", content: "Act as an expert Senior Wealth Manager. Provide a highly structured, data-driven financial success roadmap. Output strictly valid JSON." },
-        { role: "user", content: `**Client Profile:** Income: ₹${profileData.income}, Expenses: ₹${profileData.expenses}, Date: ${new Date().toLocaleDateString()}, Portfolio: ₹${profileData.portfolioValue}, Savings: ₹${profileData.savings}, Goals: ${profileData.goals}, Target Timeframe: ${profileData.timeFrameMonths} months. Required Analysis (JSON): 1. Monthly Savings Plan, 2. Freedom Score (0-100), 3. Executive Summary (include a motivational 'handover' prediction for the target month), 4. Actionable Roadmap (3 steps). Output Schema: { "savingsRate": "XX%", "freedomScore": 75, "analysis": "...", "actions": ["..."], "monthlyPlan": "₹XXX" }` }
-      ], 'deep', { type: "json_object" });
-      const cleanJson = content.replace(/```json/g, '').replace(/```/g, '').trim();
-      return JSON.parse(cleanJson);
-    } catch (error) { return { savingsRate: "N/A", freedomScore: 0, analysis: "Analysis failed.", actions: [] }; }
+    } catch (error) {
+      return { answer: `Neural Link Failure: ${error.message}. Please verify your network and API configuration.` };
+    }
   },
   getSavingsSuggestions: async (expenses) => {
+    console.log("[AI Insights] Analyzing expense patterns...");
     const expenseSummary = (expenses && expenses.length > 0)
-      ? expenses.slice(0, 15).map(e => `${e.category}: ₹${e.amount}`).join(", ")
-      : "No recent expenses recorded yet.";
+      ? expenses.slice(0, 20).map(e => `${e.category}: ₹${e.amount}`).join(", ")
+      : "No data available.";
 
     const messages = [
       {
         role: "system",
-        content: "You are a senior financial optimization bot. Analyze expenses and provide 3 high-impact savings suggestions. If no data, give 3 professional habits. Respond ONLY with a raw JSON array. NO MARKDOWN."
+        content: "You are a senior financial analyst. Generate 3 realistic savings suggestions based on the provided spending data. Return strictly JSON array format."
       },
       {
         role: "user",
-        content: `Data: ${expenseSummary}. Output Format: [{"title": "String", "description": "String", "impact": "High/Med", "category": "String", "currentSpending": "Number", "suggestedSpending": "Number", "potentialSavings": "Number", "tip": "String"}].`
+        content: `Spend Data: ${expenseSummary}. Output Schema: [{"title": "String", "description": "String", "impact": "High/Med", "category": "String", "currentSpending": 0, "suggestedSpending": 0, "potentialSavings": 0, "tip": "String"}]`
       }
     ];
 
@@ -441,12 +420,12 @@ export const aiAPI = {
       if (!Array.isArray(parsed) && parsed.suggestions) parsed = parsed.suggestions;
       return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
-      console.error("[AI Insights] Failed to generate suggestions:", error);
+      console.error("[AI Insights] Generation failed:", error.message);
       return [];
     }
   },
   scanReceipt: async (file) => {
-    console.log("[Neural Scan] Starting Single-Pass AI Pipeline...");
+    console.log("[Neural Scan] Injecting image into vision pipeline...");
     try {
       const base64Image = await aiAPI.fileToBase64(file);
       const categories = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Education", "Others", "Groceries", "Rent", "Utilities"];
@@ -454,17 +433,12 @@ export const aiAPI = {
       const messages = [
         {
           role: "system",
-          content: `You are a precision financial OCR engine. Extract data from this receipt with 100% accuracy.
-          RULES:
-          1. Return JSON only.
-          2. Category MUST be one of: ${categories.join(', ')}.
-          3. Convert all amounts to numbers.
-          4. Date format: YYYY-MM-DD.`
+          content: "You are a professional financial OCR analyzer. Extract merchant, amount, date, category, description, and CURRENCY from the receipt. Output valid JSON only."
         },
         {
           role: "user",
           content: [
-            { type: "text", text: "Analyze this receipt image and return JSON: {merchant, amount, date, category, description, currency}." },
+            { type: "text", text: `Analyze this receipt. Category must be one of: ${categories.join(', ')}. Format: {merchant, amount, date, category, description, currency}` },
             { type: "image_url", image_url: { url: base64Image } }
           ]
         }
@@ -472,10 +446,30 @@ export const aiAPI = {
 
       const content = await aiAPI.callOpenRouter(messages, 'vision', { type: "json_object" });
       const cleanJson = content.replace(/```json/g, '').replace(/```/g, '').trim();
-      return JSON.parse(cleanJson);
+      const result = JSON.parse(cleanJson);
+
+      // Auto-convert to INR if needed
+      if (result.currency && result.currency.toUpperCase() !== 'INR') {
+        try {
+          console.log(`[Neural Scan] Non-INR detected (${result.currency}). Converting...`);
+          const rate = await financialDataAPI.getExchangeRate(); // This gets USD_INR
+          // If it's USD, use the rate. If it's something else, for now we might need a better converter,
+          // but usually people scan USD or local currency.
+          if (result.currency.toUpperCase() === 'USD') {
+            result.originalAmount = result.amount;
+            result.originalCurrency = result.currency;
+            result.amount = (parseFloat(result.amount) * rate).toFixed(2);
+            result.currency = 'INR';
+            result.description = `${result.description || ''} (Converted from $${result.originalAmount})`.trim();
+          }
+        } catch (e) { console.warn("Currency conversion failed", e); }
+      }
+
+      console.log("[Neural Scan] Extraction successful:", result.merchant);
+      return result;
     } catch (error) {
-      console.error("[Neural Scan] Pipeline failed:", error);
-      throw new Error("Receipt scanning failed. Please ensure the image is clear and try again.");
+      console.error("[Neural Scan] Vision pipeline failed:", error.message);
+      throw error;
     }
   }
 };

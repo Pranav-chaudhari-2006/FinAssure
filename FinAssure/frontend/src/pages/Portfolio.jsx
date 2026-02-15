@@ -176,8 +176,12 @@ const Portfolio = () => {
 
         // APY / Caching logic
         const lastUpdateStr = sessionStorage.getItem('lastPortfolioUpdate');
-        if (!lastUpdateStr) {
-          // First entry in session - update market data
+        const now = Date.now();
+        const FIVE_MINUTES = 5 * 60 * 1000;
+
+        if (!lastUpdateStr || (now - Number(lastUpdateStr) > FIVE_MINUTES)) {
+          // First entry in session or stale data - update market data
+          console.log("[Portfolio] Data stale or first-session, syncing live prices...");
           updateMarketData(mappedAssets);
         } else {
           // Relies on DB prices (cached from previous update)
@@ -944,8 +948,9 @@ const AddAssetForm = ({ onSubmit, availableTypes, assetCategory }) => {
   }
   const placeholders = getPlaceholders(type);
 
-  const fetchCurrentPrice = async (tickerToFetch = null) => {
-    const symbol = tickerToFetch || formData.ticker;
+  const fetchCurrentPrice = async (tickerVal) => {
+    // If called via onClick, tickerVal is an Event object. We only want it if it's a string.
+    const symbol = (typeof tickerVal === 'string' ? tickerVal : null) || formData.ticker;
     if (!symbol) return toast.error("Enter ticker first");
 
     setFetchingPrice(true);

@@ -4,5 +4,9 @@
     "private": true,
     "scripts": {
         "build": "npm install --prefix frontend --legacy-peer-deps && cd frontend && CI=false npm run build && cd .. && rm -rf build && mv frontend/build build"
+    },
+    "dependencies": {
+        "axios": "^1.13.5",
+        "dotenv": "^17.3.1"
     }
 }

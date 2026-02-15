@@ -220,6 +220,33 @@ const Dashboard = () => {
                     sessionStorage.setItem('hasShownRemindersThisSession', 'true');
                 }
 
+                // Background price sync if stale (10 mins)
+                const lastSync = sessionStorage.getItem('lastPortfolioUpdate');
+                const TEN_MINS = 10 * 60 * 1000;
+                if (portfolio?.length > 0 && (!lastSync || (Date.now() - Number(lastSync) > TEN_MINS))) {
+                    console.log("[Dashboard] Portfolio stale, triggering background sync...");
+                    // We don't await this to keep dashboard load fast
+                    const syncPrices = async () => {
+                        for (const item of portfolio) {
+                            if (['Stocks', 'Mutual Fund', 'Crypto'].includes(item.asset_type) && item.ticker) {
+                                try {
+                                    let priceData;
+                                    if (item.asset_type === 'Stocks') priceData = await financialDataAPI.getStockPrice(item.ticker);
+                                    else if (item.asset_type === 'Mutual Fund') priceData = await financialDataAPI.getMFNAV(item.ticker);
+                                    else if (item.asset_type === 'Crypto') priceData = await financialDataAPI.getCryptoPrice(item.ticker);
+
+                                    if (priceData?.price) {
+                                        await portfolioAPI.updatePricesBulk([{ id: item.id, current_price: priceData.price }]);
+                                    }
+                                } catch (e) { console.warn(`Sync failed for ${item.ticker}`); }
+                            }
+                        }
+                        sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
+                        invalidateCache('portfolio'); // Refresh dashboard with new prices
+                    };
+                    syncPrices();
+                }
+
             } catch (error) {
                 console.error("Error loading dashboard data:", error);
             }
