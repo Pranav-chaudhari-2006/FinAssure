@@ -221,7 +221,7 @@ const DashboardLayout = ({ children }) => {
           <div className="relative">
             {/* Status Pulse */}
             <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-[#020617] z-20 transition-colors ${aiStatus === 'active' ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]' :
-                aiStatus === 'offline' ? 'bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.8)]' : 'bg-amber-400'
+              aiStatus === 'offline' ? 'bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.8)]' : 'bg-amber-400'
               }`}></div>
 
             {/* Outer Rotating Ring */}
@@ -230,8 +230,6 @@ const DashboardLayout = ({ children }) => {
             {/* Main Orb */}
             <div className="relative w-16 h-16 bg-black border border-white/10 rounded-full flex items-center justify-center shadow-2xl overflow-hidden group-hover:border-rose-500/50 transition-colors">
               <div className="absolute inset-0 bg-gradient-to-br from-rose-500/20 to-purple-600/20 group-hover:from-rose-500/40 group-hover:to-purple-600/40 transition-colors"></div>
-              <Bot size={28} className="text-white relative z-10 group-hover:hidden" />
-              <Sparkles size={28} className="text-rose-400 relative z-10 hidden group-hover:block animate-pulse" />
             </div>
 
             {/* Label */}
