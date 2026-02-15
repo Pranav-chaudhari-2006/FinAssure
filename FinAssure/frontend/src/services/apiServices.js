@@ -282,6 +282,9 @@ export const recurringAPI = {
   }
 };
 
+const OPENROUTER_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY || "").trim();
+const GROQ_KEY = (process.env.REACT_APP_GROQ_API_KEY || "").trim();
+
 export const aiAPI = {
   fileToBase64: (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -290,92 +293,103 @@ export const aiAPI = {
     reader.onerror = error => reject(error);
   }),
   callOpenRouter: async (messages, modelType = 'general', responseFormat = null) => {
-    const OPENROUTER_API_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY || "").trim();
-    if (!OPENROUTER_API_KEY) {
-      console.error("[Neural Core] CRITICAL: API Key is missing. Check your .env file.");
-      throw new Error("Neural Sync Failure: API Key missing");
+    // Priority 1: OpenRouter
+    if (OPENROUTER_KEY) {
+      const models = {
+        general: [
+          "google/gemini-2.0-flash-exp:free",
+          "meta-llama/llama-3.3-70b-instruct:free",
+          "qwen/qwen-2.5-72b-instruct:free",
+          "deepseek/deepseek-chat:free",
+          "google/gemini-2.0-flash-thinking-exp:free"
+        ],
+        vision: [
+          "google/gemini-2.0-flash-exp:free",
+          "qwen/qwen-2-vl-7b-instruct:free",
+          "google/gemini-flash-1.5:free"
+        ],
+        deep: [
+          "google/gemini-2.0-flash-thinking-exp:free",
+          "google/gemini-2.0-flash-exp:free",
+          "deepseek/deepseek-r1:free"
+        ]
+      };
+
+      const selectedModels = models[modelType] || models.general;
+      let lastError = null;
+
+      for (const model of selectedModels) {
+        try {
+          console.log(`[Neural Core] Requesting: ${model} | Type: ${modelType}`);
+          const response = await axios.post('https://openrouter.ai/api/v1/chat/completions',
+            {
+              model,
+              messages,
+              temperature: modelType === 'deep' ? 0.1 : 0.4,
+              response_format: responseFormat
+            },
+            {
+              headers: {
+                'Authorization': `Bearer ${OPENROUTER_KEY}`,
+                'Content-Type': 'application/json',
+                'HTTP-Referer': 'https://finassure.app',
+                'X-Title': 'FinAssure'
+              },
+              timeout: 45000
+            }
+          );
+
+          if (response.data?.choices?.[0]?.message?.content) {
+            console.log(`[Neural Core] SUCCESS: ${model}`);
+            return response.data.choices[0].message.content;
+          }
+        } catch (error) {
+          lastError = error;
+          const msg = error.response?.data?.error?.message || error.message;
+          console.warn(`[Neural Core] ${model} failed:`, msg);
+          if (error.response?.status === 401) break; // Key issue, move to Groq
+        }
+      }
     }
 
-    const models = {
-      general: [
-        "google/gemini-2.0-flash-exp:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "qwen/qwen-2.5-72b-instruct:free",
-        "deepseek/deepseek-chat:free",
-        "google/gemini-2.0-flash-thinking-exp:free",
-        "meta-llama/llama-3.1-405b-instruct:free",
-        "mistralai/mistral-7b-instruct:free"
-      ],
-      vision: [
-        "google/gemini-2.0-flash-exp:free",
-        "qwen/qwen-2-vl-7b-instruct:free",
-        "google/gemini-flash-1.5:free"
-      ],
-      deep: [
-        "google/gemini-2.0-flash-thinking-exp:free",
-        "google/gemini-2.0-flash-exp:free",
-        "meta-llama/llama-3.3-70b-instruct:free",
-        "deepseek/deepseek-r1:free"
-      ]
-    };
-
-    const selectedModels = models[modelType] || models.general;
-    let lastError = null;
-
-    for (const model of selectedModels) {
+    // Priority 2: Groq Fallback
+    if (GROQ_KEY) {
       try {
-        console.log(`[Neural Core] Requesting: ${model} | Type: ${modelType}`);
-        const response = await axios.post('https://openrouter.ai/api/v1/chat/completions',
+        console.log("[Neural Core] Falling back to Groq Llama-3.3...");
+        const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
           {
-            model,
+            model: "llama-3.3-70b-versatile",
             messages,
-            temperature: modelType === 'deep' ? 0.1 : 0.4,
+            temperature: 0.5,
             response_format: responseFormat
           },
           {
             headers: {
-              'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-              'Content-Type': 'application/json',
-              'HTTP-Referer': 'https://finassure.app',
-              'X-Title': 'FinAssure'
-            },
-            timeout: 45000 // Higher timeout for AI
+              'Authorization': `Bearer ${GROQ_KEY}`,
+              'Content-Type': 'application/json'
+            }
           }
         );
-
-        if (response.data?.choices?.[0]?.message?.content) {
-          console.log(`[Neural Core] SUCCESS: ${model}`);
-          return response.data.choices[0].message.content;
-        }
-      } catch (error) {
-        lastError = error;
-        const msg = error.response?.data?.error?.message || error.message;
-        console.warn(`[Neural Core] Model ${model} failed:`, msg);
-
-        // If it's a 401, the key is definitely bad, don't keep trying others
-        if (error.response?.status === 401) {
-          throw new Error("Neural Sync Failure: Invalid or unauthorized API Key.");
-        }
+        if (response.data?.choices?.[0]?.message?.content) return response.data.choices[0].message.content;
+      } catch (e) {
+        console.error("[Neural Core] Groq Fallback failed:", e.message);
       }
     }
-    throw lastError || new Error("All AI models in the neural chain failed.");
+
+    throw new Error("Neural Sync Failure: AI engines disconnected. Please verify your OpenRouter or Groq keys.");
   },
   checkStatus: async () => {
     try {
-      const OPENROUTER_API_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY || "").trim();
-      if (!OPENROUTER_API_KEY) return false;
-
-      const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
-        headers: {
-          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-          'HTTP-Referer': 'https://finassure.app',
-          'X-Title': 'FinAssure'
-        }
-      });
-      return !!response.data;
+      if (!OPENROUTER_KEY && !GROQ_KEY) return false;
+      if (OPENROUTER_KEY) {
+        const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
+          headers: { 'Authorization': `Bearer ${OPENROUTER_KEY}` }
+        });
+        if (response.data) return true;
+      }
+      return !!GROQ_KEY;
     } catch (e) {
-      console.error("[Neural Diagnostic] Connection down:", e.message);
-      return false;
+      return !!GROQ_KEY;
     }
   },
   getFinancialAdvice: async (question, context = null) => {
