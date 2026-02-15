@@ -330,18 +330,49 @@ const Expenses = () => {
       <style>{customStyles}</style>
       <div className="flex flex-col h-full nebula-bg text-slate-200 p-6 md:p-8 overflow-y-auto custom-scrollbar">
 
-        {/* Header Title - Updated to Match Theme */}
-        <div className="mb-8 flex flex-col items-start animate-in fade-in slide-in-from-left-6 duration-1000">
-          <div className="mb-3 flex items-center gap-2 bg-emerald-500/5 px-2 py-0.5 rounded-full border border-emerald-500/10">
-            <Sparkles size={10} className="text-emerald-400" />
-            <span className="text-[8px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Intelligence Unit</span>
+        {/* Header Title & Primary Action */}
+        <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 animate-in fade-in slide-in-from-left-6 duration-1000">
+          <div>
+            <div className="mb-3 flex items-center gap-2 bg-emerald-500/5 px-2 py-0.5 rounded-full border border-emerald-500/10 w-fit">
+              <Sparkles size={10} className="text-emerald-400" />
+              <span className="text-[8px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Intelligence Unit</span>
+            </div>
+            <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase leading-none mb-3">
+              EXPENSE <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-500">TRACKER</span>
+            </h1>
+            <p className="text-slate-500 text-[13px] max-w-2xl font-medium leading-relaxed opacity-80">
+              Institutional-grade monitoring and AI-driven optimization of your personal capital outflows.
+            </p>
           </div>
-          <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase leading-none mb-3">
-            EXPENSE <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-500">TRACKER</span>
-          </h1>
-          <p className="text-slate-500 text-[13px] max-w-2xl font-medium leading-relaxed opacity-80">
-            Institutional-grade monitoring and AI-driven optimization of your personal capital outflows.
-          </p>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileChange} accept="image/*" />
+
+            <Button
+              onClick={handleScanClick}
+              disabled={isScanning}
+              className="rounded-full h-12 px-6 bg-slate-900/60 hover:bg-slate-800 border border-purple-500/30 text-purple-400 hover:text-purple-300 transition-all font-black text-[10px] uppercase tracking-widest shadow-xl"
+            >
+              {isScanning ? <Loader2 className="animate-spin mr-2" size={16} /> : <ScanLine size={16} className="mr-2" />}
+              AI SCAN
+            </Button>
+
+            <Button
+              variant="ghost"
+              onClick={() => { fetchRecurring(); setIsRecurringDialogOpen(true); }}
+              className="rounded-full h-12 px-6 bg-slate-900/60 hover:bg-slate-800 border border-cyan-500/30 text-cyan-400 hover:text-cyan-300 transition-all font-black text-[10px] uppercase tracking-widest shadow-xl"
+            >
+              <RefreshCw size={16} className="mr-2" />
+              RECURRING
+            </Button>
+
+            <Button
+              onClick={() => setIsAddDialogOpen(true)}
+              className="rounded-full h-12 px-8 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black shadow-lg shadow-blue-500/25 border-0 hover:scale-105 transition-transform uppercase tracking-widest text-[11px]"
+            >
+              <Plus size={18} className="mr-2" /> ADD EXPENSE
+            </Button>
+          </div>
         </div>
 
         {/* 1. Top Glass Cards */}
@@ -387,7 +418,7 @@ const Expenses = () => {
                     </button>
                   </div>
                 ) : (
-                  <p className="mt-3 text-slate-500 text-[10px] font-black uppercase tracking-widest bg-slate-800/50 inline-block px-3 py-1.5 rounded-lg border border-slate-700/50">
+                  <p className="mt-3 text-slate-500 text-xs font-medium bg-slate-800/50 inline-block px-2 py-1 rounded-lg border border-slate-700/50">
                     {dateRange.start || dateRange.end
                       ? `${dateRange.start || '...'} → ${dateRange.end || '...'}`
                       : `${new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}`}
@@ -416,8 +447,14 @@ const Expenses = () => {
                 <div className="text-white text-4xl font-bold tracking-tight">₹{Number(totalExpenses).toLocaleString('en-IN')}</div>
                 <p className="text-slate-500 text-xs mt-2 font-medium bg-slate-800/50 inline-block px-2 py-1 rounded-lg border border-slate-700/50">All Time</p>
               </div>
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/10 to-pink-500/10 flex items-center justify-center border border-purple-500/20 text-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.2)]">
-                <TrendingDown size={20} />
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  onClick={() => navigate('/expense-history')}
+                  className="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/10 to-pink-500/10 flex items-center justify-center border border-purple-500/20 text-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:bg-purple-500/20 transition-all cursor-pointer group-hover:scale-105"
+                >
+                  <TrendingDown size={20} className="group-hover:-rotate-45 transition-transform" />
+                </button>
+                <span className="text-[7px] font-black uppercase tracking-[0.2em] text-purple-400/60 text-center">View<br />History</span>
               </div>
             </div>
           </div>
@@ -460,39 +497,6 @@ const Expenses = () => {
                 </div>
               </div>
 
-              {/* Divider */}
-              <div className="w-full h-px bg-slate-700/30"></div>
-
-              {/* Row 3: Actions (Scan, Recurring, Add) */}
-              <div className="flex flex-wrap gap-2 justify-end items-center">
-                <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileChange} accept="image/*" />
-
-                <Button
-                  onClick={handleScanClick}
-                  disabled={isScanning}
-                  className="rounded-full h-10 px-5 bg-slate-900/60 hover:bg-slate-800 border border-purple-500/30 text-purple-400 hover:text-purple-300 transition-all font-bold text-xs"
-                >
-                  {isScanning ? <Loader2 className="animate-spin mr-2" size={16} /> : <ScanLine size={16} className="mr-2" />}
-                  AI SCAN
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  onClick={() => { fetchRecurring(); setIsRecurringDialogOpen(true); }}
-                  className="rounded-full h-10 px-5 bg-slate-900/60 hover:bg-slate-800 border border-cyan-500/30 text-cyan-400 hover:text-cyan-300 transition-all font-bold text-xs"
-                >
-                  <RefreshCw size={16} className="mr-2" />
-                  RECURRING
-                </Button>
-
-                {/* Add Button - Distinct & Below (Next/End) */}
-                <Button
-                  onClick={() => setIsAddDialogOpen(true)}
-                  className="rounded-full h-10 px-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-blue-500/25 border-0 ml-2 hover:scale-105 transition-transform"
-                >
-                  <Plus size={18} className="mr-1" /> ADD EXPENSE
-                </Button>
-              </div>
             </div>
 
             {/* 4. Glass Strip Expenses List */}
@@ -590,22 +594,29 @@ const Expenses = () => {
               <div className="space-y-4">
 
 
-                {loadingSuggestions ? (
-                  <div className="text-center py-10 text-slate-500 text-sm">AI is thinking...</div>
-                ) : modelsExhausted ? (
-                  <div className="flex flex-col items-center justify-center p-8 bg-slate-900/50 rounded-2xl border border-slate-800/50 backdrop-blur-sm">
-                    <div className="flex items-end gap-1.5 h-10 mb-5">
-                      <div className="pulse-bar" style={{ animationDelay: '0.1s' }}></div>
-                      <div className="pulse-bar" style={{ animationDelay: '0.3s' }}></div>
-                      <div className="pulse-bar" style={{ animationDelay: '0.5s' }}></div>
-                      <div className="pulse-bar" style={{ animationDelay: '0.2s' }}></div>
-                      <div className="pulse-bar" style={{ animationDelay: '0.4s' }}></div>
-                      <div className="pulse-bar" style={{ animationDelay: '0.6s' }}></div>
+                {(loadingSuggestions || modelsExhausted || !savingsSuggestions.length) ? (
+                  <div className="flex flex-col items-center justify-center p-10 bg-slate-900/30 rounded-[2rem] border border-dashed border-slate-800/50 backdrop-blur-sm animate-in fade-in duration-500">
+                    <div className="flex items-end gap-1.5 h-12 mb-6">
+                      <div className={`pulse-bar ${loadingSuggestions ? 'bg-blue-500' : modelsExhausted ? 'bg-orange-500' : 'bg-slate-700'}`} style={{ animationDelay: '0.1s' }}></div>
+                      <div className={`pulse-bar ${loadingSuggestions ? 'bg-blue-500' : modelsExhausted ? 'bg-orange-500' : 'bg-slate-700'}`} style={{ animationDelay: '0.3s' }}></div>
+                      <div className={`pulse-bar ${loadingSuggestions ? 'bg-blue-500' : modelsExhausted ? 'bg-orange-500' : 'bg-slate-700'}`} style={{ animationDelay: '0.5s' }}></div>
+                      <div className={`pulse-bar ${loadingSuggestions ? 'bg-blue-500' : modelsExhausted ? 'bg-orange-500' : 'bg-slate-700'}`} style={{ animationDelay: '0.2s' }}></div>
+                      <div className={`pulse-bar ${loadingSuggestions ? 'bg-blue-500' : modelsExhausted ? 'bg-orange-500' : 'bg-slate-700'}`} style={{ animationDelay: '0.4s' }}></div>
                     </div>
-                    <p className="text-emerald-500 font-bold text-xs uppercase tracking-[0.2em] mb-2">Cognitive Link Active</p>
-                    <p className="text-slate-500 text-[10px] text-center leading-relaxed">Intelligence models currently optimizing. <br /> Monitoring live financial pulse.</p>
+
+                    <p className={`text-[10px] font-black uppercase tracking-[0.3em] mb-2 ${loadingSuggestions ? 'text-blue-400' : modelsExhausted ? 'text-orange-400' : 'text-slate-500'}`}>
+                      {loadingSuggestions ? 'Neural Link Establishing' : modelsExhausted ? 'Cognitive Link Timeout' : 'Standby Mode'}
+                    </p>
+
+                    <p className="text-slate-500 text-[10px] text-center leading-relaxed">
+                      {loadingSuggestions
+                        ? 'Connecting to high-frequency intelligence models...'
+                        : modelsExhausted
+                          ? 'Models are currently recalibrating. Please try again in 1 min.'
+                          : 'Add more expense records to activate archival pattern recognition.'}
+                    </p>
                   </div>
-                ) : (savingsSuggestions && savingsSuggestions.length > 0) ? (
+                ) : (
                   savingsSuggestions.map((s, i) => s && (
                     <TiltCard key={i} className="glass-card bg-slate-900/80 p-5 rounded-xl border border-slate-700 hover:border-emerald-500/50 group relative overflow-hidden">
                       <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -628,10 +639,6 @@ const Expenses = () => {
                       </div>
                     </TiltCard>
                   ))
-                ) : (
-                  <div className="p-4 rounded-xl border border-dashed border-slate-700 text-center text-xs text-slate-500">
-                    Add more expense data for AI insights.
-                  </div>
                 )}
               </div>
             </div>

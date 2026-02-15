@@ -25,6 +25,7 @@ import AITools from './pages/AITools';
 import Consultants from './pages/Consultants';
 import Income from './pages/Income';
 import Terms from './pages/Terms';
+import ExpenseHistory from './pages/ExpenseHistory';
 
 // Minimal Fast Loader Component (for page transitions)
 const FastLoader = () => (
@@ -138,6 +139,7 @@ const AppContent = () => {
         <Route path="/ai-tools" element={<ProtectedRoute><AITools /></ProtectedRoute>} />
         <Route path="/consultants" element={<ProtectedRoute><Consultants /></ProtectedRoute>} />
         <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+        <Route path="/expense-history" element={<ProtectedRoute><ExpenseHistory /></ProtectedRoute>} />
         <Route path="/terms" element={<Terms />} />
 
         {/* Fallback */}

@@ -288,27 +288,25 @@ export const aiAPI = {
 
     const models = {
       general: [
-        "google/gemini-2.0-flash-001",
-        "openai/gpt-4o-mini",
-        "anthropic/claude-3-haiku",
-        "meta-llama/llama-3.1-8b-instruct:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "google/gemini-2.0-pro-exp-02-05:free",
+        "qwen/qwen-2.5-72b-instruct:free",
+        "meta-llama/llama-3.1-70b-instruct:free",
         "mistralai/mistral-7b-instruct:free",
-        "google/gemini-flash-1.5",
-        "microsoft/phi-3-mini-128k-instruct:free"
+        "microsoft/phi-3-medium-128k-instruct:free"
       ],
       vision: [
-        "google/gemini-2.0-flash-001",
-        "openai/gpt-4o-mini",
-        "mistralai/pixtral-12b",
-        "qwen/qwen-2-vl-7b-instruct",
-        "google/gemini-flash-1.5"
+        "google/gemini-2.0-flash-lite-preview-02-05:free",
+        "qwen/qwen-2-vl-7b-instruct:free",
+        "google/gemini-flash-1.5:free",
+        "microsoft/phi-3.5-vision-instruct:free"
       ],
       deep: [
-        "openai/gpt-4o-mini",
-        "anthropic/claude-3-sonnet",
-        "meta-llama/llama-3.1-405b",
-        "google/gemini-pro-1.5",
-        "meta-llama/llama-3.1-70b-instruct"
+        "google/gemini-2.0-pro-exp-02-05:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "qwen/qwen-2.5-72b-instruct:free",
+        "meta-llama/llama-3.1-405b-instruct:free",
+        "meta-llama/llama-3.1-70b-instruct:free"
       ]
     };
 
