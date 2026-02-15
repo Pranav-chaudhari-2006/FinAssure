@@ -149,10 +149,8 @@ const Expenses = () => {
   // State
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
-  const [filterType, setFilterType] = useState('none');
-  const [selectedDate, setSelectedDate] = useState('');
   const [dateRange, setDateRange] = useState({ start: '', end: '' });
-  const [selectedMonth, setSelectedMonth] = useState('');
+  const [showRangeFilter, setShowRangeFilter] = useState(false);
 
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isRecurringDialogOpen, setIsRecurringDialogOpen] = useState(false);
@@ -295,29 +293,26 @@ const Expenses = () => {
   const currentMonth = new Date().getMonth() + 1;
   const currentYear = new Date().getFullYear();
 
+  // Filtering logic
   const filteredExpenses = (expenses || []).filter(exp => {
     const matchesSearch = exp.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
       exp.category.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = filterCategory === 'all' || exp.category === filterCategory;
-    let matchesDate = true;
 
-    if (filterType === 'date' && selectedDate) matchesDate = exp.date === selectedDate;
-    else if (filterType === 'range' && (dateRange.start || dateRange.end)) {
+    let matchesDate = true;
+    if (dateRange.start || dateRange.end) {
       if (dateRange.start) matchesDate = matchesDate && new Date(exp.date) >= new Date(dateRange.start);
       if (dateRange.end) matchesDate = matchesDate && new Date(exp.date) <= new Date(dateRange.end);
-    } else if (filterType === 'month' && selectedMonth) {
-      matchesDate = exp.date.startsWith(selectedMonth);
-    } else if (filterType === 'none') {
+    } else {
+      // Default: Current Month
       const d = new Date(exp.date);
-      matchesDate = d.getMonth() + 1 === currentMonth && d.getFullYear() === currentYear;
+      const now = new Date();
+      matchesDate = d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
     }
     return matchesSearch && matchesCategory && matchesDate;
   });
 
-  const currentMonthTotal = (expenses || [])
-    .filter(e => new Date(e.date).getMonth() + 1 === currentMonth && new Date(e.date).getFullYear() === currentYear)
-    .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-
+  const filteredTotal = filteredExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
   const totalExpenses = (expenses || []).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
 
   const getCategoryColor = (cat) => {
@@ -351,21 +346,57 @@ const Expenses = () => {
 
         {/* 1. Top Glass Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6 mb-8">
-          {/* Current Month Card */}
-          <div className="glass-card rounded-2xl p-4 md:p-6 relative overflow-hidden group">
+          {/* Filtered Expenses Card (Fitted with Range Filter) */}
+          <div className="glass-card rounded-2xl p-4 md:p-6 relative overflow-hidden group min-h-[160px] flex flex-col justify-between">
             <div className="absolute bottom-0 left-0 w-full h-1 bg-gradient-to-r from-orange-500 to-red-500 opacity-60 group-hover:opacity-100 transition-opacity"></div>
             <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-orange-500/10 rounded-full blur-3xl group-hover:bg-orange-500/20 transition-all"></div>
-            <div className="relative z-10 flex justify-between items-start">
-              <div>
-                <p className="text-slate-400 font-medium text-sm mb-2">Current Month Expenses</p>
-                <div className="text-white text-4xl font-bold tracking-tight">₹{Number(currentMonthTotal).toLocaleString('en-IN')}</div>
-                <p className="text-slate-500 text-xs mt-2 font-medium bg-slate-800/50 inline-block px-2 py-1 rounded-lg border border-slate-700/50">
-                  {new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}
+            <div className="relative z-10 flex justify-between items-start gap-4">
+              <div className="flex-1">
+                <p className="text-slate-400 font-medium text-sm mb-2 uppercase tracking-wider">
+                  {filterCategory === 'all' ? 'Filtered Total' : `${filterCategory} Total`}
                 </p>
+                <div className="text-white text-4xl font-bold tracking-tight mb-2">
+                  ₹{Number(filteredTotal).toLocaleString('en-IN')}
+                </div>
+
+                {showRangeFilter ? (
+                  <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-1">
+                    <div className="flex gap-2 items-center">
+                      <Input
+                        type="date"
+                        value={dateRange.start}
+                        onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
+                        className="h-7 bg-slate-900/50 border-slate-700 text-[10px] w-full text-white"
+                      />
+                      <span className="text-slate-500 text-[10px]">to</span>
+                      <Input
+                        type="date"
+                        value={dateRange.end}
+                        onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
+                        className="h-7 bg-slate-900/50 border-slate-700 text-[10px] w-full text-white"
+                      />
+                    </div>
+                    <button
+                      onClick={() => setDateRange({ start: '', end: '' })}
+                      className="text-[10px] text-orange-400 hover:text-orange-300 text-left font-black uppercase tracking-widest mt-1"
+                    >
+                      Clear / Current Month
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest bg-slate-800/50 inline-block px-2 py-1 rounded-lg border border-slate-700/50">
+                    {dateRange.start || dateRange.end
+                      ? `${dateRange.start || '...'} to ${dateRange.end || '...'}`
+                      : `${new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}`}
+                  </p>
+                )}
               </div>
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-orange-500/10 to-red-500/10 flex items-center justify-center border border-orange-500/20 text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.2)]">
+              <button
+                onClick={() => setShowRangeFilter(!showRangeFilter)}
+                className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all shadow-[0_0_15px_rgba(249,115,22,0.2)] flex-shrink-0 ${showRangeFilter ? 'bg-orange-500 text-white border-orange-400' : 'bg-gradient-to-br from-orange-500/10 to-red-500/10 border-orange-500/20 text-orange-400 hover:bg-orange-500/20'}`}
+              >
                 <Calendar size={20} />
-              </div>
+              </button>
             </div>
           </div>
 
@@ -411,46 +442,17 @@ const Expenses = () => {
                 <div className="flex gap-2 w-full md:w-auto">
                   {/* Category Filter */}
                   <Select value={filterCategory} onValueChange={setFilterCategory}>
-                    <SelectTrigger className="bg-slate-900/80 border-slate-700 text-slate-300 rounded-full h-10 text-xs w-32">
+                    <SelectTrigger className="bg-slate-900/80 border-slate-700 text-slate-300 rounded-full h-10 text-xs w-40">
                       <Filter size={14} className="mr-2 text-blue-400" />
                       <SelectValue placeholder="Category" />
                     </SelectTrigger>
                     <SelectContent className="bg-slate-900 border-slate-700 text-slate-300">
-                      <SelectItem value="all">All</SelectItem>
+                      <SelectItem value="all">All Categories</SelectItem>
                       {allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-
-                  {/* Date Filter Type - Restored & Visible */}
-                  <Select value={filterType} onValueChange={(val) => { setFilterType(val); setSelectedDate(''); }}>
-                    <SelectTrigger className="bg-slate-900/80 border-slate-700 text-slate-300 rounded-full h-10 text-xs w-48">
-                      <Calendar size={14} className="mr-2 text-blue-400" />
-                      <SelectValue placeholder="Filter Bills" />
-                    </SelectTrigger>
-                    <SelectContent className="bg-slate-900 border-slate-700 text-slate-300">
-                      <SelectItem value="none">Current Month (Default)</SelectItem>
-                      <SelectItem value="date">Filter by Date</SelectItem>
-                      <SelectItem value="range">Filter by Range</SelectItem>
-                      <SelectItem value="month">Filter by Month</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
-
-              {/* Row 2: Date Inputs (Conditional) */}
-              {(filterType === 'date' || filterType === 'range' || filterType === 'month') && (
-                <div className="flex gap-3 p-3 bg-slate-900/30 rounded-xl border border-dashed border-slate-700/50 justify-center animate-in fade-in slide-in-from-top-2">
-                  {filterType === 'date' && <Input type="date" value={selectedDate} onChange={(e) => setSelectedDate(e.target.value)} className="w-48 bg-slate-800 border-slate-700 text-white h-9" />}
-                  {filterType === 'range' && (
-                    <>
-                      <Input type="date" value={dateRange.start} onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })} className="w-40 bg-slate-800 border-slate-700 text-white h-9" />
-                      <span className="text-slate-500 self-center text-xs">to</span>
-                      <Input type="date" value={dateRange.end} onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })} className="w-40 bg-slate-800 border-slate-700 text-white h-9" />
-                    </>
-                  )}
-                  {filterType === 'month' && <Input type="month" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)} className="w-48 bg-slate-800 border-slate-700 text-white h-9" />}
-                </div>
-              )}
 
               {/* Divider */}
               <div className="w-full h-px bg-slate-700/30"></div>
