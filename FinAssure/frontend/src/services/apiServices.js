@@ -1,5 +1,9 @@
 import api from './api';
-import axios from 'axios'; // Direct axios for external APIs to avoid Auth headers
+import axios from 'axios';
+
+console.log('=== FinAssure API Services Initializing ===');
+console.log('OpenRouter Key Present:', !!process.env.REACT_APP_OPENROUTER_API_KEY);
+console.log('Environment:', process.env.NODE_ENV); // Direct axios for external APIs to avoid Auth headers
 import { supabase } from '../lib/supabase';
 
 // Helper for realistic mock history (for oil, gas, etc.)
@@ -321,7 +325,10 @@ export const aiAPI = {
   checkStatus: async () => {
     try {
       const OPENROUTER_API_KEY = process.env.REACT_APP_OPENROUTER_API_KEY;
-      if (!OPENROUTER_API_KEY) return false;
+      if (!OPENROUTER_API_KEY) {
+        console.warn("[AI Status] Key is missing in environment");
+        return false;
+      }
 
       const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
         headers: {
@@ -330,6 +337,7 @@ export const aiAPI = {
           'X-Title': 'FinAssure'
         }
       });
+      console.log("[AI Status] Health check success:", response.status);
       return response.status === 200;
     } catch (e) {
       console.warn("[AI Status] Health check failed:", e.message);
