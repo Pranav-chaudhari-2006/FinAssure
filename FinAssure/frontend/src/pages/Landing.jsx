@@ -606,10 +606,16 @@ const Landing = () => {
                                 </div>
                                 <div className="text-left flex-1 pl-4 sm:pl-0">
                                     <div className="flex items-center justify-between gap-4">
-                                        <h3 className="text-base md:text-lg font-semibold text-white group-hover:text-purple-200 transition-colors">Aahil Sayyed</h3>
+                                        <h3 className="text-base md:text-lg font-semibold text-white group-hover:text-purple-200 transition-colors">Aahil Sayed</h3>
                                         <div className="flex items-center gap-2">
                                             <a href="mailto:aahil.sayed24@pccoepune.org" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all border border-white/5" title="Email">
                                                 <Mail size={12} />
+                                            </a>
+                                            <a href="https://linkedin.com/in/aahil-sayed" target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-white/5" title="LinkedIn">
+                                                <Linkedin size={12} />
+                                            </a>
+                                            <a href="https://github.com/aahilsayed062" target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-all border border-white/5" title="GitHub">
+                                                <Github size={12} />
                                             </a>
                                         </div>
                                     </div>
