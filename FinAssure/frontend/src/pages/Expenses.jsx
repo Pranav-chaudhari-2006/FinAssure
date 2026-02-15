@@ -360,43 +360,49 @@ const Expenses = () => {
                 </div>
 
                 {showRangeFilter ? (
-                  <div className="flex flex-col gap-2 animate-in fade-in slide-in-from-top-1">
-                    <div className="flex gap-2 items-center">
+                  <div className="mt-4 flex flex-col gap-3 animate-in fade-in slide-in-from-top-2">
+                    <div className="flex items-center gap-3 bg-black/20 p-2 rounded-xl border border-white/5">
                       <Input
                         type="date"
                         value={dateRange.start}
                         onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
-                        className="h-7 bg-slate-900/50 border-slate-700 text-[10px] w-full text-white"
+                        className="h-8 bg-slate-900/80 border-slate-700 text-[10px] w-full text-white cursor-pointer"
                       />
-                      <span className="text-slate-500 text-[10px]">to</span>
+                      <span className="text-slate-500 text-[8px] font-black uppercase tracking-tighter">to</span>
                       <Input
                         type="date"
                         value={dateRange.end}
                         onChange={(e) => setDateRange({ ...dateRange, end: e.target.value })}
-                        className="h-7 bg-slate-900/50 border-slate-700 text-[10px] w-full text-white"
+                        className="h-8 bg-slate-900/80 border-slate-700 text-[10px] w-full text-white cursor-pointer"
                       />
                     </div>
                     <button
-                      onClick={() => setDateRange({ start: '', end: '' })}
-                      className="text-[10px] text-orange-400 hover:text-orange-300 text-left font-black uppercase tracking-widest mt-1"
+                      onClick={() => {
+                        setDateRange({ start: '', end: '' });
+                        setShowRangeFilter(false);
+                      }}
+                      className="text-[9px] text-orange-400 hover:text-orange-300 font-black uppercase tracking-[0.2em] w-fit px-2 py-1 rounded bg-orange-500/5 hover:bg-orange-500/10 transition-colors"
                     >
-                      Clear / Current Month
+                      Reset to Current Month
                     </button>
                   </div>
                 ) : (
-                  <p className="text-slate-500 text-[10px] font-black uppercase tracking-widest bg-slate-800/50 inline-block px-2 py-1 rounded-lg border border-slate-700/50">
+                  <p className="mt-3 text-slate-500 text-[10px] font-black uppercase tracking-widest bg-slate-800/50 inline-block px-3 py-1.5 rounded-lg border border-slate-700/50">
                     {dateRange.start || dateRange.end
-                      ? `${dateRange.start || '...'} to ${dateRange.end || '...'}`
+                      ? `${dateRange.start || '...'} → ${dateRange.end || '...'}`
                       : `${new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}`}
                   </p>
                 )}
               </div>
-              <button
-                onClick={() => setShowRangeFilter(!showRangeFilter)}
-                className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all shadow-[0_0_15px_rgba(249,115,22,0.2)] flex-shrink-0 ${showRangeFilter ? 'bg-orange-500 text-white border-orange-400' : 'bg-gradient-to-br from-orange-500/10 to-red-500/10 border-orange-500/20 text-orange-400 hover:bg-orange-500/20'}`}
-              >
-                <Calendar size={20} />
-              </button>
+              <div className="flex flex-col items-center gap-2">
+                <button
+                  onClick={() => setShowRangeFilter(!showRangeFilter)}
+                  className={`w-12 h-12 rounded-xl flex items-center justify-center border transition-all shadow-[0_0_15px_rgba(249,115,22,0.2)] flex-shrink-0 ${showRangeFilter ? 'bg-orange-500 text-white border-orange-400' : 'bg-gradient-to-br from-orange-500/10 to-red-500/10 border-orange-500/20 text-orange-400 hover:bg-orange-500/20'}`}
+                >
+                  <Calendar size={20} />
+                </button>
+                <span className="text-[7px] font-black uppercase tracking-[0.2em] text-orange-400/60 text-center">Range<br />Filter</span>
+              </div>
             </div>
           </div>
 
