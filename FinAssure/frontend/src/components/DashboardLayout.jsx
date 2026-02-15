@@ -112,19 +112,6 @@ const DashboardLayout = ({ children }) => {
   const location = useLocation();
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
-  const [aiStatus, setAiStatus] = useState('checking'); // 'active', 'offline', 'checking'
-
-  useEffect(() => {
-    const checkAI = async () => {
-      try {
-        const isOnline = await aiAPI.checkStatus();
-        setAiStatus(isOnline ? 'active' : 'offline');
-      } catch (e) {
-        setAiStatus('offline');
-      }
-    };
-    checkAI();
-  }, []);
 
   useEffect(() => {
     document.documentElement.classList.add('dark');
@@ -211,36 +198,6 @@ const DashboardLayout = ({ children }) => {
           )}
           {children}
         </div>
-
-        {/* Global Floating AI Orb */}
-        <Link
-          to="/ai-tools"
-          className="fixed bottom-8 right-8 z-[100] group animate-in slide-in-from-bottom-10 fade-in duration-700 hover:scale-110 transition-all active:scale-95"
-          title="Neural Advisor"
-        >
-          <div className="relative">
-            {/* Status Pulse */}
-            <div className={`absolute -top-1 -right-1 w-4 h-4 rounded-full border-2 border-[#020617] z-20 transition-colors ${aiStatus === 'active' ? 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.8)]' :
-              aiStatus === 'offline' ? 'bg-rose-500 shadow-[0_0_10px_rgba(244,63,94,0.8)]' : 'bg-amber-400'
-              }`}></div>
-
-            {/* Outer Rotating Ring */}
-            <div className="absolute inset-0 bg-gradient-to-r from-rose-500 via-purple-600 to-rose-400 rounded-full animate-spin-slow opacity-0 group-hover:opacity-100 transition-opacity blur-md"></div>
-
-            {/* Main Orb */}
-            <div className="relative w-16 h-16 bg-black border border-white/10 rounded-full flex items-center justify-center shadow-2xl overflow-hidden group-hover:border-rose-500/50 transition-colors">
-              <div className="absolute inset-0 bg-gradient-to-br from-rose-500/20 to-purple-600/20 group-hover:from-rose-500/40 group-hover:to-purple-600/40 transition-colors"></div>
-            </div>
-
-            {/* Label */}
-            <div className="absolute right-20 top-1/2 -translate-y-1/2 bg-black/90 border border-rose-500/20 px-4 py-2 rounded-xl backdrop-blur-md opacity-0 group-hover:opacity-100 transition-all translate-x-4 group-hover:translate-x-0 pointer-events-none whitespace-nowrap hidden md:block">
-              <p className="text-[10px] font-black text-rose-400 uppercase tracking-widest italic flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
-                Neural core active
-              </p>
-            </div>
-          </div>
-        </Link>
       </main>
     </div>
   );
