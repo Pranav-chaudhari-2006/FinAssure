@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Plus, TrendingDown, Filter, Search, Trash2, Calendar, ScanLine, Loader2, RefreshCw, Sparkles } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -134,6 +135,7 @@ const allCategories = [
 ];
 
 const Expenses = () => {
+  const navigate = useNavigate();
   const { invalidateCache } = useCache();
 
   // Data Fetching
@@ -688,36 +690,42 @@ const Expenses = () => {
 
       {/* Recurring Dialog */}
       <Dialog open={isRecurringDialogOpen} onOpenChange={setIsRecurringDialogOpen}>
-        <DialogContent className="bg-slate-900 border-slate-800 text-white max-w-2xl">
-          <DialogHeader className="flex flex-row items-center justify-between">
-            <DialogTitle>Recurring Rules</DialogTitle>
+        <DialogContent className="bg-black border-slate-800 text-white max-w-2xl">
+          <DialogHeader className="flex flex-row items-center justify-between border-b border-white/5 pb-4">
+            <DialogTitle className="text-xl font-black uppercase tracking-tighter">Recurring Rules</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 mt-4">
+          <div className="space-y-4 mt-6">
             <Button
               onClick={() => {
                 setIsRecurringDialogOpen(false);
                 setNewExpense(prev => ({ ...prev, isRecurring: true }));
                 setIsAddDialogOpen(true);
               }}
-              className="w-full h-12 bg-gradient-to-r from-cyan-600/20 to-blue-600/20 hover:from-cyan-600/30 hover:to-blue-600/30 border border-cyan-500/30 text-cyan-400 font-bold rounded-xl flex items-center justify-center gap-2 transition-all shadow-lg"
+              className="w-full h-14 bg-black hover:bg-sky-400 border border-cyan-500/40 text-cyan-400 hover:text-black font-black rounded-xl flex items-center justify-center gap-2 transition-all duration-300 shadow-[0_0_20px_rgba(34,211,238,0.1)] hover:shadow-sky-500/25 uppercase tracking-widest text-[11px]"
             >
-              <Plus size={16} /> ADD RECURRING TRANSACTION
+              <Plus size={18} /> ADD RECURRING TRANSACTION
             </Button>
 
-            <div className="space-y-2 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
+            <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">
               {recurringList.map(r => (
-                <div key={r.id} className="flex justify-between items-center p-3 bg-slate-800/50 rounded-lg border border-slate-700">
-                  <div className="text-sm">
-                    <p className="font-bold text-white">{r.description}</p>
-                    <p className="text-slate-400 text-xs">{r.frequency} • ₹{r.amount}</p>
+                <div key={r.id} className="flex justify-between items-center p-4 bg-zinc-950/50 hover:bg-sky-500/5 rounded-2xl border border-white/5 hover:border-sky-500/20 transition-all group">
+                  <div>
+                    <p className="font-bold text-slate-100">{r.description}</p>
+                    <p className="text-slate-500 text-[10px] uppercase font-black tracking-widest mt-1">{r.frequency} • ₹{r.amount}</p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-4">
                     <Switch checked={r.is_active} onCheckedChange={c => handleToggleRecurring(r.id, c)} />
-                    <Button variant="ghost" size="icon" onClick={() => handleDeleteRecurring(r.id)}><Trash2 size={14} className="text-red-400" /></Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDeleteRecurring(r.id)} className="text-slate-600 hover:text-rose-500 hover:bg-rose-500/10 transition-colors">
+                      <Trash2 size={16} />
+                    </Button>
                   </div>
                 </div>
               ))}
-              {recurringList.length === 0 && <p className="text-center text-slate-500 text-sm">No rules set.</p>}
+              {recurringList.length === 0 && (
+                <div className="text-center py-12 border border-dashed border-white/5 rounded-2xl">
+                  <p className="text-slate-600 font-bold text-xs uppercase tracking-widest">No Active Automation Rules</p>
+                </div>
+              )}
             </div>
           </div>
         </DialogContent>

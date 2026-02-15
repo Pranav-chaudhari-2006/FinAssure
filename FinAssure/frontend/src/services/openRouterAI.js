@@ -11,11 +11,11 @@ const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 // Model priorities (best to cheapest, with fallbacks)
 const MODELS = {
-    primary: 'openai/gpt-4-turbo',
-    secondary: 'anthropic/claude-3-sonnet',
-    tertiary: 'google/gemini-pro',
-    quaternary: 'mistralai/mixtral-8x7b-instruct',
-    fallback: 'deepseek/deepseek-chat'
+    primary: 'meta-llama/llama-3.3-70b-instruct:free',
+    secondary: 'google/gemini-2.0-flash-exp:free',
+    tertiary: 'qwen/qwen-2.5-72b-instruct:free',
+    quaternary: 'google/gemini-2.0-flash-thinking-exp:free',
+    fallback: 'meta-llama/llama-3.1-70b-instruct:free'
 };
 
 const MODEL_LIST = Object.values(MODELS);

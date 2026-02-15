@@ -289,24 +289,25 @@ export const aiAPI = {
     const models = {
       general: [
         "meta-llama/llama-3.3-70b-instruct:free",
-        "google/gemini-2.0-pro-exp-02-05:free",
+        "google/gemini-2.0-flash-exp:free",
         "qwen/qwen-2.5-72b-instruct:free",
+        "google/gemini-2.0-flash-thinking-exp:free",
+        "meta-llama/llama-3.1-405b-instruct:free",
         "meta-llama/llama-3.1-70b-instruct:free",
-        "mistralai/mistral-7b-instruct:free",
-        "microsoft/phi-3-medium-128k-instruct:free"
+        "mistralai/mistral-7b-instruct:free"
       ],
       vision: [
-        "google/gemini-2.0-flash-lite-preview-02-05:free",
+        "google/gemini-2.0-flash-exp:free",
         "qwen/qwen-2-vl-7b-instruct:free",
         "google/gemini-flash-1.5:free",
         "microsoft/phi-3.5-vision-instruct:free"
       ],
       deep: [
-        "google/gemini-2.0-pro-exp-02-05:free",
+        "google/gemini-2.0-flash-thinking-exp:free",
+        "google/gemini-2.0-flash-exp:free",
         "meta-llama/llama-3.3-70b-instruct:free",
         "qwen/qwen-2.5-72b-instruct:free",
-        "meta-llama/llama-3.1-405b-instruct:free",
-        "meta-llama/llama-3.1-70b-instruct:free"
+        "meta-llama/llama-3.1-405b-instruct:free"
       ]
     };
 
@@ -345,23 +346,29 @@ export const aiAPI = {
   },
   checkStatus: async () => {
     try {
-      const OPENROUTER_API_KEY = process.env.REACT_APP_OPENROUTER_API_KEY;
+      const OPENROUTER_API_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY || "").trim();
       if (!OPENROUTER_API_KEY) {
-        console.warn("[AI Status] Key is missing in environment");
+        console.warn("[Neural Diagnostic] Key missing in environment variables.");
         return false;
       }
 
-      const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
+      // Probing connection with a lightweight model instead of auth endpoint
+      const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
+        model: "mistralai/mistral-7b-instruct:free",
+        messages: [{ role: "user", content: "ping" }],
+        max_tokens: 1
+      }, {
         headers: {
           'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
           'HTTP-Referer': 'https://finassure.app',
           'X-Title': 'FinAssure'
-        }
+        },
+        timeout: 5000
       });
-      console.log("[AI Status] Health check success:", response.status);
-      return response.status === 200;
+
+      return !!response.data?.choices;
     } catch (e) {
-      console.warn("[AI Status] Health check failed:", e.message);
+      console.warn("[Neural Diagnostic] Connection probe failed:", e.response?.data?.error?.message || e.message);
       return false;
     }
   },

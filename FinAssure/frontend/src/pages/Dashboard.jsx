@@ -479,7 +479,7 @@ const Dashboard = () => {
                             delay="stagger-2"
                         />
                         <StatCard
-                            title="Portfolio Value"
+                            title="Networth"
                             value={`₹${totalCurrentValue.toLocaleString('en-IN')}`}
                             icon={<PieChart />}
                             theme="blue"
