@@ -497,7 +497,7 @@ const Portfolio = () => {
             <div className="absolute -top-1 -right-1 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <Wallet size={55} className="text-purple-400" />
             </div>
-            <h3 className="text-slate-500 text-[8px] font-black uppercase tracking-[0.2em] mb-2">Net Worth</h3>
+            <h3 className="text-slate-400 text-[11px] font-black uppercase tracking-[0.2em] mb-2">Net Worth</h3>
             <div className="relative z-10">
               <h2 className="text-xl font-black tracking-tight text-white mb-1 group-hover:text-shimmer transition-all">
                 ₹{netWorth.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -507,7 +507,7 @@ const Portfolio = () => {
                   {totalPnL >= 0 ? <ArrowUpRight size={8} className="mr-0.5" /> : <ArrowDownRight size={8} className="mr-0.5" />}
                   {totalPnLPercent.toFixed(2)}%
                 </div>
-                <span className="text-[7px] text-slate-600 font-bold uppercase tracking-widest">Global Sync</span>
+                <span className="text-[11px] text-slate-400 font-bold uppercase tracking-widest">Global Sync</span>
               </div>
             </div>
           </TiltCard>
@@ -517,7 +517,7 @@ const Portfolio = () => {
             <div className="absolute -top-1 -right-1 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <Activity size={55} className="text-purple-400" />
             </div>
-            <h3 className="text-purple-400 text-[8px] font-black uppercase tracking-[0.2em] mb-2">Portfolio Value/Worth</h3>
+            <h3 className="text-purple-300 text-[11px] font-black uppercase tracking-[0.2em] mb-2">Portfolio Value/Worth</h3>
             <div className="relative z-10">
               <h2 className="text-xl font-black tracking-tight text-white mb-1 group-hover:text-shimmer transition-all">
                 ₹{portfolioValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -526,7 +526,7 @@ const Portfolio = () => {
                 <div className={`text-[9px] font-black tracking-tighter ${portfolioPnL >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
                   {portfolioPnL >= 0 ? '+' : '-'}₹{Math.abs(portfolioPnL).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                 </div>
-                <span className="px-1 py-0.5 bg-emerald-500/10 text-emerald-400 text-[7px] font-black rounded-md flex items-center gap-0.5">
+                <span className="px-1.5 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] font-black rounded-md flex items-center gap-0.5">
                   <span className="w-0.5 h-0.5 bg-emerald-400 rounded-full animate-pulse"></span>
                   LIVE
                 </span>
@@ -539,7 +539,7 @@ const Portfolio = () => {
             <div className="absolute -top-1 -right-1 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <Building2 size={55} className="text-purple-400" />
             </div>
-            <h3 className="text-purple-400 text-[8px] font-black uppercase tracking-[0.2em] mb-2">Non-Liquid Value</h3>
+            <h3 className="text-purple-300 text-[11px] font-black uppercase tracking-[0.2em] mb-2">Non-Liquid Value</h3>
             <div className="relative z-10">
               <h2 className="text-xl font-black tracking-tight text-white mb-1 group-hover:text-shimmer transition-all">
                 ₹{fixedAssetsValue.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -553,7 +553,7 @@ const Portfolio = () => {
             <div className="absolute -top-1 -right-1 p-4 opacity-10 group-hover:opacity-20 transition-opacity">
               <PieChart size={55} className="text-purple-400" />
             </div>
-            <h3 className="text-purple-400 text-[8px] font-black uppercase tracking-[0.2em] mb-2">Invested Capital</h3>
+            <h3 className="text-purple-300 text-[11px] font-black uppercase tracking-[0.2em] mb-2">Invested Capital</h3>
             <div className="relative z-10">
               <h2 className="text-xl font-black tracking-tight text-white mb-1 group-hover:text-shimmer transition-all">
                 ₹{investedCapital.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
@@ -569,7 +569,7 @@ const Portfolio = () => {
             <div className="flex items-center justify-between mb-6">
               <div>
                 <h3 className="text-white text-base font-black uppercase tracking-tight">Portfolio Performance</h3>
-                <p className="text-slate-500 text-[8px] font-bold uppercase tracking-widest mt-1">Growth Trajectory</p>
+                <p className="text-slate-400 text-[11px] font-bold uppercase tracking-widest mt-1">Growth Trajectory</p>
               </div>
               <div className="flex items-center gap-2 bg-black p-1 rounded-xl border border-white/10">
                 <button
@@ -637,7 +637,7 @@ const Portfolio = () => {
                     dataKey="name"
                     type="category"
                     width={100}
-                    tick={{ fontSize: 10, fontWeight: 800, fill: '#94A3B8', textTransform: 'uppercase' }}
+                    tick={{ fontSize: 13, fontWeight: 800, fill: '#CBD5E1', textTransform: 'uppercase' }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -659,7 +659,7 @@ const Portfolio = () => {
             <div className="mt-4 flex flex-wrap gap-4">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Real Estate</span>
+                <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">Real Estate</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-purple-500"></div>
@@ -685,7 +685,7 @@ const Portfolio = () => {
                     SYNCED TERMINAL
                   </span>
                 </div>
-                <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-2">Equities • Mutual Funds • Digital Assets</p>
+                <p className="text-[12px] text-slate-400 font-bold uppercase tracking-widest mt-2">Equities • Mutual Funds • Digital Assets</p>
               </div>
               <div className="md:hidden text-slate-600 text-[8px] font-bold uppercase border border-white/5 px-2 py-1 rounded">Swipe to view →</div>
             </div>
@@ -694,10 +694,10 @@ const Portfolio = () => {
                 <thead>
                   <tr className="border-b border-white/5 bg-black">
                     <th className="px-8 py-6 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Asset Matrix</th>
-                    <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Avg Cost</th>
-                    <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Current Nav</th>
+                    <th className="px-8 py-6 text-right text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Avg Cost</th>
+                    <th className="px-8 py-6 text-right text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Current Nav</th>
                     <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Units</th>
-                    <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Market Valuation</th>
+                    <th className="px-8 py-6 text-right text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Market Valuation</th>
                     <th className="px-8 py-6 text-center text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Control</th>
                   </tr>
                 </thead>
@@ -715,33 +715,33 @@ const Portfolio = () => {
                           <div>
                             <div className="text-white font-bold text-base mb-1">{asset.assetName}</div>
                             <div className="flex items-center gap-2">
-                              <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest bg-white/5 px-2 py-0.5 rounded border border-white/5">{asset.assetType}</span>
-                              {asset.ticker && <span className="text-[9px] font-mono text-slate-600 tracking-tighter">{asset.ticker}</span>}
+                              <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest bg-white/5 px-2 py-0.5 rounded border border-white/5">{asset.assetType}</span>
+                              {asset.ticker && <span className="text-[11px] font-mono text-slate-400 tracking-tighter">{asset.ticker}</span>}
                             </div>
                           </div>
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <div className="text-slate-500 font-bold text-xs tracking-tight">₹{asset.buyPrice?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+                        <div className="text-slate-400 font-bold text-[12px] tracking-tight">₹{asset.buyPrice?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="text-white font-black text-base drop-shadow-sm">₹{asset.currentPrice?.toLocaleString('en-IN', { minimumFractionDigits: 1 })}</div>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <div className="text-slate-100 font-bold text-[10px]">{asset.quantity} {asset.assetType === 'Crypto' ? 'COINS' : 'UNITS'}</div>
+                        <div className="text-white font-bold text-[12px]">{asset.quantity} {asset.assetType === 'Crypto' ? 'COINS' : 'UNITS'}</div>
                       </td>
                       <td className="px-6 py-4 text-right">
                         <div className="text-white font-black text-base mb-0.5 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
                           ₹{asset.currentValue?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                         </div>
-                        <div className={`flex items-center justify-end gap-0.5 text-[9px] font-black tracking-tighter ${(asset.profitLoss || 0) >= 0 ? 'text-emerald-400' : 'text-rose-500'}`}>
+                        <div className={`flex items-center justify-end gap-0.5 text-[11px] font-black tracking-tighter ${(asset.profitLoss || 0) >= 0 ? 'text-emerald-400' : 'text-rose-500'}`}>
                           {(asset.profitLoss || 0) >= 0 ? <ArrowUpRight size={8} /> : <ArrowDownRight size={8} />}
                           {(asset.profitLoss || 0) >= 0 ? '+' : ''}₹{Math.abs(asset.profitLoss || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                         </div>
                       </td>
                       <td className="px-6 py-4 text-center">
                         <button onClick={() => handleRemoveAsset(asset.id)}
-                          className="p-2.5 text-slate-700 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-0 group-hover:opacity-100">
+                          className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-0 group-hover:opacity-100">
                           <Trash2 size={18} />
                         </button>
                       </td>
@@ -758,18 +758,18 @@ const Portfolio = () => {
           <TiltCard className="bg-black rounded-[2.5rem] overflow-hidden border border-purple-500/30 mb-8 shadow-[0_0_15px_rgba(168,85,247,0.05)] hover:border-purple-500/60 transition-all duration-500">
             <div className="p-8 bg-black border-b border-white/5 backdrop-blur-md">
               <h3 className="text-2xl font-black text-white uppercase tracking-tight">Fixed Assets</h3>
-              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest mt-2">Immovable Assets • Fixed Income • Long-term Holdings</p>
+              <p className="text-[12px] text-slate-400 font-bold uppercase tracking-widest mt-2">Immovable Assets • Fixed Income • Long-term Holdings</p>
             </div>
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-white/5 bg-black">
-                    <th className="px-8 py-6 text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Asset Matrix</th>
-                    <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Interest / Yield</th>
-                    <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Principal</th>
-                    <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Units</th>
-                    <th className="px-8 py-6 text-right text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Terminal Value</th>
-                    <th className="px-8 py-6 text-center text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Control</th>
+                    <th className="px-8 py-6 text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Asset Matrix</th>
+                    <th className="px-8 py-6 text-right text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Interest / Yield</th>
+                    <th className="px-8 py-6 text-right text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Principal</th>
+                    <th className="px-8 py-6 text-right text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Units</th>
+                    <th className="px-8 py-6 text-right text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Terminal Value</th>
+                    <th className="px-8 py-6 text-center text-[12px] font-black text-slate-400 uppercase tracking-[0.2em]">Control</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
@@ -790,9 +790,9 @@ const Portfolio = () => {
                             <div>
                               <div className="text-white font-bold text-base mb-1">{asset.assetName}</div>
                               <div className="flex items-center gap-2">
-                                <span className="text-[8px] font-black text-slate-500 uppercase tracking-widest bg-white/5 px-2 py-0.5 rounded border border-white/5">{asset.assetType}</span>
+                                <span className="text-[11px] font-black text-slate-400 uppercase tracking-widest bg-white/5 px-2 py-0.5 rounded border border-white/5">{asset.assetType}</span>
                                 {isMatured && (
-                                  <span className="text-[8px] font-black text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Matured</span>
+                                  <span className="text-[10px] font-black text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">Matured</span>
                                 )}
                               </div>
                             </div>
@@ -800,25 +800,25 @@ const Portfolio = () => {
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="text-white font-black text-base drop-shadow-sm">₹{asset.currentPrice?.toLocaleString('en-IN', { minimumFractionDigits: 0 })}</div>
-                          {asset.interestRate && <div className="text-[9px] font-black text-emerald-400 uppercase mt-1 tracking-widest">{asset.interestRate}% APY</div>}
+                          {asset.interestRate && <div className="text-[11px] font-black text-emerald-400 uppercase mt-1 tracking-widest">{asset.interestRate}% APY</div>}
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <div className="text-slate-400 font-bold text-xs tracking-tight">₹{asset.buyPrice?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
+                          <div className="text-slate-400 font-bold text-[12px] tracking-tight">₹{asset.buyPrice?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}</div>
                         </td>
                         <td className="px-6 py-4 text-right">
-                          <div className="text-slate-100 font-bold text-[10px]">{asset.quantity} {asset.assetType === 'Fixed Deposit' ? 'UNITS' : 'POS.'}</div>
+                          <div className="text-slate-100 font-bold text-[12px]">{asset.quantity} {asset.assetType === 'Fixed Deposit' ? 'UNITS' : 'POS.'}</div>
                         </td>
                         <td className="px-6 py-4 text-right">
                           <div className="text-white font-black text-base mb-1 drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
                             ₹{asset.currentValue?.toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                           </div>
-                          <div className={`text-[9px] font-black tracking-widest uppercase ${(asset.profitLoss || 0) >= 0 ? 'text-emerald-400' : 'text-rose-500'}`}>
+                          <div className={`text-[11px] font-black tracking-widest uppercase ${(asset.profitLoss || 0) >= 0 ? 'text-emerald-400' : 'text-rose-500'}`}>
                             {(asset.profitLoss || 0) >= 0 ? 'Surplus' : 'Deficit'}: ₹{Math.abs(asset.profitLoss || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 })}
                           </div>
                         </td>
                         <td className="px-6 py-4 text-center">
                           <button onClick={() => handleRemoveAsset(asset.id)}
-                            className="p-2.5 text-slate-700 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-0 group-hover:opacity-100">
+                            className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-0 group-hover:opacity-100">
                             <Trash2 size={18} />
                           </button>
                         </td>
@@ -838,7 +838,7 @@ const Portfolio = () => {
               <Bot size={48} className="text-indigo-400 animate-pulse" />
             </div>
             <h3 className="text-3xl font-black text-white mb-4 uppercase tracking-tighter">Terminal Empty</h3>
-            <p className="text-slate-500 mb-10 max-w-md mx-auto font-medium leading-relaxed">Your neural portfolio is currently offline. Initialize your wealth tracking by adding your first liquid or fixed asset.</p>
+            <p className="text-slate-400 mb-10 max-w-md mx-auto font-medium leading-relaxed">Your neural portfolio is currently offline. Initialize your wealth tracking by adding your first liquid or fixed asset.</p>
             <div className="flex gap-6 justify-center">
               <AddAssetButton
                 onAdd={handleAddAsset}

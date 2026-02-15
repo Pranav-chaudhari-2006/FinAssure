@@ -337,12 +337,12 @@ const Expenses = () => {
           <div>
             <div className="mb-3 flex items-center gap-2 bg-emerald-500/5 px-2 py-0.5 rounded-full border border-emerald-500/10 w-fit">
               <Sparkles size={10} className="text-emerald-400" />
-              <span className="text-[8px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Intelligence Unit</span>
+              <span className="text-[11px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Intelligence Unit</span>
             </div>
             <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase leading-none mb-3">
               EXPENSE <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-500">TRACKER</span>
             </h1>
-            <p className="text-slate-500 text-[13px] max-w-2xl font-medium leading-relaxed opacity-80">
+            <p className="text-slate-400 text-[13px] max-w-2xl font-medium leading-relaxed">
               Institutional-grade monitoring and AI-driven optimization of your personal capital outflows.
             </p>
           </div>
@@ -434,7 +434,7 @@ const Expenses = () => {
                 >
                   <Calendar size={20} />
                 </button>
-                <span className="text-[7px] font-black uppercase tracking-[0.2em] text-orange-400/60 text-center">Range<br />Filter</span>
+                <span className="text-[11px] font-black uppercase tracking-[0.2em] text-orange-400/80 text-center">Range<br />Filter</span>
               </div>
             </div>
           </div>
@@ -456,7 +456,7 @@ const Expenses = () => {
                 >
                   <TrendingDown size={20} className="group-hover:-rotate-45 transition-transform" />
                 </button>
-                <span className="text-[7px] font-black uppercase tracking-[0.2em] text-purple-400/60 text-center">View<br />History</span>
+                <span className="text-[11px] font-black uppercase tracking-[0.2em] text-purple-400/80 text-center">View<br />History</span>
               </div>
             </div>
           </div>
@@ -525,11 +525,11 @@ const Expenses = () => {
                         <div>
                           <p className="text-white font-medium text-sm">{expense.description}</p>
                           <div className="flex items-center gap-2 mt-1">
-                            <span className="text-[10px] text-slate-400 font-mono tracking-wide">{new Date(expense.date).toLocaleDateString()}</span>
+                            <span className="text-[11px] text-slate-400 font-mono tracking-wide uppercase">{new Date(expense.date).toLocaleDateString()}</span>
                             <span
-                              className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider border ${expense.source === 'Scanned'
+                              className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider border ${expense.source === 'Scanned'
                                 ? 'bg-purple-900/30 text-purple-400 border-purple-500/30'
-                                : 'bg-slate-800 text-slate-500 border-slate-700'
+                                : 'bg-slate-800 text-slate-400 border-slate-700'
                                 }`}
                             >
                               {expense.source === 'Scanned' ? 'AI Scan' : 'Manual'}
@@ -606,11 +606,11 @@ const Expenses = () => {
                       <div className={`pulse-bar ${loadingSuggestions ? 'bg-blue-500' : modelsExhausted ? 'bg-orange-500' : 'bg-slate-700'}`} style={{ animationDelay: '0.4s' }}></div>
                     </div>
 
-                    <p className={`text-[10px] font-black uppercase tracking-[0.3em] mb-2 ${loadingSuggestions ? 'text-blue-400' : modelsExhausted ? 'text-orange-400' : 'text-slate-500'}`}>
+                    <p className={`text-[11px] font-black uppercase tracking-[0.3em] mb-2 ${loadingSuggestions ? 'text-blue-400' : modelsExhausted ? 'text-orange-400' : 'text-slate-400'}`}>
                       {loadingSuggestions ? 'Neural Link Establishing' : modelsExhausted ? 'Cognitive Link Timeout' : 'Standby Mode'}
                     </p>
 
-                    <p className="text-slate-500 text-[10px] text-center leading-relaxed">
+                    <p className="text-slate-400 text-[11px] text-center leading-relaxed">
                       {loadingSuggestions
                         ? 'Connecting to high-frequency intelligence models...'
                         : modelsExhausted
@@ -631,7 +631,7 @@ const Expenses = () => {
                       </div>
 
                       <p className="description-text text-slate-300 text-xs leading-relaxed mb-3">{s.description}</p>
-                      <p className="text-slate-500 text-[10px] italic border-l border-emerald-500/30 pl-3 mb-3">{s.tip}</p>
+                      <p className="text-slate-400 text-[11px] italic border-l border-emerald-500/30 pl-3 mb-3">{s.tip}</p>
 
                       <div className="flex justify-between items-center text-[10px] text-slate-500">
                         <span>Target: <span className="text-white">₹{s.suggestedSpending}</span></span>
@@ -711,7 +711,7 @@ const Expenses = () => {
                 <div key={r.id} className="flex justify-between items-center p-4 bg-zinc-950/50 hover:bg-sky-500/5 rounded-2xl border border-white/5 hover:border-sky-500/20 transition-all group">
                   <div>
                     <p className="font-bold text-slate-100">{r.description}</p>
-                    <p className="text-slate-500 text-[10px] uppercase font-black tracking-widest mt-1">{r.frequency} • ₹{r.amount}</p>
+                    <p className="text-slate-400 text-[11px] uppercase font-black tracking-widest mt-1">{r.frequency} • ₹{r.amount}</p>
                   </div>
                   <div className="flex items-center gap-4">
                     <Switch checked={r.is_active} onCheckedChange={c => handleToggleRecurring(r.id, c)} />

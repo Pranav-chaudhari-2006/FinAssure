@@ -169,7 +169,7 @@ const Income = () => {
                             </Link>
                             <h1 className="text-2xl md:text-3xl font-black text-white tracking-tighter capitalize">Income Pulse</h1>
                         </div>
-                        <p className="text-slate-500 ml-12 text-sm font-medium tracking-tight">"Orchestrate your cash flow systems with precision."</p>
+                        <p className="text-slate-400 ml-12 text-sm font-medium tracking-tight">"Orchestrate your cash flow systems with precision."</p>
                     </div>
                     <div className="flex gap-2 w-full md:w-auto">
                         <Button
@@ -195,7 +195,7 @@ const Income = () => {
                         <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-emerald-500/5 rounded-full blur-3xl group-hover:bg-emerald-500/10 transition-all"></div>
                         <div className="flex justify-between items-start relative z-10">
                             <div>
-                                <h2 className="text-[10px] font-black text-emerald-500 tracking-widest mb-1">Total Yield (Current Range)</h2>
+                                <h2 className="text-[11px] font-black text-emerald-500 tracking-widest mb-1">Total Yield (Current Range)</h2>
                                 <p className="text-3xl md:text-4xl font-black text-white mt-2">₹{totalIncomeForMonth.toLocaleString('en-IN')}</p>
                             </div>
                             <div className="p-3 bg-white/5 rounded-xl border border-white/5">
@@ -205,7 +205,7 @@ const Income = () => {
                     </Card>
 
                     <Card className="p-4 md:p-6 flex flex-col justify-center bg-zinc-900/50 border-white/5">
-                        <label className="text-[10px] font-black text-slate-500 tracking-widest mb-3">Sync timeframe</label>
+                        <label className="text-[11px] font-black text-slate-400 tracking-widest mb-3 uppercase">Sync timeframe</label>
                         <Popover>
                             <PopoverTrigger asChild>
                                 <Button
@@ -252,25 +252,25 @@ const Income = () => {
                             <CalendarIcon size={14} className="text-emerald-400" />
                             Transaction Sync
                         </h3>
-                        <div className="md:hidden text-[8px] font-black text-slate-600">Swipe →</div>
+                        <div className="md:hidden text-[11px] font-black text-slate-400">Swipe →</div>
                     </div>
 
                     <div className="overflow-x-auto custom-scrollbar">
                         <table className="w-full text-left border-collapse">
                             <thead className="bg-black border-b border-white/5">
                                 <tr>
-                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 tracking-widest">Date</th>
-                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 tracking-widest">Source Entity</th>
-                                    <th className="px-6 py-4 text-[10px] font-black text-slate-500 tracking-widest">Description</th>
-                                    <th className="px-6 py-4 text-right text-[10px] font-black text-slate-500 tracking-widest">Amount</th>
-                                    <th className="px-6 py-4 text-center text-[10px] font-black text-slate-500 tracking-widest">Control</th>
+                                    <th className="px-6 py-4 text-[12px] font-black text-slate-400 tracking-widest uppercase">Date</th>
+                                    <th className="px-6 py-4 text-[12px] font-black text-slate-400 tracking-widest uppercase">Source Entity</th>
+                                    <th className="px-6 py-4 text-[12px] font-black text-slate-400 tracking-widest uppercase">Description</th>
+                                    <th className="px-6 py-4 text-right text-[12px] font-black text-slate-400 tracking-widest uppercase">Amount</th>
+                                    <th className="px-6 py-4 text-center text-[12px] font-black text-slate-400 tracking-widest uppercase">Control</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-white/5">
                                 {loading ? (
-                                    <tr><td colSpan="5" className="p-12 text-center text-slate-600 text-xs font-black uppercase tracking-widest animate-pulse">Syncing Records...</td></tr>
+                                    <tr><td colSpan="5" className="p-12 text-center text-slate-400 text-xs font-black uppercase tracking-widest animate-pulse">Syncing Records...</td></tr>
                                 ) : filteredIncomes.length === 0 ? (
-                                    <tr><td colSpan="5" className="p-12 text-center text-slate-600 text-xs font-black tracking-widest">No data for selected cycle</td></tr>
+                                    <tr><td colSpan="5" className="p-12 text-center text-slate-400 text-xs font-black tracking-widest uppercase">No data for selected cycle</td></tr>
                                 ) : (
                                     filteredIncomes.map((inc) => (
                                         <tr key={inc.id} className="hover:bg-white/[0.01] transition-colors group">
@@ -280,7 +280,7 @@ const Income = () => {
                                             <td className="px-6 py-5">
                                                 <div className="text-sm font-black text-white italic">{inc.source || inc.category}</div>
                                             </td>
-                                            <td className="px-6 py-5 text-xs text-slate-500 font-medium">{inc.description || '-'}</td>
+                                            <td className="px-6 py-5 text-xs text-slate-400 font-medium">{inc.description || '-'}</td>
                                             <td className="px-6 py-5 text-right text-sm font-black text-emerald-400">+₹{Number(inc.amount).toLocaleString('en-IN')}</td>
                                             <td className="px-6 py-5 text-center">
                                                 <button onClick={() => handleDelete(inc.id)} className="p-2 text-slate-700 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100">
@@ -305,7 +305,7 @@ const Income = () => {
                             </div>
                             <form onSubmit={handleAddIncome} className="p-8 space-y-5">
                                 <div className="space-y-2">
-                                    <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 italic">Transfer date</label>
+                                    <label className="text-[11px] font-black text-slate-400 tracking-widest ml-1 uppercase italic">Transfer date</label>
                                     <input
                                         type="date"
                                         required
@@ -339,7 +339,7 @@ const Income = () => {
 
                                 <Card className="p-4 bg-emerald-500/5 border-emerald-500/10 space-y-4">
                                     <div className="flex items-center justify-between">
-                                        <label className="text-[10px] font-black text-emerald-500 tracking-widest italic">Automate stream?</label>
+                                        <label className="text-[11px] font-black text-emerald-500 tracking-widest uppercase italic">Automate stream?</label>
                                         <Switch checked={newIncome.isRecurring} onCheckedChange={c => setNewIncome({ ...newIncome, isRecurring: c })} />
                                     </div>
                                     {newIncome.isRecurring && (
@@ -351,7 +351,7 @@ const Income = () => {
                                                         key={f}
                                                         type="button"
                                                         onClick={() => setNewIncome({ ...newIncome, frequency: f })}
-                                                        className={`p-2 text-[10px] font-black rounded-lg border transition-all ${newIncome.frequency === f ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-transparent border-white/5 text-slate-600'}`}
+                                                        className={`p-2 text-[11px] font-black rounded-lg border transition-all ${newIncome.frequency === f ? 'bg-emerald-600 border-emerald-500 text-white' : 'bg-transparent border-white/5 text-slate-400'}`}
                                                     >
                                                         {f}
                                                     </button>

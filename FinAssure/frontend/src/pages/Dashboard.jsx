@@ -393,20 +393,20 @@ const Dashboard = () => {
                                         <div className="flex-1">
                                             <div className="flex items-center gap-2 mb-1">
                                                 <p className="text-white font-bold text-[14px] tracking-tight">{r.title}</p>
-                                                <span className={`text-[8px] font-black px-1.5 py-0.5 rounded uppercase ${r.priority === 'High' ? 'bg-red-500 text-black' :
+                                                <span className={`text-[11px] font-black px-1.5 py-0.5 rounded uppercase ${r.priority === 'High' ? 'bg-red-500 text-black' :
                                                     r.priority === 'Medium' ? 'bg-orange-500 text-black' :
                                                         'bg-yellow-500 text-black'
                                                     }`}>
                                                     {r.priority}
                                                 </span>
                                             </div>
-                                            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500">{new Date(r.due_date).toLocaleDateString()}</p>
+                                            <p className="text-[12px] font-black uppercase tracking-widest text-slate-400">{new Date(r.due_date).toLocaleDateString()}</p>
                                         </div>
                                         <p className="text-white font-black text-[16px] ml-4">₹{Number(r.amount).toLocaleString('en-IN')}</p>
                                     </div>
                                 ))}
                                 {reminders.length > 3 && (
-                                    <p className="text-center text-[10px] font-black text-slate-600 tracking-[0.3em] py-2 uppercase">+{reminders.length - 3} More Reminders</p>
+                                    <p className="text-center text-[12px] font-black text-slate-400 tracking-[0.3em] py-2 uppercase">+{reminders.length - 3} More Reminders</p>
                                 )}
                             </div>
 
@@ -448,13 +448,13 @@ const Dashboard = () => {
                     <div className="mb-8 flex flex-col items-start animate-in fade-in slide-in-from-left-6 duration-1000 w-full">
                         <div className="mb-3 flex items-center gap-2 bg-orange-500/10 px-2 py-0.5 rounded-full border border-orange-500/20">
                             <Sparkles size={10} className="text-orange-400" />
-                            <span className="text-[8px] font-black uppercase tracking-[0.3em] text-orange-400">FinAssure Executive Overview</span>
+                            <span className="text-[11px] font-black uppercase tracking-[0.3em] text-orange-400">FinAssure Executive Overview</span>
                         </div>
                         <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase leading-none mb-3">
                             EXECUTIVE <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-500">DASHBOARD</span>
                         </h1>
-                        <p className="text-slate-500 text-[13px] max-w-2xl font-medium leading-relaxed opacity-80">
-                            Welcome back, <span className="text-slate-300 font-bold">{userData.name || 'User'}</span>. Here is your comprehensive financial ecosystem overview.
+                        <p className="text-slate-400 text-[13px] max-w-2xl font-medium leading-relaxed">
+                            Welcome back, <span className="text-slate-100 font-bold">{userData.name || 'User'}</span>. Here is your comprehensive financial ecosystem overview.
                         </p>
                     </div>
 
@@ -621,7 +621,7 @@ const Dashboard = () => {
                         </div>
                     </div>
                 </div>
-            </DashboardLayout>
+            </DashboardLayout >
         </>
     );
 };
@@ -736,7 +736,7 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd }) =
                         {icon}
                     </div>
                     {trend && (
-                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-1 rounded-full border ${style.pillClass}`}>
+                        <span className={`text-[11px] font-black uppercase tracking-wider px-2 py-1 rounded-full border ${style.pillClass}`}>
                             {trend}
                         </span>
                     )}
@@ -749,7 +749,7 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd }) =
 
                         {/* Special case for Income: Show History Button */}
                         {theme === 'green' ? (
-                            <Link to="/income" className={`h-8 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[10px] uppercase font-bold tracking-wider`}>
+                            <Link to="/income" className={`h-8 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[11px] uppercase font-bold tracking-wider`}>
                                 History
                             </Link>
                         ) : onAdd && (
