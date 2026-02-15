@@ -532,133 +532,98 @@ export const financialDataAPI = {
 
   searchStocks: async (query) => {
     try {
-      const TWELVE_DATA_KEY = process.env.REACT_APP_TWELVEDATA_API_KEY;
-      if (!TWELVE_DATA_KEY) {
-        console.warn("[Neural Search] Twelve Data key missing for stock search.");
-        return [];
-      }
-      const response = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${query}&apikey=${TWELVE_DATA_KEY}`);
-      if (response.data && response.data.data) {
-        return response.data.data.slice(0, 10).map(s => ({
-          symbol: s.symbol,
-          name: s.instrument_name,
-          exchange: s.exchange
+      console.log(`[Tradient Search] Searching for: ${query}`);
+      const response = await axios.get(`https://api.tradient.org/v1/api/market/search?q=${encodeURIComponent(query)}`, {
+        timeout: 8000
+      });
+
+      if (response.data && Array.isArray(response.data)) {
+        // Tradient returns array of stock objects
+        return response.data.slice(0, 10).map(stock => ({
+          symbol: stock.symbol || stock.ticker,
+          name: stock.name || stock.companyName || stock.symbol,
+          exchange: stock.exchange || 'NSE'
         }));
       }
+
+      console.warn("[Tradient Search] No results found");
       return [];
     } catch (error) {
-      console.error("[Neural Search] Stock search failed:", error.message);
+      console.error("[Tradient Search] Failed:", error.message);
       return [];
     }
   },
 
   getStockPrice: async (symbol) => {
     try {
-      const TWELVE_DATA_KEY = process.env.REACT_APP_TWELVEDATA_API_KEY;
-      const FMP_KEY = process.env.REACT_APP_FMP_API_KEY;
       if (!symbol || typeof symbol !== 'string') {
         return { symbol: 'UNKNOWN', price: 0, error: true };
       }
+
       const cleanSymbol = symbol.trim().toUpperCase();
+      // Remove exchange suffixes for Tradient (.NS, .BO, etc.)
+      const tradientSymbol = cleanSymbol.split('.')[0];
 
-      // Detection logic
-      const isIndian = cleanSymbol.endsWith('.NS') || cleanSymbol.endsWith('.BO') || (!cleanSymbol.includes('.') && !cleanSymbol.includes(':') && cleanSymbol.length > 5);
-      const isUS = !isIndian || cleanSymbol.length <= 4;
+      console.log(`[Tradient Price] Fetching price for: ${tradientSymbol}`);
 
-      let priceData = null;
+      // Tradient API - Primary and only source for Indian stocks
+      try {
+        const response = await axios.get(
+          `https://api.tradient.org/v1/api/market/technicals?symbol=${tradientSymbol}&duration=1`,
+          { timeout: 8000 }
+        );
 
-      // 1. Try Twelve Data (Most accurate for US and some Global)
-      if (TWELVE_DATA_KEY) {
-        try {
-          const params = { symbol: cleanSymbol, apikey: TWELVE_DATA_KEY };
-          if (isIndian && !cleanSymbol.includes('.')) params.country = 'India';
+        if (response.data) {
+          const data = response.data;
 
-          const response = await axios.get('https://api.twelvedata.com/quote', { params, timeout: 5000 });
-          if (response.data && response.data.close && !response.data.code) {
-            priceData = {
-              price: parseFloat(response.data.close),
-              change: parseFloat(response.data.change || 0),
-              percent: parseFloat(response.data.percent_change || 0),
-              source: 'TwelveData',
-              currency: isUS ? 'USD' : 'INR'
-            };
-          }
-        } catch (e) {
-          console.warn("[Neural Price Sync] Twelve Data failed:", e.message);
-        }
-      }
+          // Tradient returns data in format: { 'close|1': value, 'open|1': value, etc. }
+          const closePrice = parseFloat(data['close|1'] || data.close || 0);
+          const openPrice = parseFloat(data['open|1'] || data.open || closePrice);
+          const highPrice = parseFloat(data['high|1'] || data.high || closePrice);
+          const lowPrice = parseFloat(data['low|1'] || data.low || closePrice);
 
-      // 2. Try FMP fallback (Accurate US/Global)
-      if (!priceData && FMP_KEY) {
-        try {
-          const response = await axios.get(`https://financialmodelingprep.com/api/v3/quote/${cleanSymbol}?apikey=${FMP_KEY}`);
-          if (response.data && response.data[0]) {
-            const data = response.data[0];
-            priceData = {
-              price: data.price,
-              change: data.change,
-              percent: data.changesPercentage,
-              source: 'FMP',
-              currency: 'USD' // FMP primarily returns USD for major quotes
-            };
-          }
-        } catch (e) {
-          console.warn("[Neural Price Sync] FMP failed:", e.message);
-        }
-      }
+          if (closePrice > 0) {
+            const change = closePrice - openPrice;
+            const changePercent = openPrice > 0 ? ((change / openPrice) * 100) : 0;
 
-      // 3. Try Tradient (Last resort for Indian stocks)
-      if (!priceData && isIndian) {
-        try {
-          const tradientSymbol = cleanSymbol.split('.')[0];
-          const response = await axios.get(`https://api.tradient.org/v1/api/market/technicals?symbol=${tradientSymbol}&duration=1`);
-          if (response.data && response.data['close|1']) {
-            priceData = {
-              price: parseFloat(response.data['close|1']),
-              change: 0,
-              percent: 0,
+            console.log(`[Tradient Price] Success: ${tradientSymbol} = ₹${closePrice}`);
+
+            return {
+              symbol: cleanSymbol,
+              price: closePrice,
+              change: change,
+              changePercent: changePercent,
+              high: highPrice,
+              low: lowPrice,
+              open: openPrice,
               source: 'Tradient',
               currency: 'INR'
             };
           }
-        } catch (e) { }
-      }
-
-      // Final processing: Currency conversion and Fallbacks
-      if (priceData) {
-        // Convert USD to INR if needed (assuming base UI is always INR)
-        if (priceData.currency === 'USD') {
-          try {
-            const rate = await financialDataAPI.getExchangeRate();
-            if (rate) {
-              priceData.price = priceData.price * rate;
-              priceData.change = (priceData.change || 0) * rate;
-            }
-          } catch (e) {
-            console.warn("[Neural Price Sync] Currency conversion failed, using raw value");
-          }
         }
 
-        return {
-          symbol: cleanSymbol,
-          price: priceData.price,
-          change: priceData.change,
-          changePercent: priceData.percent,
-          source: priceData.source
-        };
+        console.warn(`[Tradient Price] No valid price data for ${tradientSymbol}`);
+      } catch (tradientError) {
+        console.error(`[Tradient Price] API Error for ${tradientSymbol}:`, tradientError.message);
       }
 
-      // Absolute Fallback: Return Last Known Price or a stable placeholder (avoiding random drift)
+      // Fallback: Return zero to signal UI to use existing DB price
       return {
         symbol: cleanSymbol,
-        price: 0, // Zero signals the UI to use the existing 'currentPrice' from DB if available
+        price: 0,
         isOffline: true,
-        error: true
+        error: true,
+        message: 'Price data unavailable. Using last known value.'
       };
 
     } catch (error) {
-      console.error("[Neural Price Sync] Critical failure:", error.message);
-      return { symbol: symbol, price: 0, error: true };
+      console.error("[Tradient Price] Critical failure:", error.message);
+      return {
+        symbol: symbol,
+        price: 0,
+        error: true,
+        message: error.message
+      };
     }
   },
 
