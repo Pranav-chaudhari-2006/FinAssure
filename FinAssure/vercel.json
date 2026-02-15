@@ -1,14 +1,16 @@
 {
+    "version": 2,
     "buildCommand": "npm install --prefix frontend --legacy-peer-deps && cd frontend && CI=false npm run build && cd .. && rm -rf build && mv frontend/build build",
     "outputDirectory": "build",
-    "rewrites": [
+    "routes": [
         {
-            "source": "/api/:path*",
-            "destination": "/api/:path*"
+            "src": "/api/(.*)",
+            "dest": "/api/$1"
         },
         {
-            "source": "/((?!api/).*)",
-            "destination": "/index.html"
+            "src": "/(.*)",
+            "dest": "/$1",
+            "check": true
         }
     ],
     "crons": [
