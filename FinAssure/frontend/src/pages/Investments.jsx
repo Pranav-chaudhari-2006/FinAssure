@@ -69,14 +69,16 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(255,255,25
 
 // === MANUAL TOP BANKS FD DATA ===
 const FIXED_DEPOSITS = [
-  { id: 1, bankName: 'HDFC Bank', interestRate: 7.25, tenure: '4 Years 7 Months', minAmount: '₹5,000', link: 'https://www.hdfcbank.com/personal/save/deposits/fixed-deposits' },
-  { id: 2, bankName: 'ICICI Bank', interestRate: 7.20, tenure: '15 Months', minAmount: '₹10,000', link: 'https://www.icicibank.com/personal-banking/deposits/fixed-deposit' },
-  { id: 3, bankName: 'SBI', interestRate: 7.10, tenure: '400 Days', minAmount: '₹1,000', link: 'https://onlinesbi.sbi/sbi-fixed-deposit.html' },
-  { id: 4, bankName: 'Axis Bank', interestRate: 7.20, tenure: '17 Months', minAmount: '₹5,000', link: 'https://www.axisbank.com/retail/deposits/fixed-deposit' },
-  { id: 5, bankName: 'Kotak Mahindra', interestRate: 7.40, tenure: '390 Days', minAmount: '₹5,000', link: 'https://www.kotak.com/en/personal-banking/deposits/fixed-deposit.html' },
-  { id: 6, bankName: 'IndusInd Bank', interestRate: 7.75, tenure: '1 Year 7 Months', minAmount: '₹10,000', link: 'https://www.indusind.com/in/en/personal/deposits/fixed-deposit.html' },
-  { id: 7, bankName: 'IDFC First Bank', interestRate: 7.90, tenure: '500 Days', minAmount: '₹10,000', link: 'https://www.idfcfirstbank.com/personal-banking/deposits/fixed-deposit' },
-  { id: 8, bankName: 'Canara Bank', interestRate: 7.25, tenure: '444 Days', minAmount: '₹1,000', link: 'https://canarabank.com/fixed-deposits' },
+  { id: 1, bankName: 'HDFC Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.hdfcbank.com/personal/save/deposits/fixed-deposits' },
+  { id: 2, bankName: 'ICICI Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.icicibank.com/personal-banking/deposits/fixed-deposit' },
+  { id: 3, bankName: 'SBI', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://onlinesbi.sbi/sbi-fixed-deposit.html' },
+  { id: 4, bankName: 'Axis Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.axisbank.com/retail/deposits/fixed-deposit' },
+  { id: 5, bankName: 'Kotak Mahindra', interestRate: 6.70, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.kotak.com/en/personal-banking/deposits/fixed-deposit.html' },
+  { id: 6, bankName: 'IndusInd Bank', interestRate: 6.90, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.indusind.com/in/en/personal/deposits/fixed-deposit.html' },
+  { id: 7, bankName: 'IDFC First Bank', interestRate: 7.00, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.idfcfirstbank.com/personal-banking/deposits/fixed-deposit' },
+  { id: 8, bankName: 'Canara Bank', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://canarabank.com/fixed-deposits' },
+  { id: 9, bankName: 'Bank of Baroda', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.bankofbaroda.in/personal-banking/deposits/fixed-deposits' },
+  { id: 10, bankName: 'Union Bank of India', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.unionbankofindia.co.in/english/fixed-deposit.aspx' },
 ];
 
 const Investments = () => {
@@ -456,12 +458,25 @@ const Investments = () => {
 
           {/* === FIXED DEPOSITS === */}
           <TabsContent value="fixed-deposits" className="space-y-10">
-            <div className="p-8 rounded-[2.5rem] bg-gradient-to-br from-indigo-950/40 via-blue-950/20 to-transparent border border-indigo-500/10 flex flex-col md:flex-row items-center gap-6 relative overflow-hidden shadow-2xl animate-in fade-in slide-in-from-left-6 duration-1000">
-              <div className="absolute -top-32 -right-32 w-80 h-80 bg-indigo-500/10 rounded-full blur-[100px]"></div>
-              <div className="p-4 bg-indigo-500/10 rounded-2xl text-indigo-400 border border-indigo-500/20 shadow-2xl"><Landmark size={32} /></div>
-              <div>
-                <h3 className="text-3xl font-black text-white uppercase tracking-wider">Sovereign Debt Desk</h3>
-                <p className="text-indigo-400/60 text-xs font-black uppercase tracking-[0.2em] mt-1.5">Institutional Grade Deposits</p>
+            <div className="flex flex-col md:flex-row items-center gap-8">
+              <div className="flex-1 p-8 rounded-[2.5rem] bg-gradient-to-br from-indigo-950/40 via-blue-950/20 to-transparent border border-indigo-500/10 flex items-center gap-6 relative overflow-hidden shadow-2xl animate-in fade-in slide-in-from-left-6 duration-1000">
+                <div className="absolute -top-32 -right-32 w-80 h-80 bg-indigo-500/10 rounded-full blur-[100px]"></div>
+                <div className="p-4 bg-indigo-500/10 rounded-2xl text-indigo-400 border border-indigo-500/20 shadow-2xl"><Landmark size={32} /></div>
+                <div>
+                  <h3 className="text-3xl font-black text-white uppercase tracking-wider">Sovereign Debt Desk</h3>
+                  <p className="text-indigo-400/60 text-xs font-black uppercase tracking-[0.2em] mt-1.5">Institutional Grade Deposits</p>
+                </div>
+              </div>
+
+              <div className="p-6 rounded-[2rem] bg-white/5 border border-white/5 backdrop-blur-xl flex flex-col gap-3 min-w-[300px]">
+                <div className="flex items-center gap-3">
+                  <Info size={14} className="text-indigo-400" />
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">Tenure: 2 - 3 Years Average</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <ShieldCheck size={14} className="text-indigo-400" />
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">Cap: &lt; 3 Crores | General Category</p>
+                </div>
               </div>
             </div>
 
