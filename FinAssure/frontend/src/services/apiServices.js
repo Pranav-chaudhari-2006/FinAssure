@@ -930,7 +930,7 @@ export const financialDataAPI = {
 
   getHistoricalCrypto: async (id) => {
     try {
-      const apiKey = 'CG-efz4cWaNakpqU5LgutMuS5n5';
+      const apiKey = process.env.REACT_APP_COINGECKO_API_KEY;
       const res = await axios.get(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=7&x_cg_demo_api_key=${apiKey}`);
       if (res.data && res.data.prices) {
         return res.data.prices.map(p => ({ time: p[0], val: p[1] }));
@@ -1104,7 +1104,7 @@ export const financialDataAPI = {
   },
   getCryptoPrice: async (symbol) => {
     try {
-      const apiKey = 'CG-efz4cWaNakpqU5LgutMuS5n5';
+      const apiKey = process.env.REACT_APP_COINGECKO_API_KEY;
       const response = await axios.get(`https://api.coingecko.com/api/v3/simple/price?ids=${symbol}&vs_currencies=usd&include_24hr_change=true&x_cg_demo_api_key=${apiKey}`);
       if (response.data[symbol]) return {
         symbol: symbol.toUpperCase(),
@@ -1118,7 +1118,7 @@ export const financialDataAPI = {
   },
   getTrendingCrypto: async () => {
     try {
-      const apiKey = 'CG-efz4cWaNakpqU5LgutMuS5n5';
+      const apiKey = process.env.REACT_APP_COINGECKO_API_KEY;
       const res = await axios.get(`https://api.coingecko.com/api/v3/search/trending?x_cg_demo_api_key=${apiKey}`);
       if (res.data && res.data.coins) {
         return res.data.coins.slice(0, 10).map(c => ({
@@ -1127,7 +1127,8 @@ export const financialDataAPI = {
           symbol: c.item.symbol,
           thumb: c.item.small,
           market_cap_rank: c.item.market_cap_rank,
-          price_btc: c.item.price_btc,
+          price: c.item.data?.price || "N/A",
+          change: c.item.data?.price_change_percentage_24h?.usd || 0,
           slug: c.item.slug
         }));
       }

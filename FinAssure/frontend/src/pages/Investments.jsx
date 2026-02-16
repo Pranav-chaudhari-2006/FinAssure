@@ -818,14 +818,23 @@ const Investments = () => {
                           <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">{coin.symbol}</p>
                         </div>
                       </div>
-                      <div className="space-y-3">
+                      <div className="space-y-4">
+                        <div className="bg-black/40 p-3 rounded-xl border border-white/5">
+                          <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest mb-1">Market Rate</p>
+                          <div className="text-sm font-black text-white">{coin.price}</div>
+                        </div>
+
                         <div className="flex justify-between items-center text-[10px] font-bold">
                           <span className="text-slate-500 uppercase">Cap Rank</span>
                           <span className="text-cyan-400">#{coin.market_cap_rank || 'N/A'}</span>
                         </div>
+
                         <div className="flex justify-between items-center text-[10px] font-bold">
-                          <span className="text-slate-500 uppercase">Trend</span>
-                          <TrendingUp size={12} className="text-emerald-500 animate-pulse" />
+                          <span className="text-slate-500 uppercase">24h Change</span>
+                          <div className={`flex items-center gap-1 ${coin.change >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                            {coin.change >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                            <span>{coin.change?.toFixed(2)}%</span>
+                          </div>
                         </div>
                       </div>
                       <div className="mt-4 pt-4 border-t border-white/5">
