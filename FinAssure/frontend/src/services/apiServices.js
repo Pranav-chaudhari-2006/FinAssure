@@ -837,13 +837,37 @@ export const financialDataAPI = {
     return [];
   },
   getNews: async () => {
+    const marketAuxKey = process.env.REACT_APP_NEWS_API_KEY_1;
     const apiTubeKey = process.env.REACT_APP_APITUBE_KEY;
     const newsDataKey = process.env.REACT_APP_NEWSDATA_API_KEY;
-    const marketAuxKey = process.env.REACT_APP_NEWS_API_KEY_1;
     const finnhubKey = process.env.REACT_APP_NEWS_API_KEY_2;
     let newsResult = [];
 
-    // 0. Try Tradient Market News (High Priority for Indian Market - FREE)
+    // 1. Try MarketAux (Priority 1 - Requested by User)
+    if (marketAuxKey && marketAuxKey !== 'undefined' && marketAuxKey !== 'false') {
+      try {
+        console.log("[News] Fetching from MarketAux...");
+        const res = await axios.get(`https://api.marketaux.com/v1/news/all?api_token=${marketAuxKey}&language=en&limit=10&categories=business,finance`);
+        if (res.data && res.data.data && res.data.data.length > 0) {
+          newsResult = res.data.data.map(item => ({
+            title: item.title,
+            description: item.description || "Market update from MarketAux.",
+            source: item.source?.toUpperCase() || "MARKETAUX",
+            url: item.url,
+            time: new Date(item.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+            image: item.image_url || `https://images.unsplash.com/photo-1611974765270-ca12588265b6?auto=format&fit=crop&q=80&w=400&h=300`
+          }));
+          if (newsResult.length > 0) {
+            console.log("[News] MarketAux success.");
+            return newsResult;
+          }
+        }
+      } catch (e) {
+        console.warn("[News] MarketAux fetch failed...", e.message);
+      }
+    }
+
+    // 2. Try Tradient Market News (Priority 2 - High Priority for Indian Market - FREE)
     try {
       const tradientRes = await axios.get('https://api.tradient.org/v1/api/market/news');
       if (tradientRes.data && Array.isArray(tradientRes.data.news)) {
@@ -861,7 +885,7 @@ export const financialDataAPI = {
       console.warn("[News] Tradient fetch failed...", e.message);
     }
 
-    // 1. Try APi Tube News (Top Priority - High Efficiency Financial Stream)
+    // 3. Try APi Tube News (fallback)
     if (apiTubeKey) {
       try {
         const res = await axios.get(`https://api.apitube.io/v1/news/everything?api_key=${apiTubeKey}&category.id=medtop:04000000&q=finance%20OR%20stocks%20OR%20market`);
@@ -870,18 +894,19 @@ export const financialDataAPI = {
             title: item.title,
             description: item.description || item.content?.slice(0, 150),
             source: item.source?.name?.toUpperCase() || "INT. FINANCE",
-            url: item.url, // Correct mapping for redirection
+            url: item.url,
             time: new Date(item.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             image: item.image_url || `https://images.unsplash.com/photo-1611974765270-ca12588265b6?auto=format&fit=crop&q=80&w=400&h=300`
           }));
+          if (newsResult.length > 0) return newsResult;
         }
       } catch (e) {
-        console.warn("[News] APi Tube fetch failed, trying fallbacks...");
+        console.warn("[News] APi Tube fetch failed...");
       }
     }
 
-    // 2. Try NewsData.io (Priority 2 - Business & Finance Orientation)
-    if (newsResult.length === 0 && newsDataKey) {
+    // 4. Try NewsData.io (fallback)
+    if (newsDataKey) {
       try {
         const res = await axios.get(`https://newsdata.io/api/1/news?apikey=${newsDataKey}&category=business,top&language=en`);
         if (res.data && res.data.results && res.data.results.length > 0) {
@@ -889,63 +914,22 @@ export const financialDataAPI = {
             title: item.title,
             description: item.description || item.content?.slice(0, 150),
             source: item.source_id?.toUpperCase() || "FINANCE NEWS",
-            url: item.link, // NewsData.io uses 'link'
+            url: item.link,
             time: new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             image: item.image_url || null
           }));
+          if (newsResult.length > 0) return newsResult;
         }
       } catch (e) {
-        console.warn("[News] NewsData.io fetch failed, trying fallbacks...");
+        console.warn("[News] NewsData.io fetch failed...");
       }
     }
 
-    // 3. Try MarketAux (Priority 3 - Filtered for Finance)
-    if (newsResult.length === 0 && marketAuxKey && marketAuxKey !== 'undefined') {
-      try {
-        const res = await axios.get(`https://api.marketaux.com/v1/news/all?api_token=${marketAuxKey}&language=en&limit=10&categories=business,finance`);
-        if (res.data && res.data.data) {
-          newsResult = res.data.data.map(item => ({
-            title: item.title,
-            description: item.description,
-            source: item.source,
-            url: item.url, // MarketAux uses 'url'
-            time: new Date(item.published_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            image: item.image_url
-          }));
-        }
-      } catch (e) {
-        console.warn("[News] MarketAux fetch failed, trying Finnhub...");
-      }
-    }
-
-    // 4. Try Finnhub (Priority 4 - Business Segment)
-    if (newsResult.length === 0 && finnhubKey && finnhubKey !== 'undefined') {
-      try {
-        const res = await axios.get(`https://finnhub.io/api/v1/news?category=business&token=${finnhubKey}`);
-        if (res.data && Array.isArray(res.data)) {
-          newsResult = res.data.slice(0, 15).map(item => ({
-            title: item.headline,
-            description: item.summary,
-            source: item.source,
-            url: item.url, // Finnhub uses 'url'
-            time: new Date(item.datetime * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-            image: item.image
-          }));
-        }
-      } catch (e) {
-        console.warn("[News] Finnhub fetch failed");
-      }
-    }
-
-    // 5. Hard Fallback News if all fail
-    if (newsResult.length === 0) {
-      newsResult = [
-        { title: "Market Volatility Rises Amid Global Policy Shifts", description: "Investors brace for upcoming central bank meetings as technical indicators suggest increased volatility across major indices.", source: "BLOOMBERG", url: "https://www.bloomberg.com", time: "10:00 AM", image: "https://images.unsplash.com/photo-1611974765270-ca12588265b6?auto=format&fit=crop&q=80&w=1000" },
-        { title: "Quarterly Earnings Season Reaches Peak Intensity", description: "Blue-chip technology firms report better-than-expected results, lifting sectoral benchmarks to monthly highs.", source: "FINANCIAL TIMES", url: "https://www.ft.com", time: "09:45 AM", image: "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&q=80&w=1000" }
-      ];
-    }
-
-    return newsResult;
+    // 5. Hard Fallback
+    return [
+      { title: "Market Volatility Rises Amid Global Policy Shifts", description: "Investors brace for upcoming central bank meetings as technical indicators suggest increased volatility across major indices.", source: "BLOOMBERG", url: "https://www.bloomberg.com", time: "10:00 AM", image: "https://images.unsplash.com/photo-1611974765270-ca12588265b6?auto=format&fit=crop&q=80&w=1000" },
+      { title: "Quarterly Earnings Season Reaches Peak Intensity", description: "Blue-chip technology firms report better-than-expected results, lifting sectoral benchmarks to monthly highs.", source: "FINANCIAL TIMES", url: "https://www.ft.com", time: "09:45 AM", image: "https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&q=80&w=1000" }
+    ];
   },
 
   // Helpers
