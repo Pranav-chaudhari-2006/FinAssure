@@ -667,14 +667,16 @@ const Investments = () => {
                       <div className="absolute -right-8 -top-8 w-32 h-32 bg-cyan-400/10 blur-[60px] group-hover:bg-cyan-400/30 transition-all duration-700"></div>
                       <div className="relative z-10 flex items-center justify-between">
                         <div>
-                          <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.4em] mb-1.5">{curr.symbol.slice(0, 3)} • {curr.symbol.slice(3)}</p>
+                          <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.4em] mb-1.5">
+                            {curr.baseName || (curr.symbol.slice(0, 3) + " • " + curr.symbol.slice(3))}
+                          </p>
                           <h4 className="text-2xl font-black text-white tracking-widest leading-none">₹{curr.price?.toFixed(2)}</h4>
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           <div className="p-1.5 bg-cyan-500/10 rounded-lg text-cyan-400 animate-bounce shadow-2xl shadow-cyan-500/20">
                             <TrendingUp size={20} />
                           </div>
-                          <span className="text-[9px] font-extrabold text-cyan-400 tracking-widest uppercase">+0.08%</span>
+                          <span className="text-[9px] font-extrabold text-cyan-400 tracking-widest uppercase">{curr.symbol}</span>
                         </div>
                       </div>
                       <div className="mt-6">
@@ -682,8 +684,8 @@ const Investments = () => {
                           <div className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 w-[75%] animate-pulse shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
                         </div>
                         <div className="flex justify-between mt-2.5 text-[8px] font-black text-slate-600 uppercase tracking-widest">
-                          <span>Low: ₹{(curr.price * 0.998).toFixed(2)}</span>
-                          <span>High: ₹{(curr.price * 1.002).toFixed(2)}</span>
+                          <span>Real-time Sync</span>
+                          <span>Unit: 1.00</span>
                         </div>
                       </div>
                     </TiltCard>

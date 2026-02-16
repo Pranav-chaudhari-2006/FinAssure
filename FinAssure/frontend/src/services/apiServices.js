@@ -933,20 +933,58 @@ export const financialDataAPI = {
       // 1. Primary: exchangerate.host (Efficient bulk fetch)
       const hostKey = process.env.REACT_APP_EXCHANGERATE_HOST_KEY;
       if (hostKey) {
-        const response = await axios.get(`http://api.exchangerate.host/live?access_key=${hostKey}&currencies=INR,EUR,GBP,AED,JPY&source=USD&format=1`);
+        // Expanded list of trending and relevant currencies
+        const symbols = [
+          'INR', 'EUR', 'GBP', 'AED', 'JPY', 'SAR', 'CAD', 'AUD',
+          'SGD', 'CNY', 'CHF', 'HKD', 'KWD', 'QAR', 'BHD', 'OMR',
+          'MYR', 'THB', 'NZD'
+        ];
+
+        const response = await axios.get(`http://api.exchangerate.host/live?access_key=${hostKey}&currencies=${symbols.join(',')}&source=USD&format=1`);
+
         if (response.data?.success && response.data.quotes) {
           const q = response.data.quotes;
-          // Convert USD-based rates to INR-based rates for display
-          // The UI expects symbols like 'USDINR' but the logic usually shows the INR price of the target currency
-          // However, for consistency with existing UI, we'll provide the INR cross rates
           const inrRate = q.USDINR;
-          return [
-            { symbol: 'USDINR', price: inrRate },
-            { symbol: 'EURINR', price: inrRate / q.USDEUR },
-            { symbol: 'GBPINR', price: inrRate / q.USDGBP },
-            { symbol: 'AEDINR', price: inrRate / q.USDAED },
-            { symbol: 'JPYINR', price: (inrRate / q.USDJPY) * 100 } // JPY is usually quoted per 100
+
+          // Helper to calculate INR cross rate safely
+          const getRate = (pair) => {
+            const val = q[`USD${pair}`];
+            if (!val) return null;
+            // Cross rate: 1 unit of 'pair' = (USDINR / USDpair) INR
+            let rate = inrRate / val;
+            // Special handling for JPY (per 100) or very small units if desired, 
+            // but for a clear dashboard, we'll keep 1 unit base except JPY.
+            if (pair === 'JPY') rate *= 100;
+            return rate;
+          };
+
+          const order = [
+            { id: 'USD', name: 'US Dollar', sym: 'USDINR', base: 'USD' },
+            { id: 'EUR', name: 'Euro', sym: 'EURINR', base: 'EUR' },
+            { id: 'GBP', name: 'British Pound', sym: 'GBPINR', base: 'GBP' },
+            { id: 'AED', name: 'UAE Dirham', sym: 'AEDINR', base: 'AED' },
+            { id: 'SAR', name: 'Saudi Riyal', sym: 'SARINR', base: 'SAR' },
+            { id: 'KWD', name: 'Kuwaiti Dinar', sym: 'KWDINR', base: 'KWD' },
+            { id: 'BHD', name: 'Bahraini Dinar', sym: 'BHDINR', base: 'BHD' },
+            { id: 'OMR', name: 'Omani Rial', sym: 'OMRINR', base: 'OMR' },
+            { id: 'QAR', name: 'Qatari Rial', sym: 'QARINR', base: 'QAR' },
+            { id: 'CAD', name: 'Canadian Dollar', sym: 'CADINR', base: 'CAD' },
+            { id: 'AUD', name: 'Australian Dollar', sym: 'AUDINR', base: 'AUD' },
+            { id: 'SGD', name: 'Singapore Dollar', sym: 'SGDINR', base: 'SGD' },
+            { id: 'CNY', name: 'Chinese Yuan', sym: 'CNYINR', base: 'CNY' },
+            { id: 'CHF', name: 'Swiss Franc', sym: 'CHFINR', base: 'CHF' },
+            { id: 'HKD', name: 'Hong Kong Dollar', sym: 'HKDINR', base: 'HKD' },
+            { id: 'JPY', name: 'Japanese Yen (100)', sym: 'JPYINR', base: 'JPY' },
+            { id: 'MYR', name: 'Malaysian Ringgit', sym: 'MYRINR', base: 'MYR' },
+            { id: 'THB', name: 'Thai Baht', sym: 'THBINR', base: 'THB' },
+            { id: 'NZD', name: 'NZ Dollar', sym: 'NZDINR', base: 'NZD' }
           ];
+
+          return order.map(item => ({
+            symbol: item.sym,
+            baseName: item.name,
+            price: getRate(item.base)
+          })).filter(i => i.price !== null);
         }
       }
 
@@ -961,7 +999,7 @@ export const financialDataAPI = {
         }));
         return results;
       }
-    } catch (e) { }
+    } catch (e) { console.error("Currency Pair Fetch Fail:", e.message); }
     return [
       { symbol: 'USDINR', price: 86.45 },
       { symbol: 'EURINR', price: 92.12 },
