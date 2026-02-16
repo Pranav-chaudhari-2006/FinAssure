@@ -386,6 +386,7 @@ const Investments = () => {
               <stop offset="95%" stopColor={colorEnd} stopOpacity={0} />
             </linearGradient>
           </defs>
+          <YAxis hide domain={['auto', 'auto']} />
           <Area type="monotone" dataKey="val" stroke={colorStart} strokeWidth={2} fill={`url(#grad-${colorStart})`} dot={false} isAnimationActive={true} />
           <Tooltip content={<CustomTooltip color={colorStart} currency={currency} conversion={conversion} />} />
         </AreaChart>

@@ -242,7 +242,10 @@ const Loans = () => {
     return loansList.filter(loan => loan.loanType.toLowerCase().includes(filterType.toLowerCase()));
   }, [filterType, interestRates, mortgageRates, loans]);
 
-  const sortedLoans = [...displayLoans].sort((a, b) => a.interestRate - b.interestRate);
+  const sortedLoans = [...displayLoans].sort((a, b) => {
+    const getRate = (l) => typeof l.interestRate === 'number' ? l.interestRate : parseFloat(l.interestRate.split(' - ')[0]);
+    return getRate(a) - getRate(b);
+  });
 
   return (
     <DashboardLayout>
@@ -385,10 +388,16 @@ const Loans = () => {
               </div>
             )}
 
-            <div className="flex flex-col md:flex-row justify-between items-center gap-6 mb-10 border-b border-white/5 pb-8">
-              <div>
+            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-10 border-b border-white/5 pb-8">
+              <div className="max-w-2xl">
                 <h2 className="text-2xl font-black text-[#F1F5F9] uppercase tracking-tight">Available Instruments</h2>
-                <p className="text-[11px] font-bold text-[#94A3B8] mt-1">Global lending registry</p>
+                <p className="text-[11px] font-bold text-[#94A3B8] mt-1 mb-4">Global lending registry</p>
+                <div className="p-4 bg-amber-500/5 border border-amber-500/10 rounded-2xl">
+                  <p className="text-[10px] text-amber-500/80 font-medium leading-relaxed">
+                    <span className="font-black uppercase tracking-widest mr-2">Disclaimer:</span>
+                    Interest rates shown are indicative and may change without notice. Final rates, eligibility, and loan terms depend on your credit profile and the lender’s policies. Please verify details directly with the respective bank or financial institution before applying.
+                  </p>
+                </div>
               </div>
               <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/10 group-focus-within:border-[#16A34A]/50 transition-all shadow-xl items-center w-full md:w-64">
                 <Filter size={16} className="ml-3 text-[#94A3B8]" />
@@ -694,7 +703,7 @@ const Loans = () => {
             Registry Disclaimer
           </h4>
           <p className="text-[11px] text-[#94A3B8] font-bold leading-relaxed max-w-4xl">
-            Interest yields and loan quantums are institutional projections based on real-time market indices. Final settlement terms are contingent upon lending bank protocols and individual applicant risk profile.
+            Interest rates shown are indicative and may change without notice. Final rates, eligibility, and loan terms depend on your credit profile and the lender’s policies. Please verify details directly with the respective bank or financial institution before applying.
             FinAssure operates as an analytical terminal and is not a financial intermediary.
           </p>
         </TiltCard>

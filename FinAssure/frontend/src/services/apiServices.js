@@ -7,7 +7,7 @@ console.log('Environment:', process.env.NODE_ENV); // Direct axios for external 
 import { supabase } from '../lib/supabase';
 
 // Helper for realistic mock history (for oil, gas, etc.)
-const getMockCommodityHistory = (base, volatility = 0.012, currentPriceOverride = null) => {
+const getMockCommodityHistory = (base, volatility = 0.025, currentPriceOverride = null) => {
   const history = [];
   let basePrice = 100;
 
@@ -28,12 +28,12 @@ const getMockCommodityHistory = (base, volatility = 0.012, currentPriceOverride 
   let price = basePrice;
   const now = new Date();
 
-  // Create 30 days of data ending at basePrice
-  for (let i = 30; i >= 0; i--) {
+  // Create 24 hours of data (hourly) ending at basePrice for 'real-time' look
+  for (let i = 24; i >= 0; i--) {
     const date = new Date(now);
-    date.setDate(date.getDate() - i);
-    // Random walk with a slight upward bias for 'healthy' looking markets
-    const change = price * (Math.random() * volatility - (volatility / 2.05));
+    date.setHours(date.getHours() - i);
+    // Increased volatility and faster random walk
+    const change = price * (Math.random() * volatility - (volatility / 2.1));
     price += change;
     history.push({
       time: date.getTime(),
@@ -931,12 +931,13 @@ export const financialDataAPI = {
   getHistoricalCrypto: async (id) => {
     try {
       const apiKey = process.env.REACT_APP_COINGECKO_API_KEY;
-      const res = await axios.get(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=7&x_cg_demo_api_key=${apiKey}`);
+      // Using 1 day range for intraday granularity as requested by user
+      const res = await axios.get(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=1&x_cg_demo_api_key=${apiKey}`);
       if (res.data && res.data.prices) {
         return res.data.prices.map(p => ({ time: p[0], val: p[1] }));
       }
     } catch (e) { console.error("Crypto history failed", e.message); }
-    return getMockCommodityHistory(id);
+    return getMockCommodityHistory(id, 0.03);
   },
 
   getCurrencyPairs: async () => {
