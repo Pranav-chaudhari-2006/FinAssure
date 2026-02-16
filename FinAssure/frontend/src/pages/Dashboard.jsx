@@ -710,6 +710,28 @@ const TiltCard = ({ children, className, glowColor, ...props }) => {
 // --- Updated Flashcard Component ---
 const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, details }) => {
     const [isHovered, setIsHovered] = useState(false);
+    const [animatedValue, setAnimatedValue] = useState(0);
+
+    // Odometer Animation for Health Score
+    useEffect(() => {
+        if (theme === 'purple' && typeof value === 'string') {
+            const target = parseInt(value);
+            if (isNaN(target)) return;
+            let start = 0;
+            const duration = 1500;
+            const startTime = performance.now();
+            const animate = (currentTime) => {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeOutExpo = 1 - Math.pow(2, -10 * progress);
+                setAnimatedValue(Math.floor(start + (target - start) * easeOutExpo));
+                if (progress < 1) requestAnimationFrame(animate);
+            };
+            requestAnimationFrame(animate);
+        } else {
+            setAnimatedValue(value);
+        }
+    }, [value, theme]);
 
     // Definitive Color Mapping for "Single Color per Box"
     const themeStyles = {
