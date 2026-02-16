@@ -930,11 +930,12 @@ export const financialDataAPI = {
 
   getHistoricalCrypto: async (id) => {
     try {
-      const res = await axios.get(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=7`);
+      const apiKey = 'CG-efz4cWaNakpqU5LgutMuS5n5';
+      const res = await axios.get(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=7&x_cg_demo_api_key=${apiKey}`);
       if (res.data && res.data.prices) {
         return res.data.prices.map(p => ({ time: p[0], val: p[1] }));
       }
-    } catch (e) { }
+    } catch (e) { console.error("Crypto history failed", e.message); }
     return getMockCommodityHistory(id);
   },
 
@@ -1103,16 +1104,35 @@ export const financialDataAPI = {
   },
   getCryptoPrice: async (symbol) => {
     try {
-      const response = await axios.get(`https://api.coingecko.com/api/v3/simple/price?ids=${symbol}&vs_currencies=usd&include_24hr_change=true`);
+      const apiKey = 'CG-efz4cWaNakpqU5LgutMuS5n5';
+      const response = await axios.get(`https://api.coingecko.com/api/v3/simple/price?ids=${symbol}&vs_currencies=usd&include_24hr_change=true&x_cg_demo_api_key=${apiKey}`);
       if (response.data[symbol]) return {
         symbol: symbol.toUpperCase(),
         price: response.data[symbol].usd,
         change: response.data[symbol].usd_24h_change,
         source: 'CoinGecko'
       };
-    } catch (e) { }
+    } catch (e) { console.error("Crypto price failed", e.message); }
     // Fallback
     return { symbol: symbol, price: 50000, change: 0, source: 'Mock' };
+  },
+  getTrendingCrypto: async () => {
+    try {
+      const apiKey = 'CG-efz4cWaNakpqU5LgutMuS5n5';
+      const res = await axios.get(`https://api.coingecko.com/api/v3/search/trending?x_cg_demo_api_key=${apiKey}`);
+      if (res.data && res.data.coins) {
+        return res.data.coins.slice(0, 10).map(c => ({
+          id: c.item.id,
+          name: c.item.name,
+          symbol: c.item.symbol,
+          thumb: c.item.small,
+          market_cap_rank: c.item.market_cap_rank,
+          price_btc: c.item.price_btc,
+          slug: c.item.slug
+        }));
+      }
+    } catch (e) { console.error("Trending crypto failed", e.message); }
+    return [];
   },
   getBenchmarkRate: async () => {
     try {

@@ -143,10 +143,39 @@ const Investments = () => {
     buyPrice: ''
   });
 
+  // Goal Profile State
+  const [goalCalculator, setGoalCalculator] = useState({
+    targetAmount: '',
+    timePeriod: '',
+    expectedReturn: ''
+  });
+  const [goalResult, setGoalResult] = useState(null);
+  const [animatedGoalResult, setAnimatedGoalResult] = useState(null);
+
+  // Goal Result Animation
+  useEffect(() => {
+    if (goalResult) {
+      let startTime = null;
+      const duration = 1500;
+      const animate = (currentTime) => {
+        if (!startTime) startTime = currentTime;
+        const progress = Math.min((currentTime - startTime) / duration, 1);
+        const ease = 1 - Math.pow(1 - progress, 5);
+        setAnimatedGoalResult({
+          monthlyInvestment: (parseFloat(goalResult.monthlyInvestment) * ease).toFixed(0),
+          totalInvested: (parseFloat(goalResult.totalInvested) * ease).toFixed(0),
+          totalGains: (parseFloat(goalResult.totalGains) * ease).toFixed(0)
+        });
+        if (progress < 1) requestAnimationFrame(animate);
+      };
+      requestAnimationFrame(animate);
+    }
+  }, [goalResult]);
+
   // Markets State
   const [marketCategory, setMarketCategory] = useState('commodities');
   const [marketData, setMarketData] = useState({
-    gold: null, btc: null, eth: null, crude_oil: null, currencies: [],
+    gold: null, btc: null, eth: null, crude_oil: null, currencies: [], trending: [],
     history: { gold: [], btc: [], eth: [], crude: [] }
   });
 
@@ -166,6 +195,7 @@ const Investments = () => {
             const metals = await financialDataAPI.getMetalsPrices();
             const btc = await financialDataAPI.getCryptoPrice('bitcoin');
             const eth = await financialDataAPI.getCryptoPrice('ethereum');
+            const trending = await financialDataAPI.getTrendingCrypto();
             const currenciesResult = await financialDataAPI.getCurrencyPairs();
 
             setMarketData(prev => {
@@ -181,6 +211,7 @@ const Investments = () => {
                 crude_oil: metals.crude_oil,
                 btc,
                 eth,
+                trending,
                 currencies: updatedCurrencies
               };
             });
@@ -289,6 +320,31 @@ const Investments = () => {
     setSipResult({ totalValue: maturityValue.toFixed(2), invested: totalInvested.toFixed(2), returns: (maturityValue - totalInvested).toFixed(2) });
   };
 
+  const calculateGoal = (e) => {
+    if (e) e.preventDefault();
+    const FV = parseFloat(goalCalculator.targetAmount);
+    const y = parseFloat(goalCalculator.timePeriod);
+    const r_annual = parseFloat(goalCalculator.expectedReturn) / 100;
+
+    if (!FV || !y || !r_annual) {
+      toast({ title: 'Incomplete Data', description: 'Define your destination parameters.' });
+      return;
+    }
+
+    const i = r_annual / 12;
+    const n = y * 12;
+    // Formula: P = FV / ( [ ((1 + i)^n - 1) / i ] * (1 + i) )
+    const monthlyNeeded = FV / (((Math.pow(1 + i, n) - 1) / i) * (1 + i));
+    const totalInvested = monthlyNeeded * n;
+    const totalGains = FV - totalInvested;
+
+    setGoalResult({
+      monthlyInvestment: monthlyNeeded.toFixed(2),
+      totalInvested: totalInvested.toFixed(2),
+      totalGains: totalGains.toFixed(2)
+    });
+  };
+
   const openPortfolioModal = (fund) => {
     setSelectedForPortfolio(fund);
     setPortfolioForm({ quantity: '1', buyDate: new Date().toISOString().split('T')[0], buyPrice: fund.currentNav || '' });
@@ -370,7 +426,7 @@ const Investments = () => {
 
         <Tabs defaultValue="mutual-funds" className="space-y-10">
           <TabsList className="bg-white/5 backdrop-blur-2xl p-1.5 border border-white/10 rounded-xl flex w-fit">
-            {['mutual-funds', 'fixed-deposits', 'calculator', 'markets'].map(tab => (
+            {['mutual-funds', 'fixed-deposits', 'calculator', 'goal-profile', 'markets'].map(tab => (
               <TabsTrigger
                 key={tab}
                 value={tab}
@@ -622,11 +678,86 @@ const Investments = () => {
             </div>
           </TabsContent>
 
+          {/* === GOAL PROFILE === */}
+          <TabsContent value="goal-profile" className="space-y-12">
+            <div className="grid lg:grid-cols-12 gap-8 items-stretch">
+              <div className="lg:col-span-4">
+                <TiltCard className="p-8 bg-[#0C0A09] rounded-3xl border border-cyan-900/30 shadow-3xl h-full flex flex-col relative overflow-hidden">
+                  <div className="absolute top-0 right-0 w-32 h-32 bg-cyan-500/5 blur-3xl rounded-full"></div>
+                  <div className="flex items-center gap-4 mb-8 animate-in fade-in slide-in-from-left-6 duration-1000">
+                    <div className="p-3 bg-cyan-500/10 rounded-2xl text-cyan-500 border border-cyan-500/20 shadow-xl"><Target size={28} /></div>
+                    <h2 className="text-2xl font-black text-white tracking-tight">Goal Architect</h2>
+                  </div>
+
+                  <form onSubmit={calculateGoal} className="space-y-6 flex-1">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-500/70 ml-1">Target Wealth (₹)</Label>
+                      <Input className="bg-black/50 border-cyan-900/40 text-cyan-400/80 h-12 rounded-xl px-4 font-black focus:ring-cyan-500 text-xl shadow-inner placeholder:text-white/10 placeholder:font-normal" placeholder="10,00,000" type="number" value={goalCalculator.targetAmount} onChange={e => setGoalCalculator({ ...goalCalculator, targetAmount: e.target.value })} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-500/70 ml-1">Time Horizon (Yrs)</Label>
+                      <Input className="bg-black/50 border-cyan-900/40 text-cyan-400/80 h-12 rounded-xl px-4 font-black focus:ring-cyan-500 text-xl shadow-inner placeholder:text-white/10 placeholder:font-normal" placeholder="5 yrs" type="number" value={goalCalculator.timePeriod} onChange={e => setGoalCalculator({ ...goalCalculator, timePeriod: e.target.value })} />
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-500/70 ml-1">Expected ROI (%)</Label>
+                      <Input className="bg-black/50 border-cyan-900/40 text-cyan-400/80 h-12 rounded-xl px-4 font-black focus:ring-cyan-500 text-xl shadow-inner placeholder:text-white/10 placeholder:font-normal" placeholder="15%" type="number" value={goalCalculator.expectedReturn} onChange={e => setGoalCalculator({ ...goalCalculator, expectedReturn: e.target.value })} />
+                    </div>
+                    <Button type="submit" className="w-full h-12 text-[11px] font-black uppercase tracking-[0.3em] bg-cyan-600 hover:bg-cyan-500 text-black rounded-xl transition-all shadow-2xl shadow-cyan-900/40 mt-auto">Construct Growth Plan</Button>
+                  </form>
+                </TiltCard>
+              </div>
+
+              <div className="lg:col-span-8 flex flex-col gap-6">
+                {animatedGoalResult ? (
+                  <>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div className="p-8 rounded-[2.5rem] bg-gradient-to-br from-cyan-500/10 to-transparent border border-cyan-500/20 backdrop-blur-3xl shadow-3xl text-center group transition-all">
+                        <p className="text-[10px] font-black uppercase text-cyan-500/60 mb-3 tracking-[0.3em]">Monthly Commitment</p>
+                        <p className="text-5xl font-black text-white tracking-tighter">₹{Number(animatedGoalResult.monthlyInvestment).toLocaleString('en-IN')}</p>
+                        <p className="text-[10px] font-bold text-slate-500 mt-4 uppercase tracking-widest opacity-60">Necessary to reach ₹{Number(goalCalculator.targetAmount).toLocaleString('en-IN')}</p>
+                      </div>
+                      <div className="grid grid-rows-2 gap-4">
+                        <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-2xl flex justify-between items-center px-8">
+                          <div>
+                            <p className="text-[9px] font-black uppercase text-slate-500 tracking-widest mb-1">Total Principal</p>
+                            <p className="text-xl font-black text-white">₹{Number(animatedGoalResult.totalInvested).toLocaleString('en-IN')}</p>
+                          </div>
+                          <Gauge size={24} className="text-slate-700" />
+                        </div>
+                        <div className="p-6 rounded-3xl bg-emerald-500/5 border border-emerald-500/10 backdrop-blur-2xl flex justify-between items-center px-8">
+                          <div>
+                            <p className="text-[9px] font-black uppercase text-emerald-500/60 tracking-widest mb-1">Market Extraction</p>
+                            <p className="text-xl font-black text-emerald-400">₹{Number(animatedGoalResult.totalGains).toLocaleString('en-IN')}</p>
+                          </div>
+                          <TrendingUp size={24} className="text-emerald-500/40" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex-1 bg-slate-900/40 border border-white/5 rounded-[3rem] p-10 relative overflow-hidden flex flex-col justify-center">
+                      <div className="absolute top-0 right-0 p-8 opacity-10"><Target size={120} /></div>
+                      <h4 className="text-3xl font-black text-white uppercase tracking-tighter mb-4 italic">Execution Summary</h4>
+                      <div className="space-y-4 max-w-xl">
+                        <p className="text-slate-400 text-sm font-medium leading-relaxed">To manifest a corpus of <span className="text-cyan-400 font-black">₹{Number(goalCalculator.targetAmount).toLocaleString('en-IN')}</span> within <span className="text-white font-black">{goalCalculator.timePeriod} solar cycles</span>, a highly disciplined monthly injection of <span className="text-cyan-400 font-black">₹{Number(animatedGoalResult.monthlyInvestment).toLocaleString('en-IN')}</span> is required.</p>
+                        <p className="text-slate-500 text-[11px] font-black uppercase tracking-[0.15em]">This assumes a sustained baseline yield of {goalCalculator.expectedReturn}% APR.</p>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="h-full bg-slate-900/20 border-2 border-dashed border-white/5 rounded-[3rem] flex items-center justify-center p-12 text-slate-700 font-black text-sm uppercase tracking-[0.4em] text-center">
+                    Project Financial Destination <br /> to Architect Accumulation Strategy
+                  </div>
+                )}
+              </div>
+            </div>
+          </TabsContent>
+
           {/* === MARKETS === */}
           <TabsContent value="markets" className="space-y-12">
             <div className="flex gap-2 p-1.5 bg-white/5 border border-white/10 rounded-xl w-fit shadow-2xl animate-in fade-in slide-in-from-left-6 duration-1000">
               <button onClick={() => setMarketCategory('commodities')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'commodities' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Indices & Commodities</button>
               <button onClick={() => setMarketCategory('currencies')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'currencies' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Currency Exchange Rates</button>
+              <button onClick={() => setMarketCategory('crypto')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'crypto' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Cryptocurrencies</button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
@@ -676,6 +807,33 @@ const Investments = () => {
                     {renderMiniChart(marketData.history.eth, COLORS.eth.stop1, COLORS.eth.stop2, '$', 1)}
                   </TiltCard>
                 </>
+              ) : marketCategory === 'crypto' ? (
+                <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                  {marketData.trending.map(coin => (
+                    <TiltCard key={coin.id} depth={15} className="bg-[#0F172A] border border-white/5 rounded-2xl p-5 group hover:border-cyan-500/30 transition-all">
+                      <div className="flex items-center gap-3 mb-4">
+                        <img src={coin.thumb} alt={coin.name} className="w-8 h-8 rounded-full border border-white/10" />
+                        <div>
+                          <h4 className="text-[11px] font-black text-white uppercase tracking-tight">{coin.name}</h4>
+                          <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">{coin.symbol}</p>
+                        </div>
+                      </div>
+                      <div className="space-y-3">
+                        <div className="flex justify-between items-center text-[10px] font-bold">
+                          <span className="text-slate-500 uppercase">Cap Rank</span>
+                          <span className="text-cyan-400">#{coin.market_cap_rank || 'N/A'}</span>
+                        </div>
+                        <div className="flex justify-between items-center text-[10px] font-bold">
+                          <span className="text-slate-500 uppercase">Trend</span>
+                          <TrendingUp size={12} className="text-emerald-500 animate-pulse" />
+                        </div>
+                      </div>
+                      <div className="mt-4 pt-4 border-t border-white/5">
+                        <p className="text-[8px] text-slate-600 font-black uppercase tracking-[0.2em]">CoinGecko Trending</p>
+                      </div>
+                    </TiltCard>
+                  ))}
+                </div>
               ) : (
                 <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   {marketData.currencies.map(curr => (
