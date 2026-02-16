@@ -249,21 +249,50 @@ const Dashboard = () => {
     }, [navigate, incomes, expenses, portfolio]);
     // Calculations
     const now = new Date();
-    const currentMonth = now.getMonth() + 1;
+    const currentMonth = now.getMonth(); // 0-indexed
     const currentYear = now.getFullYear();
 
-    const currentMonthExpenses = (expenses || []).filter(exp => {
-        const expDate = new Date(exp.date);
-        return expDate.getMonth() + 1 === currentMonth && expDate.getFullYear() === currentYear;
+    // 1. Process recurring items on mount
+    useEffect(() => {
+        const process = async () => {
+            try {
+                await recurringAPI.processDueRecurring();
+                // If it added something, it will trigger a refetch via cache invalidation in recurringAPI or by manual trigger
+                // Since processDueRecurring adds to incomes table, we might need a refresh.
+            } catch (e) { console.error("Recurring check failed", e); }
+        };
+        process();
+    }, []);
+
+    // 2. Comprehensive Filtering
+    const currentMonthIncomes = (incomes || []).filter(inc => {
+        if (!inc.date) return false;
+        const incDate = new Date(inc.date);
+        return incDate.getMonth() === currentMonth && incDate.getFullYear() === currentYear;
     });
 
-    const currentMonthIncomes = (incomes || []).filter(inc => {
+    const lastMonthIncomes = (incomes || []).filter(inc => {
+        if (!inc.date) return false;
         const incDate = new Date(inc.date);
-        return incDate.getMonth() + 1 === currentMonth && incDate.getFullYear() === currentYear;
+        const lastM = currentMonth === 0 ? 11 : currentMonth - 1;
+        const lastY = currentMonth === 0 ? currentYear - 1 : currentYear;
+        return incDate.getMonth() === lastM && incDate.getFullYear() === lastY;
+    });
+
+    const totalIncome = currentMonthIncomes.reduce((sum, inc) => sum + Number(inc.amount), 0);
+    const lastMonthTotalIncome = lastMonthIncomes.reduce((sum, inc) => sum + Number(inc.amount), 0);
+
+    const incomeTrend = lastMonthTotalIncome > 0
+        ? (((totalIncome - lastMonthTotalIncome) / lastMonthTotalIncome) * 100).toFixed(1)
+        : null;
+
+    const currentMonthExpenses = (expenses || []).filter(exp => {
+        if (!exp.date) return false;
+        const expDate = new Date(exp.date);
+        return expDate.getMonth() === currentMonth && expDate.getFullYear() === currentYear;
     });
 
     const totalExpenses = currentMonthExpenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
-    const totalIncome = currentMonthIncomes.reduce((sum, inc) => sum + Number(inc.amount), 0);
 
     const totalInvested = (portfolio || []).reduce((sum, item) => sum + (Number(item.quantity) * Number(item.buy_price)), 0);
     const totalCurrentValue = (portfolio || []).reduce((sum, item) => {
@@ -467,8 +496,8 @@ const Dashboard = () => {
                             value={`₹${totalIncome.toLocaleString('en-IN')}`}
                             icon={<TrendingUp />}
                             theme="green"
-                            trend="+12.5%"
-                            trendUp={true}
+                            trend={incomeTrend ? `${incomeTrend > 0 ? '+' : ''}${incomeTrend}%` : "Stable"}
+                            trendUp={incomeTrend ? Number(incomeTrend) >= 0 : true}
                             onAdd={() => setShowIncomeModal(true)}
                             delay="stagger-1"
                         />
