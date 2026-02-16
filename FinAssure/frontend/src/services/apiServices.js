@@ -884,6 +884,16 @@ export const financialDataAPI = {
 
   getExchangeRate: async () => {
     try {
+      // 1. Primary: exchangerate.host (User provided key)
+      const hostKey = process.env.REACT_APP_EXCHANGERATE_HOST_KEY;
+      if (hostKey) {
+        const response = await axios.get(`http://api.exchangerate.host/live?access_key=${hostKey}&currencies=INR&source=USD&format=1`);
+        if (response.data?.success && response.data.quotes?.USDINR) {
+          return response.data.quotes.USDINR;
+        }
+      }
+
+      // 2. Secondary: API Ninjas
       const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY;
       if (ninjasKey) {
         const response = await axios.get('https://api.api-ninjas.com/v1/exchangerate?pair=USD_INR', {
@@ -920,6 +930,26 @@ export const financialDataAPI = {
 
   getCurrencyPairs: async () => {
     try {
+      // 1. Primary: exchangerate.host (Efficient bulk fetch)
+      const hostKey = process.env.REACT_APP_EXCHANGERATE_HOST_KEY;
+      if (hostKey) {
+        const response = await axios.get(`http://api.exchangerate.host/live?access_key=${hostKey}&currencies=INR,EUR,GBP,AED,JPY&source=USD&format=1`);
+        if (response.data?.success && response.data.quotes) {
+          const q = response.data.quotes;
+          // Convert USD-based rates to INR-based rates for display
+          // The UI expects symbols like 'USDINR' but the logic usually shows the INR price of the target currency
+          // However, for consistency with existing UI, we'll provide the INR cross rates
+          const inrRate = q.USDINR;
+          return [
+            { symbol: 'USDINR', price: inrRate },
+            { symbol: 'EURINR', price: inrRate / q.USDEUR },
+            { symbol: 'GBPINR', price: inrRate / q.USDGBP },
+            { symbol: 'AEDINR', price: inrRate / q.USDAED },
+            { symbol: 'JPYINR', price: (inrRate / q.USDJPY) * 100 } // JPY is usually quoted per 100
+          ];
+        }
+      }
+
       const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY;
       if (ninjasKey) {
         const pairs = ['USDINR', 'EURINR', 'GBPINR', 'AEDINR', 'JPYINR'];

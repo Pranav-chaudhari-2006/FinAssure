@@ -610,7 +610,7 @@ const Investments = () => {
           <TabsContent value="markets" className="space-y-12">
             <div className="flex gap-2 p-1.5 bg-white/5 border border-white/10 rounded-xl w-fit shadow-2xl animate-in fade-in slide-in-from-left-6 duration-1000">
               <button onClick={() => setMarketCategory('commodities')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'commodities' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Indices & Commodities</button>
-              <button onClick={() => setMarketCategory('currencies')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'currencies' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>FX Command Center</button>
+              <button onClick={() => setMarketCategory('currencies')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'currencies' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Currency Exchange Rates</button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
