@@ -165,16 +165,24 @@ const Investments = () => {
             const metals = await financialDataAPI.getMetalsPrices();
             const btc = await financialDataAPI.getCryptoPrice('bitcoin');
             const eth = await financialDataAPI.getCryptoPrice('ethereum');
-            const currencies = await financialDataAPI.getCurrencyPairs();
+            const currenciesResult = await financialDataAPI.getCurrencyPairs();
 
-            setMarketData(prev => ({
-              ...prev,
-              gold: metals.gold,
-              crude_oil: metals.crude_oil,
-              btc,
-              eth,
-              currencies
-            }));
+            setMarketData(prev => {
+              const updatedCurrencies = currenciesResult.map(curr => {
+                const prevCurr = prev.currencies.find(p => p.symbol === curr.symbol);
+                const trend = prevCurr ? (curr.price > prevCurr.price ? 'up' : curr.price < prevCurr.price ? 'down' : prevCurr.trend || 'up') : 'up';
+                return { ...curr, trend };
+              });
+
+              return {
+                ...prev,
+                gold: metals.gold,
+                crude_oil: metals.crude_oil,
+                btc,
+                eth,
+                currencies: updatedCurrencies
+              };
+            });
 
             return {
               gold: metals.gold?.price,
@@ -670,8 +678,19 @@ const Investments = () => {
               ) : (
                 <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                   {marketData.currencies.map(curr => (
-                    <TiltCard key={curr.symbol} depth={15} className="bg-gradient-to-br from-white/10 to-transparent border border-white/20 rounded-2xl p-6 relative overflow-hidden group shadow-shiny hover:shadow-cyan-500/30 transition-all duration-500">
-                      <div className="absolute -right-8 -top-8 w-32 h-32 bg-cyan-400/10 blur-[60px] group-hover:bg-cyan-400/30 transition-all duration-700"></div>
+                    <TiltCard
+                      key={curr.symbol}
+                      depth={15}
+                      className={`bg-gradient-to-br from-white/10 to-transparent border rounded-2xl p-6 relative overflow-hidden group shadow-shiny transition-all duration-500 ${curr.hotness === 'hot' ? 'border-rose-500/30 hover:shadow-rose-500/20' :
+                          curr.hotness === 'medium' ? 'border-orange-500/30 hover:shadow-orange-500/20' :
+                            'border-emerald-500/30 hover:shadow-emerald-500/20'
+                        }`}
+                    >
+                      <div className={`absolute -right-8 -top-8 w-32 h-32 blur-[60px] opacity-20 group-hover:opacity-40 transition-all duration-700 ${curr.hotness === 'hot' ? 'bg-rose-400' :
+                          curr.hotness === 'medium' ? 'bg-orange-400' :
+                            'bg-emerald-400'
+                        }`}></div>
+
                       <div className="relative z-10 flex items-center justify-between">
                         <div>
                           <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.4em] mb-1.5">
@@ -680,18 +699,27 @@ const Investments = () => {
                           <h4 className="text-2xl font-black text-white tracking-widest leading-none">₹{curr.price?.toFixed(2)}</h4>
                         </div>
                         <div className="flex flex-col items-end gap-1">
-                          <div className="p-1.5 bg-cyan-500/10 rounded-lg text-cyan-400 animate-bounce shadow-2xl shadow-cyan-500/20">
-                            <TrendingUp size={20} />
+                          <div className={`p-1.5 rounded-lg shadow-2xl transition-all duration-500 ${curr.trend === 'up' ? 'bg-emerald-500/10 text-emerald-400 animate-bounce shadow-emerald-500/20' :
+                              'bg-rose-500/10 text-rose-400 animate-pulse shadow-rose-500/20'
+                            }`}>
+                            {curr.trend === 'up' ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
                           </div>
-                          <span className="text-[9px] font-extrabold text-cyan-400 tracking-widest uppercase">{curr.symbol}</span>
+                          <span className={`text-[9px] font-extrabold tracking-widest uppercase ${curr.trend === 'up' ? 'text-emerald-400' : 'text-rose-400'
+                            }`}>{curr.symbol}</span>
                         </div>
                       </div>
+
                       <div className="mt-6">
                         <div className="h-1 w-full bg-slate-900 rounded-full overflow-hidden shadow-inner">
-                          <div className="h-full bg-gradient-to-r from-cyan-400 to-blue-500 w-[75%] animate-pulse shadow-[0_0_10px_rgba(34,211,238,0.5)]"></div>
+                          <div className={`h-full w-[75%] animate-pulse shadow-[0_0_10px_rgba(255,255,255,0.2)] ${curr.hotness === 'hot' ? 'bg-gradient-to-r from-rose-400 to-red-600' :
+                              curr.hotness === 'medium' ? 'bg-gradient-to-r from-orange-400 to-amber-600' :
+                                'bg-gradient-to-r from-emerald-400 to-teal-600'
+                            }`}></div>
                         </div>
                         <div className="flex justify-between mt-2.5 text-[8px] font-black text-slate-600 uppercase tracking-widest">
-                          <span>Real-time Sync</span>
+                          <span className={curr.trend === 'up' ? 'text-emerald-500/70' : 'text-rose-500/70'}>
+                            {curr.trend === 'up' ? 'Bullish Shift' : 'Bearish Slide'}
+                          </span>
                           <span>Unit: 1.00</span>
                         </div>
                       </div>

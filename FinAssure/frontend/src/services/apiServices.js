@@ -946,7 +946,9 @@ export const financialDataAPI = {
         'INR', 'EUR', 'GBP', 'AED', 'JPY', 'SAR', 'CAD', 'AUD',
         'SGD', 'CNY', 'CHF', 'HKD', 'KWD', 'QAR', 'BHD', 'OMR',
         'MYR', 'THB', 'NZD', 'SEK', 'NOK', 'DKK', 'ZAR', 'RUB',
-        'TRY', 'BRL', 'MXN', 'IDR', 'KRW', 'PKR', 'BDT', 'PHP', 'VND'
+        'TRY', 'BRL', 'MXN', 'IDR', 'KRW', 'PKR', 'BDT', 'PHP', 'VND',
+        'LKR', 'NPR', 'MUR', 'EGP', 'ILS', 'PLN', 'HUF', 'UAH',
+        'CZK', 'RON', 'KZT', 'NGN', 'KES'
       ];
 
       const order = [
@@ -978,11 +980,18 @@ export const financialDataAPI = {
         { id: 'KRW', name: 'South Korean Won (100)', sym: 'KRWINR', base: 'KRW' },
         { id: 'PKR', name: 'Pakistani Rupee', sym: 'PKRINR', base: 'PKR' },
         { id: 'BDT', name: 'Bangladeshi Taka', sym: 'BDTINR', base: 'BDT' },
+        { id: 'LKR', name: 'Sri Lankan Rupee', sym: 'LKRINR', base: 'LKR' },
+        { id: 'NPR', name: 'Nepalese Rupee', sym: 'NPRINR', base: 'NPR' },
         { id: 'PHP', name: 'Philippine Peso', sym: 'PHPINR', base: 'PHP' },
         { id: 'VND', name: 'Vietnamese Dong (1000)', sym: 'VNDINR', base: 'VND' },
-        { id: 'SEK', name: 'Swedish Krona', sym: 'SEKINR', base: 'SEK' },
-        { id: 'NOK', name: 'Norwegian Krone', sym: 'NOKINR', base: 'NOK' },
-        { id: 'DKK', name: 'Danish Krone', sym: 'DKKINR', base: 'DKK' }
+        { id: 'ILS', name: 'Israeli Shekel', sym: 'ILSINR', base: 'ILS' },
+        { id: 'EGP', name: 'Egyptian Pound', sym: 'EGPINR', base: 'EGP' },
+        { id: 'PLN', name: 'Polish Zloty', sym: 'PLNINR', base: 'PLN' },
+        { id: 'UAH', name: 'Ukrainian Hryvnia', sym: 'UAHINR', base: 'UAH' },
+        { id: 'CZK', name: 'Czech Koruna', sym: 'CZKINR', base: 'CZK' },
+        { id: 'KZT', name: 'Kazakhstani Tenge', sym: 'KZTINR', base: 'KZT' },
+        { id: 'NGN', name: 'Nigerian Naira', sym: 'NGNINR', base: 'NGN' },
+        { id: 'KES', name: 'Kenyan Shilling', sym: 'KESINR', base: 'KES' }
       ];
 
       if (hostKey) {
@@ -992,6 +1001,7 @@ export const financialDataAPI = {
             const q = response.data.quotes;
             const inrRate = q.USDINR;
             const getRate = (pair) => {
+              if (pair === 'USD') return inrRate;
               const val = q[`USD${pair}`];
               if (!val) return null;
               let rate = inrRate / val;
@@ -1000,7 +1010,12 @@ export const financialDataAPI = {
               return rate;
             };
             return order.map(item => ({
-              symbol: item.sym, baseName: item.name, price: getRate(item.base)
+              symbol: item.sym,
+              baseName: item.name,
+              price: getRate(item.base),
+              // Add a default volatility/hotness classification
+              hotness: ['PKR', 'TRY', 'RUB', 'BRL', 'MXN', 'IDR', 'VND'].includes(item.base) ? 'hot' :
+                ['AUD', 'CAD', 'SGD', 'NZD', 'MYR', 'THB'].includes(item.base) ? 'medium' : 'stable'
             })).filter(i => i.price !== null);
           }
         } catch (e) { console.warn("Exchangerate.host failed, trying fallbacks..."); }
@@ -1021,7 +1036,11 @@ export const financialDataAPI = {
             return rate;
           };
           return order.map(item => ({
-            symbol: item.sym, baseName: item.name, price: getFRate(item.base)
+            symbol: item.sym,
+            baseName: item.name,
+            price: getFRate(item.base),
+            hotness: ['PKR', 'TRY', 'RUB', 'BRL', 'MXN', 'IDR', 'VND'].includes(item.base) ? 'hot' :
+              ['AUD', 'CAD', 'SGD', 'NZD', 'MYR', 'THB'].includes(item.base) ? 'medium' : 'stable'
           })).filter(i => i.price !== null);
         }
       } catch (e) { }
@@ -1036,7 +1055,13 @@ export const financialDataAPI = {
               const res = await axios.get(`https://api.api-ninjas.com/v1/exchangerate?pair=${p}`, {
                 headers: { 'X-Api-Key': ninjasKey }
               });
-              return { symbol: p.replace('_', ''), price: res.data.exchange_rate };
+              const base = p.split('_')[0];
+              return {
+                symbol: p.replace('_', ''),
+                price: res.data.exchange_rate,
+                hotness: ['PKR', 'TRY', 'RUB', 'BRL', 'MXN', 'IDR', 'VND'].includes(base) ? 'hot' :
+                  ['AUD', 'CAD', 'SGD', 'NZD', 'MYR', 'THB'].includes(base) ? 'medium' : 'stable'
+              };
             } catch (err) { return null; }
           }));
           const filteredResults = results.filter(r => r !== null);
@@ -1046,24 +1071,31 @@ export const financialDataAPI = {
     } catch (e) { console.error("Currency Pair Fetch Fail:", e.message); }
 
     // Hardcoded Extended Fallback (Matches user's current 4 + extras)
-    return [
-      { symbol: 'USDINR', baseName: 'US Dollar', price: 86.45 },
-      { symbol: 'EURINR', baseName: 'Euro', price: 92.12 },
-      { symbol: 'GBPINR', baseName: 'British Pound', price: 108.34 },
-      { symbol: 'AEDINR', baseName: 'UAE Dirham', price: 23.54 },
-      { symbol: 'SARINR', baseName: 'Saudi Riyal', price: 23.05 },
-      { symbol: 'KWDINR', baseName: 'Kuwaiti Dinar', price: 281.40 },
-      { symbol: 'BHDINR', baseName: 'Bahraini Dinar', price: 229.30 },
-      { symbol: 'OMRINR', baseName: 'Omani Rial', price: 224.55 },
-      { symbol: 'QARINR', baseName: 'Qatari Rial', price: 23.75 },
-      { symbol: 'CADINR', baseName: 'Canadian Dollar', price: 63.80 },
-      { symbol: 'AUDINR', baseName: 'Australian Dollar', price: 56.45 },
-      { symbol: 'SGDINR', baseName: 'Singapore Dollar', price: 64.90 },
-      { symbol: 'CNYINR', baseName: 'Chinese Yuan', price: 11.95 },
-      { symbol: 'CHFINR', baseName: 'Swiss Franc', price: 98.45 },
-      { symbol: 'HKDINR', baseName: 'Hong Kong Dollar', price: 11.05 },
-      { symbol: 'JPYINR', baseName: 'Japanese Yen (100)', price: 58.65 }
+    const fallbackBase = [
+      { id: 'USD', name: 'US Dollar', sym: 'USDINR', price: 86.45 },
+      { id: 'EUR', name: 'Euro', sym: 'EURINR', price: 92.12 },
+      { id: 'GBP', name: 'British Pound', sym: 'GBPINR', price: 108.34 },
+      { id: 'AED', name: 'UAE Dirham', sym: 'AEDINR', price: 23.54 },
+      { id: 'SAR', name: 'Saudi Riyal', sym: 'SARINR', price: 23.05 },
+      { id: 'KWD', name: 'Kuwaiti Dinar', sym: 'KWDINR', price: 281.40 },
+      { id: 'BHD', name: 'Bahraini Dinar', sym: 'BHDINR', price: 229.30 },
+      { id: 'OMR', name: 'Omani Rial', sym: 'OMRINR', price: 224.55 },
+      { id: 'QAR', name: 'Qatari Rial', sym: 'QARINR', price: 23.75 },
+      { id: 'CAD', name: 'Canadian Dollar', sym: 'CADINR', price: 63.80 },
+      { id: 'AUD', name: 'Australian Dollar', sym: 'AUDINR', price: 56.45 },
+      { id: 'SGD', name: 'Singapore Dollar', sym: 'SGDINR', price: 64.90 },
+      { id: 'CNY', name: 'Chinese Yuan', sym: 'CNYINR', price: 11.95 },
+      { id: 'CHF', name: 'Swiss Franc', sym: 'CHFINR', price: 98.45 },
+      { id: 'TRY', name: 'Turkish Lira', sym: 'TRYINR', price: 2.55 },
+      { id: 'RUB', name: 'Russian Ruble', sym: 'RUBINR', price: 0.95 },
+      { id: 'JPY', name: 'Japanese Yen (100)', sym: 'JPYINR', price: 58.65 }
     ];
+
+    return fallbackBase.map(item => ({
+      ...item,
+      hotness: ['PKR', 'TRY', 'RUB', 'BRL', 'MXN', 'IDR', 'VND'].includes(item.id) ? 'hot' :
+        ['AUD', 'CAD', 'SGD', 'NZD', 'MYR', 'THB'].includes(item.id) ? 'medium' : 'stable'
+    }));
   },
   getGoldPrice: async () => {
     const data = await financialDataAPI.getMetalsPrices();
