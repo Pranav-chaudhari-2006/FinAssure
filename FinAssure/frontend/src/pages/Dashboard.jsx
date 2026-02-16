@@ -792,6 +792,37 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, det
                 cursor-default h-full
             `}
         >
+            {/* Real-time Calculation Floating Window */}
+            {theme === 'purple' && details && (
+                <div className={`
+                    absolute inset-0 z-50 p-6
+                    bg-black/95 backdrop-blur-3xl
+                    transition-all duration-500 ease-in-out
+                    flex flex-col justify-center
+                    ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
+                `}>
+                    <div className="flex items-center gap-2 mb-4">
+                        <div className="h-2 w-2 rounded-full bg-purple-500 animate-pulse shadow-[0_0_10px_#A855F7]" />
+                        <p className="text-[10px] font-black text-purple-400 uppercase tracking-[0.3em] italic">Health Insight Engine</p>
+                    </div>
+                    <div className="space-y-3">
+                        {details.map((detail, idx) => (
+                            <div
+                                key={idx}
+                                className="flex items-start gap-3 animate-in fade-in slide-in-from-left duration-500"
+                                style={{ animationDelay: `${idx * 100}ms` }}
+                            >
+                                <div className="mt-1.5 w-1 h-1 rounded-full bg-purple-500/50" />
+                                <p className="text-[9px] font-bold text-slate-300 leading-tight uppercase tracking-tight italic">{detail}</p>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="mt-6 pt-4 border-t border-white/5 opacity-40">
+                        <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Real-time Algorithmic Flux Integrated</p>
+                    </div>
+                </div>
+            )}
+
             <div className={`absolute -right-10 -top-10 w-40 h-40 rounded-full bg-gradient-to-br ${style.bgGradient} blur-[60px] opacity-10 pointer-events-none`}></div>
 
             <div className="relative z-10 w-full h-full flex flex-col">
@@ -806,7 +837,7 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, det
                     )}
                 </div>
 
-                <div className="space-y-1 mb-4">
+                <div className="space-y-1">
                     <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">{title}</p>
                     <div className="flex items-baseline justify-between transition-all duration-500">
                         <h3 className={`font-black text-white tracking-tighter ${theme === 'purple' ? 'text-4xl' : 'text-3xl'}`}>
@@ -832,23 +863,6 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, det
                         )}
                     </div>
                 </div>
-
-                {theme === 'purple' && details && (
-                    <div className="mt-auto pt-4 border-t border-white/5 space-y-2">
-                        <div className="flex items-center gap-2 mb-2">
-                            <div className="h-1.5 w-1.5 rounded-full bg-purple-500 animate-pulse shadow-[0_0_8px_#A855F7]" />
-                            <p className="text-[9px] font-black text-purple-400 uppercase tracking-widest italic">Calculating Metadata</p>
-                        </div>
-                        <div className="max-h-[80px] overflow-y-auto custom-scrollbar space-y-2 pr-1">
-                            {details.map((detail, idx) => (
-                                <p key={idx} className="text-[9px] font-bold text-slate-400 leading-tight uppercase tracking-tight flex items-start gap-2">
-                                    <span className="text-purple-500/50 mt-0.5">•</span>
-                                    {detail}
-                                </p>
-                            ))}
-                        </div>
-                    </div>
-                )}
             </div>
         </TiltCard>
     );
