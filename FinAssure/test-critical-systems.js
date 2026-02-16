@@ -9,6 +9,7 @@ const axios = require('axios');
 require('dotenv').config({ path: './frontend/.env' });
 
 const OPENROUTER_KEY = process.env.REACT_APP_OPENROUTER_API_KEY;
+const GROQ_KEY = process.env.REACT_APP_GROQ_API_KEY;
 const SUPABASE_URL = process.env.REACT_APP_SUPABASE_URL;
 const SUPABASE_KEY = process.env.REACT_APP_SUPABASE_ANON_KEY;
 
@@ -30,6 +31,34 @@ function logTest(name, status, details = '') {
     if (status === 'PASS') results.passed.push(name);
     else if (status === 'FAIL') results.failed.push(name);
     else results.warnings.push(name);
+}
+
+async function testGroqConnection() {
+    console.log('\n🚀 Testing Groq AI Fallback...\n');
+
+    if (!GROQ_KEY) {
+        logTest('Groq API Key', 'WARN', 'Key not found in environment');
+        return false;
+    }
+
+    logTest('Groq API Key', 'PASS', `Key present: ${GROQ_KEY.substring(0, 15)}...`);
+
+    try {
+        const response = await axios.post('https://api.groq.com/openai/v1/chat/completions', {
+            model: 'llama-3.3-70b-versatile',
+            messages: [{ role: 'user', content: 'Hi' }],
+            max_tokens: 10
+        }, {
+            headers: { 'Authorization': `Bearer ${GROQ_KEY}` },
+            timeout: 10000
+        });
+
+        logTest('Groq Connection', 'PASS', `Status: ${response.status}`);
+        return true;
+    } catch (error) {
+        logTest('Groq Connection', 'FAIL', error.message);
+        return false;
+    }
 }
 
 async function testOpenRouterConnection() {
@@ -65,7 +94,7 @@ async function testAIChatbot() {
 
     try {
         const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-            model: 'meta-llama/llama-3.3-70b-instruct:free',
+            model: 'mistralai/mistral-small-3.1-24b-instruct:free',
             messages: [
                 { role: 'system', content: 'You are a financial advisor. Answer briefly.' },
                 { role: 'user', content: 'What is SIP in mutual funds?' }
@@ -91,7 +120,38 @@ async function testAIChatbot() {
             return false;
         }
     } catch (error) {
-        logTest('AI Chatbot Response', 'FAIL', error.message);
+        const details = error.response?.data ? JSON.stringify(error.response.data) : error.message;
+        logTest('AI Chatbot Response', 'FAIL', details);
+        return false;
+    }
+}
+
+async function testStockSearch() {
+    console.log('\n📈 Testing Stock Search (Tradient with TwelveData Fallback)...\n');
+
+    try {
+        const query = 'RELIANCE';
+        let response;
+        try {
+            response = await axios.get(`https://api.tradient.org/v1/api/market/search?q=${query}`, { timeout: 8000 });
+        } catch (e) {
+            console.log('   Tradient failed, trying Twelve Data fallback manually...');
+            const twelveKey = process.env.REACT_APP_TWELVEDATA_API_KEY;
+            response = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${query}&apikey=${twelveKey}`);
+        }
+
+        const data = response.data;
+        const results = Array.isArray(data) ? data : (data.data || []);
+
+        if (results.length > 0) {
+            logTest('Stock Search', 'PASS', `Found ${results.length} results`);
+            return true;
+        } else {
+            logTest('Stock Search', 'FAIL', 'No results returned');
+            return false;
+        }
+    } catch (error) {
+        logTest('Stock Search', 'FAIL', error.message);
         return false;
     }
 }
@@ -109,7 +169,7 @@ async function testAIInsights() {
 
     try {
         const response = await axios.post('https://openrouter.ai/api/v1/chat/completions', {
-            model: 'google/gemini-2.0-flash-exp:free',
+            model: 'upstage/solar-pro-3:free',
             messages: [
                 {
                     role: 'system',
@@ -120,7 +180,6 @@ async function testAIInsights() {
                     content: `Data: ${expenseSummary}. Output Format: [{"title": "String", "description": "String", "impact": "High", "category": "String", "currentSpending": 5000, "suggestedSpending": 4000, "potentialSavings": 1000, "tip": "String"}]`
                 }
             ],
-            response_format: { type: 'json_object' },
             temperature: 0.4
         }, {
             headers: {
@@ -148,7 +207,8 @@ async function testAIInsights() {
         logTest('AI Insights Generation', 'FAIL', 'No suggestions generated');
         return false;
     } catch (error) {
-        logTest('AI Insights Generation', 'FAIL', error.message);
+        const details = error.response?.data ? JSON.stringify(error.response.data) : error.message;
+        logTest('AI Insights Generation', 'FAIL', details);
         return false;
     }
 }
@@ -240,9 +300,10 @@ async function runAllTests() {
     console.log('Starting comprehensive test suite...\n');
 
     await testOpenRouterConnection();
+    await testGroqConnection();
     await testAIChatbot();
     await testAIInsights();
-    await testTradientStockAPI();
+    await testStockSearch();
     await testMutualFundAPI();
     await testSupabaseConnection();
 

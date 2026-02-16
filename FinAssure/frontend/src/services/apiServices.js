@@ -309,26 +309,21 @@ export const aiAPI = {
     if (OR_KEY && OR_KEY !== 'false') {
       const models = {
         general: [
-          "google/gemini-2.0-flash-exp:free",
+          "google/gemma-3-27b-it:free",
           "meta-llama/llama-3.3-70b-instruct:free",
-          "mistralai/mistral-7b-instruct:free",
-          "google/gemini-flash-1.5-8b:free",
-          "qwen/qwen-2.5-72b-instruct:free",
+          "mistralai/mistral-small-3.1-24b-instruct:free",
+          "upstage/solar-pro-3:free",
           "openrouter/free"
         ],
         vision: [
-          "google/gemini-2.0-flash-exp:free",
-          "google/gemini-flash-1.5-8b:free",
-          "meta-llama/llama-3.2-11b-vision-instruct:free",
-          "qwen/qwen2-vl-72b-instruct:free",
-          "google/gemini-2.0-flash:free",
+          "nvidia/nemotron-nano-12b-v2-vl:free",
           "openrouter/free"
         ],
         deep: [
-          "google/gemini-2.0-flash-thinking-exp:free",
-          "deepseek/deepseek-r1:free",
-          "google/gemini-2.0-flash-exp:free",
-          "meta-llama/llama-3.3-70b-instruct:free"
+          "liquid/lfm-2.5-1.2b-thinking:free",
+          "google/gemma-3-27b-it:free",
+          "meta-llama/llama-3.3-70b-instruct:free",
+          "openrouter/free"
         ]
       };
 
@@ -342,9 +337,9 @@ export const aiAPI = {
             {
               model,
               messages,
-              temperature: modelType === 'deep' ? 0.1 : 0.4,
-              // Forced JSON can break vision models on OpenRouter free tier
-              response_format: modelType === 'vision' ? null : responseFormat
+              temperature: modelType === 'deep' ? 0.3 : 0.4,
+              // Forced JSON often causes 400 errors on OpenRouter free tier models
+              // response_format: modelType === 'vision' ? null : responseFormat
             },
             {
               headers: {
@@ -371,18 +366,21 @@ export const aiAPI = {
       }
     }
 
-    // Priority 2: Groq Fallback
+    // Priority 2: Groq Fallback (High Reliability)
     if (GR_KEY && GR_KEY !== 'false') {
       try {
         console.log("[Neural Core] Falling back to Groq Engine...");
-        const groqModel = modelType === 'vision' ? "llama-3.2-11b-vision-preview" : "llama-3.3-70b-versatile";
+        // 2026 Models: Llama 4 Maverick is highly capable multimodal
+        const groqModel = modelType === 'vision'
+          ? "meta-llama/llama-4-maverick-17b-128e-instruct"
+          : "llama-3.3-70b-versatile";
 
         const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
           {
             model: groqModel,
             messages,
-            temperature: 0.5,
-            response_format: modelType === 'vision' ? null : responseFormat
+            temperature: modelType === 'deep' ? 0.2 : 0.5,
+            response_format: (modelType === 'vision' || modelType === 'deep') ? null : responseFormat
           },
           {
             headers: {
@@ -443,28 +441,32 @@ export const aiAPI = {
       const answer = await aiAPI.callOpenRouter(messages, 'general');
       return { answer };
     } catch (error) {
-      return { answer: `Neural Link Failure: ${error.message}. Please verify your network and API configuration.` };
+      return { answer: `Neural Link Failure: ${error.message}. All engines exhausted.` };
     }
   },
   getFinancialInsights: async (dataContext) => {
     console.log("[AI Insights] Executing Deep Neural Analysis...");
     const { expenses = [], incomes = [], portfolio = [], reminders = [] } = dataContext;
 
+    if (expenses.length === 0 && incomes.length === 0 && portfolio.length === 0) {
+      console.warn("[AI Insights] Minimal data context provided.");
+    }
+
     const expenseSummary = expenses.length > 0
       ? expenses.slice(0, 30).map(e => `${e.category}: ₹${e.amount} (${e.description})`).join(", ")
-      : "No recent expense data.";
+      : "No recent expenses logged.";
 
     const incomeSummary = (incomes || []).length > 0
       ? incomes.map(i => `${i.source}: ₹${i.amount}`).join(", ")
-      : "No income data.";
+      : "No regular income sources logged.";
 
     const portfolioSummary = (portfolio || []).length > 0
       ? portfolio.map(p => `${p.asset_type} (${p.ticker || p.name || 'Asset'}): ₹${(Number(p.quantity) * Number(p.current_price || p.buy_price)).toLocaleString()}`).join(", ")
-      : "No portfolio assets.";
+      : "No portfolio assets logged.";
 
     const reminderSummary = (reminders || []).length > 0
       ? reminders.map(r => `${r.title}: ₹${r.amount} (Due: ${r.due_date}, Priority: ${r.priority})`).join(", ")
-      : "No pending reminders.";
+      : "No pending financial reminders.";
 
     const statusSummary = `
       - User Detailed Incomes: ${incomeSummary}
@@ -580,12 +582,20 @@ export const aiAPI = {
           ]
         }
       ];
-      const layer2Output = await aiAPI.callOpenRouter(layer2Messages, 'vision');
+
       let verifiedExtracted = rawExtracted;
       try {
+        const layer2Output = await aiAPI.callOpenRouter(layer2Messages, 'vision');
         verifiedExtracted = JSON.parse(layer2Output.replace(/```json/g, '').replace(/```/g, '').trim());
       } catch (e) {
-        console.warn("[Neural Scan] Layer 2 parse failed, falling back to Layer 1 result.");
+        console.warn("[Neural Scan] Layer 2 failed or parse failed, falling back to Layer 1 result.", e.message);
+        // Fallback to regex if it was just a parse error
+        const match = (e.message?.match(/\{[\s\S]*\}/)) || [];
+        if (match[0]) {
+          try { verifiedExtracted = JSON.parse(match[0]); } catch (e2) { verifiedExtracted = rawExtracted; }
+        } else {
+          verifiedExtracted = rawExtracted;
+        }
       }
 
       // --- LAYER 3: FINAL REFINEMENT & AUTO-FILL PREP ---
@@ -593,20 +603,26 @@ export const aiAPI = {
       const layer3Messages = [
         {
           role: "system",
-          content: "Layer 3: Final refinement. Ensure descriptions are professional (Hotel/Shop name) and categories are perfectly mapped for an expense form. Categories: Food, Transport, Shopping, Bills, Entertainment, Health, Education, Groceries, Rent, Utilities, Others."
+          content: "Layer 3: Final refinement. Ensure descriptions are professional (Hotel/Shop name) and categories are perfectly mapped. Categories: Food, Transport, Shopping, Bills, Entertainment, Health, Education, Groceries, Rent, Utilities, Others."
         },
         {
           role: "user",
           content: `Refine this verified data: ${JSON.stringify(verifiedExtracted)}. Perform currency conversion to INR if needed. Respond ONLY with JSON.`
         }
       ];
-      const layer3Output = await aiAPI.callOpenRouter(layer3Messages, 'general');
+
       let result = verifiedExtracted;
       try {
+        const layer3Output = await aiAPI.callOpenRouter(layer3Messages, 'general');
         result = JSON.parse(layer3Output.replace(/```json/g, '').replace(/```/g, '').trim());
       } catch (e) {
-        const match = layer3Output.match(/\{[\s\S]*\}/);
-        if (match) result = JSON.parse(match[0]);
+        console.warn("[Neural Scan] Layer 3 failed or parse failed, using verified results.", e.message);
+        const match = (e.message?.match(/\{[\s\S]*\}/)) || [];
+        if (match[0]) {
+          try { result = JSON.parse(match[0]); } catch (e2) { result = verifiedExtracted; }
+        } else {
+          result = verifiedExtracted;
+        }
       }
 
       // Auto-convert to INR if needed (re-using logic but refined)
@@ -688,7 +704,7 @@ export const financialDataAPI = {
         timeout: 8000
       });
 
-      if (response.data && Array.isArray(response.data)) {
+      if (response.data && Array.isArray(response.data) && response.data.length > 0) {
         // Tradient returns array of stock objects
         return response.data.slice(0, 10).map(stock => ({
           symbol: stock.symbol || stock.ticker,
@@ -697,10 +713,37 @@ export const financialDataAPI = {
         }));
       }
 
-      console.warn("[Tradient Search] No results found");
+      // Fallback: Twelve Data (if Tradient fails or returns 404)
+      const twelveKey = process.env.REACT_APP_TWELVEDATA_API_KEY;
+      if (twelveKey) {
+        console.log("[Stock Search] Falling back to Twelve Data...");
+        const res = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(query)}&apikey=${twelveKey}`);
+        if (res.data?.data) {
+          return res.data.data.filter(s => s.instrument_type === 'Common Stock').slice(0, 10).map(s => ({
+            symbol: s.symbol,
+            name: s.instrument_name,
+            exchange: s.exchange
+          }));
+        }
+      }
+
+      console.warn("[Stock Search] No results found from any source");
       return [];
     } catch (error) {
-      console.error("[Tradient Search] Failed:", error.message);
+      console.warn("[Stock Search] Tradient failed, trying Twelve Data fallback...");
+      const twelveKey = process.env.REACT_APP_TWELVEDATA_API_KEY;
+      if (twelveKey) {
+        try {
+          const res = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(query)}&apikey=${twelveKey}`);
+          if (res.data?.data) {
+            return res.data.data.filter(s => s.instrument_type === 'Common Stock').slice(0, 10).map(s => ({
+              symbol: s.symbol,
+              name: s.instrument_name,
+              exchange: s.exchange
+            }));
+          }
+        } catch (e) { }
+      }
       return [];
     }
   },

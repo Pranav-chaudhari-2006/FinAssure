@@ -1,0 +1,66 @@
+﻿[dotenv@17.3.1] injecting env (15) from frontend\.env -- tip: ≡ƒñû agentic secret storage: https://dotenvx.com/as2
+
+≡ƒº¬ FinAssure Critical Systems Test
+
+============================================================
+Starting comprehensive test suite...
+
+
+≡ƒôí Testing OpenRouter AI Connection...
+
+Γ£à OpenRouter API Key
+   Key present: sk-or-v1-6465d6f3e2d...
+Γ£à OpenRouter Auth Check
+   Status: 200
+
+≡ƒÜÇ Testing Groq AI Fallback...
+
+Γ£à Groq API Key
+   Key present: gsk_pzdSbHp2PYL...
+Γ£à Groq Connection
+   Status: 200
+
+≡ƒñû Testing AI Chatbot (Finance Advisor)...
+
+Γ¥î AI Chatbot Response
+   {"error":{"message":"Provider returned error","code":429,"metadata":{"raw":"mistralai/mistral-small-3.1-24b-instruct:free is temporarily rate-limited upstream. Please retry shortly, or add your own key to accumulate your rate limits: https://openrouter.ai/settings/integrations","provider_name":"Venice","is_byok":false}},"user_id":"user_39i7qAjKh4IDa3tfE1DWAGRsWsc"}
+
+≡ƒÆí Testing AI Insights (Savings Suggestions)...
+
+Γ¥î AI Insights Generation
+   {"error":{"message":"Rate limit exceeded: free-models-per-day. Add 10 credits to unlock 1000 free model requests per day","code":429,"metadata":{"headers":{"X-RateLimit-Limit":"50","X-RateLimit-Remaining":"0","X-RateLimit-Reset":"1771286400000"},"provider_name":null}},"user_id":"user_39i7qAjKh4IDa3tfE1DWAGRsWsc"}
+
+≡ƒôê Testing Stock Search (Tradient with TwelveData Fallback)...
+
+   Tradient failed, trying Twelve Data fallback manually...
+Γ£à Stock Search
+   Found 30 results
+
+≡ƒôè Testing Mutual Fund API...
+
+Γ£à Mutual Fund NAV Fetch
+   NAV = Γé╣110.7584
+
+≡ƒùä∩╕Å  Testing Supabase Database...
+
+Γ£à Supabase Config
+   Credentials present
+Γ£à Supabase Connection
+   Status: 200
+
+============================================================
+
+≡ƒôè TEST SUMMARY
+
+Γ£à Passed: 8
+Γ¥î Failed: 2
+ΓÜá∩╕Å  Warnings: 0
+
+Γ¥î FAILED TESTS:
+   - AI Chatbot Response
+   - AI Insights Generation
+
+============================================================
+
+ΓÜá∩╕Å  SOME TESTS FAILED - Review errors above
+
