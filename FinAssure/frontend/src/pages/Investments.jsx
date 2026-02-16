@@ -116,11 +116,12 @@ const Investments = () => {
         if (!startTime) startTime = currentTime;
         const progress = Math.min((currentTime - startTime) / duration, 1);
         const ease = 1 - Math.pow(1 - progress, 5); // Smooth Quintic Ease
+        const actualPercent = ((parseFloat(sipResult.returns) / parseFloat(sipResult.invested)) * 100);
         setAnimatedSipResult({
           totalValue: (parseFloat(sipResult.totalValue) * ease).toFixed(0),
           invested: (parseFloat(sipResult.invested) * ease).toFixed(0),
           returns: (parseFloat(sipResult.returns) * ease).toFixed(0),
-          percentCompounded: (progress * 100).toFixed(0)
+          percentCompounded: (progress * actualPercent).toFixed(1)
         });
         if (progress < 1) requestAnimationFrame(animate);
       };
@@ -600,13 +601,13 @@ const Investments = () => {
                           <p className="text-slate-400 text-sm font-bold uppercase tracking-[0.1em] leading-relaxed max-w-sm">The compounded yield has generated <span className="text-amber-500">{((parseFloat(animatedSipResult.returns) / parseFloat(animatedSipResult.invested)) * 100).toFixed(1)}%</span> growth over core allocation.</p>
                         </div>
                         <div className="flex flex-col gap-4">
-                          <div className="flex items-center gap-4 bg-white/10 p-4 rounded-2xl border border-white/20 w-fit backdrop-blur-xl group-hover:scale-105 transition-transform shadow-xl">
+                          <div className="flex items-center gap-4 bg-white/10 p-4 rounded-2xl border border-white/20 w-fit backdrop-blur-xl group-hover:scale-105 transition-transform shadow-xl hover:bg-white/20 group/invest cursor-pointer">
                             <div className="w-4 h-4 rounded-full bg-slate-600 shadow-lg"></div>
-                            <span className="text-[11px] font-black uppercase text-white tracking-widest">INVESTMENT: ₹{Number(animatedSipResult.invested).toLocaleString('en-IN')}</span>
+                            <span className="text-[11px] font-black uppercase text-white/70 tracking-widest group-hover/invest:text-white transition-colors duration-300">INVESTMENT: ₹{Number(animatedSipResult.invested).toLocaleString('en-IN')}</span>
                           </div>
-                          <div className="flex items-center gap-4 bg-amber-500/10 p-4 rounded-2xl border border-amber-500/20 w-fit backdrop-blur-xl group-hover:scale-105 transition-transform shadow-xl">
+                          <div className="flex items-center gap-4 bg-amber-500/10 p-4 rounded-2xl border border-amber-500/20 w-fit backdrop-blur-xl group-hover:scale-105 transition-transform shadow-xl hover:bg-amber-500/20 group/profit cursor-pointer">
                             <div className="w-4 h-4 rounded-full bg-amber-500 shadow-[0_0_20px_rgba(245,158,11,0.6)]"></div>
-                            <span className="text-[11px] font-black uppercase text-amber-500 tracking-widest">PROFIT YIELD: ₹{Number(animatedSipResult.returns).toLocaleString('en-IN')}</span>
+                            <span className="text-[11px] font-black uppercase text-amber-500 tracking-widest group-hover/profit:text-white transition-colors duration-300">PROFIT YIELD: ₹{Number(animatedSipResult.returns).toLocaleString('en-IN')}</span>
                           </div>
                         </div>
                       </div>
@@ -682,13 +683,13 @@ const Investments = () => {
                       key={curr.symbol}
                       depth={15}
                       className={`bg-gradient-to-br from-white/10 to-transparent border rounded-2xl p-6 relative overflow-hidden group shadow-shiny transition-all duration-500 ${curr.hotness === 'hot' ? 'border-rose-500/30 hover:shadow-rose-500/20' :
-                          curr.hotness === 'medium' ? 'border-orange-500/30 hover:shadow-orange-500/20' :
-                            'border-emerald-500/30 hover:shadow-emerald-500/20'
+                        curr.hotness === 'medium' ? 'border-orange-500/30 hover:shadow-orange-500/20' :
+                          'border-emerald-500/30 hover:shadow-emerald-500/20'
                         }`}
                     >
                       <div className={`absolute -right-8 -top-8 w-32 h-32 blur-[60px] opacity-20 group-hover:opacity-40 transition-all duration-700 ${curr.hotness === 'hot' ? 'bg-rose-400' :
-                          curr.hotness === 'medium' ? 'bg-orange-400' :
-                            'bg-emerald-400'
+                        curr.hotness === 'medium' ? 'bg-orange-400' :
+                          'bg-emerald-400'
                         }`}></div>
 
                       <div className="relative z-10 flex items-center justify-between">
@@ -700,7 +701,7 @@ const Investments = () => {
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           <div className={`p-1.5 rounded-lg shadow-2xl transition-all duration-500 ${curr.trend === 'up' ? 'bg-emerald-500/10 text-emerald-400 animate-bounce shadow-emerald-500/20' :
-                              'bg-rose-500/10 text-rose-400 animate-pulse shadow-rose-500/20'
+                            'bg-rose-500/10 text-rose-400 animate-pulse shadow-rose-500/20'
                             }`}>
                             {curr.trend === 'up' ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
                           </div>
@@ -712,8 +713,8 @@ const Investments = () => {
                       <div className="mt-6">
                         <div className="h-1 w-full bg-slate-900 rounded-full overflow-hidden shadow-inner">
                           <div className={`h-full w-[75%] animate-pulse shadow-[0_0_10px_rgba(255,255,255,0.2)] ${curr.hotness === 'hot' ? 'bg-gradient-to-r from-rose-400 to-red-600' :
-                              curr.hotness === 'medium' ? 'bg-gradient-to-r from-orange-400 to-amber-600' :
-                                'bg-gradient-to-r from-emerald-400 to-teal-600'
+                            curr.hotness === 'medium' ? 'bg-gradient-to-r from-orange-400 to-amber-600' :
+                              'bg-gradient-to-r from-emerald-400 to-teal-600'
                             }`}></div>
                         </div>
                         <div className="flex justify-between mt-2.5 text-[8px] font-black text-slate-600 uppercase tracking-widest">
