@@ -244,7 +244,7 @@ const Loans = () => {
 
   const sortedLoans = [...displayLoans].sort((a, b) => {
     const getRate = (l) => typeof l.interestRate === 'number' ? l.interestRate : parseFloat(l.interestRate.split(' - ')[0]);
-    return getRate(a) - getRate(b);
+    return getRate(b) - getRate(a);
   });
 
   return (

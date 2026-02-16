@@ -18,6 +18,8 @@ import { toast } from '../hooks/use-toast';
 // === NEBULA THEME CONSTANTS ===
 const COLORS = {
   gold: { stop1: '#FACC15', stop2: '#CA8A04' },
+  silver: { stop1: '#CBD5E1', stop2: '#94A3B8' },
+  gas: { stop1: '#22D3EE', stop2: '#0891B2' },
   oil: { stop1: '#F97316', stop2: '#EA580C' },
   btc: { stop1: '#F59E0B', stop2: '#B45309' },
   eth: { stop1: '#6366F1', stop2: '#4338CA' },
@@ -175,8 +177,8 @@ const Investments = () => {
   // Markets State
   const [marketCategory, setMarketCategory] = useState('commodities');
   const [marketData, setMarketData] = useState({
-    gold: null, btc: null, eth: null, crude_oil: null, currencies: [], trending: [],
-    history: { gold: [], btc: [], eth: [], crude: [] }
+    gold: null, silver: null, natural_gas: null, btc: null, eth: null, crude_oil: null, currencies: [], trending: [],
+    history: { gold: [], silver: [], gas: [], btc: [], eth: [], crude: [] }
   });
 
   // Dynamic Exchange Rate
@@ -208,6 +210,8 @@ const Investments = () => {
               return {
                 ...prev,
                 gold: metals.gold,
+                silver: metals.silver,
+                natural_gas: metals.natural_gas,
                 crude_oil: metals.crude_oil,
                 btc,
                 eth,
@@ -218,6 +222,8 @@ const Investments = () => {
 
             return {
               gold: metals.gold?.price,
+              silver: metals.silver?.price,
+              gas: metals.natural_gas?.price,
               crude: metals.crude_oil?.price
             };
           } catch (e) {
@@ -229,15 +235,17 @@ const Investments = () => {
         // Fetch History (Only on Mount or occasionally)
         const fetchHistory = async (livePrices = {}) => {
           try {
-            const [gc, cl, b, e] = await Promise.all([
+            const [gc, si, ng, cl, b, e] = await Promise.all([
               financialDataAPI.getHistoricalCommodity('GCUSD', livePrices.gold).catch(() => []),
+              financialDataAPI.getHistoricalCommodity('SIUSD', livePrices.silver).catch(() => []),
+              financialDataAPI.getHistoricalCommodity('NGUSD', livePrices.gas).catch(() => []),
               financialDataAPI.getHistoricalCommodity('CLUSD', livePrices.crude).catch(() => []),
               financialDataAPI.getHistoricalCrypto('bitcoin').catch(() => []),
               financialDataAPI.getHistoricalCrypto('ethereum').catch(() => [])
             ]);
             setMarketData(prev => ({
               ...prev,
-              history: { gold: gc, crude: cl, btc: b, eth: e }
+              history: { gold: gc, silver: si, gas: ng, crude: cl, btc: b, eth: e }
             }));
           } catch (e) {
             console.error("History fetch failed", e);
@@ -554,7 +562,7 @@ const Investments = () => {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              {FIXED_DEPOSITS.map((fd) => (
+              {[...FIXED_DEPOSITS].sort((a, b) => b.interestRate - a.interestRate).map((fd) => (
                 <TiltCard key={fd.id} className="bg-[#0F172A] border border-indigo-500/10 rounded-3xl p-7 group hover:border-indigo-500/50 shadow-2xl">
                   <h3 className="text-base font-black text-white hover:text-indigo-400 transition-colors uppercase mb-4 h-6 line-clamp-1">{fd.bankName}</h3>
                   <div className="text-center p-4 bg-black/40 rounded-2xl border border-indigo-900/30 mb-6 group-hover:bg-indigo-950/40 transition-all shadow-inner">
@@ -764,49 +772,40 @@ const Investments = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {marketCategory === 'commodities' ? (
                 <>
-                  <TiltCard className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 h-[340px] shadow-3xl">
-                    <div className="flex justify-between items-center mb-4">
-                      <div>
-                        <h3 className="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em]">Institutional Gold</h3>
-                        <div className="text-2xl font-black text-white mt-1">₹{(marketData.gold?.price * usdInr).toLocaleString()}</div>
+                  {[
+                    { id: 'gold', title: 'Institutional Gold', price: marketData.gold?.price * usdInr, history: marketData.history.gold, color: COLORS.gold, icon: <TrendingUp />, change: marketData.gold?.change || 0, currency: '₹' },
+                    { id: 'silver', title: 'Industrial Silver', price: marketData.silver?.price * usdInr, history: marketData.history.silver, color: COLORS.silver, icon: <TrendingUp />, change: marketData.silver?.change || 0, currency: '₹' },
+                    { id: 'crude', title: 'Global Crude WTI', price: marketData.crude_oil?.price * usdInr, history: marketData.history.crude, color: COLORS.oil, icon: <TrendingDown />, change: marketData.crude_oil?.change || 0, currency: '₹' },
+                    { id: 'gas', title: 'Natural Gas Henry', price: marketData.natural_gas?.price * usdInr, history: marketData.history.gas, color: COLORS.gas, icon: <Zap />, change: marketData.natural_gas?.change || 0, currency: '₹' },
+                    { id: 'btc', title: 'Bitcoin Protocol', price: marketData.btc?.price, history: marketData.history.btc, color: COLORS.btc, icon: <Sparkles />, change: marketData.btc?.change || 0, currency: '$', inr: true },
+                    { id: 'eth', title: 'Ethereum Virtual Machine', price: marketData.eth?.price, history: marketData.history.eth, color: COLORS.eth, icon: <PieChartIcon />, change: marketData.eth?.change || 0, currency: '$', inr: true }
+                  ].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).map((item) => (
+                    <TiltCard key={item.id} className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 h-[340px] shadow-3xl">
+                      <div className="flex justify-between items-center mb-4">
+                        <div>
+                          <h3 className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: item.color.stop1 }}>{item.title}</h3>
+                          <div className="text-2xl font-black text-white mt-1">
+                            {item.currency}{item.price?.toLocaleString()}
+                          </div>
+                          {item.inr && (
+                            <div className="text-[10px] font-black text-slate-500/60 mt-0.5 tracking-wider italic">
+                              ₹{(item.price * usdInr).toLocaleString(undefined, { maximumFractionDigits: 0 })}
+                            </div>
+                          )}
+                        </div>
+                        <div className={`p-3 rounded-2xl border shadow-2xl ${item.change >= 0 ? 'bg-emerald-400/10 text-emerald-400 border-emerald-400/20' : 'bg-rose-400/10 text-rose-400 border-rose-400/20'}`}>
+                          {item.change >= 0 ? <TrendingUp size={22} /> : <TrendingDown size={22} />}
+                        </div>
                       </div>
-                      <div className="p-3 bg-yellow-400/10 rounded-2xl text-yellow-400 border border-yellow-400/20 shadow-2xl"><TrendingUp size={22} /></div>
-                    </div>
-                    {renderMiniChart(marketData.history.gold, COLORS.gold.stop1, COLORS.gold.stop2, '₹', usdInr)}
-                  </TiltCard>
-
-                  <TiltCard className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 h-[340px] shadow-3xl">
-                    <div className="flex justify-between items-center mb-4">
-                      <div>
-                        <h3 className="text-[10px] font-black text-orange-500 uppercase tracking-[0.3em]">Global Crude WTI</h3>
-                        <div className="text-2xl font-black text-white mt-1">₹{(marketData.crude_oil?.price * usdInr).toLocaleString()}</div>
+                      {renderMiniChart(item.history, item.color.stop1, item.color.stop2, item.currency, item.id.includes('btc') || item.id.includes('eth') ? 1 : 1)}
+                      <div className="mt-4 flex justify-between items-center">
+                        <span className={`text-[10px] font-black uppercase tracking-widest ${item.change >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                          {item.change >= 0 ? '+' : ''}{item.change?.toFixed(2)}% Performance
+                        </span>
+                        <div className="text-[8px] font-black text-slate-600 uppercase tracking-[0.2em]">Institutional Feed</div>
                       </div>
-                      <div className="p-3 bg-orange-400/10 rounded-2xl text-orange-400 border border-orange-400/20 shadow-2xl"><TrendingDown size={22} /></div>
-                    </div>
-                    {renderMiniChart(marketData.history.crude, COLORS.oil.stop1, COLORS.oil.stop2, '₹', usdInr)}
-                  </TiltCard>
-
-                  <TiltCard className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 h-[340px] shadow-3xl">
-                    <div className="flex justify-between items-center mb-4">
-                      <div>
-                        <h3 className="text-[10px] font-black text-amber-500 uppercase tracking-[0.3em]">Bitcoin Protocol</h3>
-                        <div className="text-2xl font-black text-white mt-1">${marketData.btc?.price?.toLocaleString()}</div>
-                      </div>
-                      <Sparkles size={24} className="text-amber-500 animate-pulse" />
-                    </div>
-                    {renderMiniChart(marketData.history.btc, COLORS.btc.stop1, COLORS.btc.stop2, '$', 1)}
-                  </TiltCard>
-
-                  <TiltCard className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 h-[340px] shadow-3xl">
-                    <div className="flex justify-between items-center mb-4">
-                      <div>
-                        <h3 className="text-[10px] font-black text-indigo-500 uppercase tracking-[0.3em]">Ethereum Virtual Machine</h3>
-                        <div className="text-2xl font-black text-white mt-1">${marketData.eth?.price?.toLocaleString()}</div>
-                      </div>
-                      <PieChartIcon size={24} className="text-indigo-500 animate-spin-slow" />
-                    </div>
-                    {renderMiniChart(marketData.history.eth, COLORS.eth.stop1, COLORS.eth.stop2, '$', 1)}
-                  </TiltCard>
+                    </TiltCard>
+                  ))}
                 </>
               ) : marketCategory === 'crypto' ? (
                 <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
@@ -822,7 +821,9 @@ const Investments = () => {
                       <div className="space-y-4">
                         <div className="bg-black/40 p-3 rounded-xl border border-white/5">
                           <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest mb-1">Market Rate</p>
-                          <div className="text-sm font-black text-white">{coin.price}</div>
+                          <div className="text-sm font-black text-white">
+                            {typeof coin.price === 'string' && (coin.price.includes('$') || coin.price.includes('₹')) ? coin.price : `$${coin.price}`}
+                          </div>
                         </div>
 
                         <div className="flex justify-between items-center text-[10px] font-bold">

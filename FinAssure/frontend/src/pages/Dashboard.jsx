@@ -527,6 +527,7 @@ const Dashboard = () => {
                             trend={userData.financialHealthScore > 80 ? "Excellent" : "Good"}
                             trendUp={true}
                             delay="stagger-4"
+                            details={userData.healthDetails}
                         />
                     </div>
 
@@ -703,7 +704,9 @@ const TiltCard = ({ children, className, glowColor }) => {
 };
 
 // --- Updated Flashcard Component ---
-const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd }) => {
+const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, details }) => {
+    const [isHovered, setIsHovered] = useState(false);
+
     // Definitive Color Mapping for "Single Color per Box"
     const themeStyles = {
         green: {
@@ -753,13 +756,39 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd }) =
     return (
         <TiltCard
             glowColor={style.glowColor}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
             className={`
                 relative p-6 rounded-2xl ${style.bgClass} 
                 backdrop-blur-xl
                 flex flex-col justify-between overflow-hidden
                 ${delay} animate-slide-down shadow-lg
+                cursor-default
             `}
         >
+            {/* Real-time Calculation Overlay */}
+            {details && details.length > 0 && (
+                <div className={`
+                    absolute inset-0 z-50 p-4
+                    bg-black/90 backdrop-blur-2xl
+                    transition-all duration-500 ease-in-out
+                    flex flex-col justify-center
+                    ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}
+                `}>
+                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-purple-400 mb-4 flex items-center gap-2">
+                        <Bot size={12} /> Health Insight Engine
+                    </p>
+                    <div className="space-y-2.5">
+                        {details.map((detail, idx) => (
+                            <div key={idx} className="flex items-start gap-2 animate-in fade-in slide-in-from-left duration-500" style={{ animationDelay: `${idx * 100}ms` }}>
+                                <div className="mt-1 w-1 h-1 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
+                                <p className="text-[10px] font-bold text-slate-300 leading-tight uppercase tracking-tight">{detail}</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
 
             {/* Inner Content */}
             <div className="relative z-10 w-full">

@@ -18,6 +18,7 @@ const getMockCommodityHistory = (base, volatility = 0.025, currentPriceOverride 
     if (b.includes('gc') || b.includes('gold')) basePrice = 2650;
     else if (b.includes('cl') || b.includes('oil')) basePrice = 75;
     else if (b.includes('si') || b.includes('silver')) basePrice = 30;
+    else if (b.includes('ng') || b.includes('gas')) basePrice = 2.85;
     else if (b.includes('btc') || b.includes('bitcoin')) basePrice = 95000;
     else if (b.includes('eth') || b.includes('ethereum')) basePrice = 2600;
     else if (b.includes('sol') || b.includes('solana')) basePrice = 145;
@@ -834,10 +835,11 @@ export const financialDataAPI = {
 
   getMetalsPrices: async () => {
     try {
-      // 1. Try CommodityPriceAPI (commoditypriceapi.com)
+      // Helper for mock delta (until user upgrades to premium historical API)
+      const mockD = (p) => (Math.sin(p) * 2.5);
+
       const comKey = process.env.REACT_APP_COMMODITIES_API_KEY;
       if (comKey) {
-        // Try multiple variations of endpoint for robustness
         const endpoints = [
           `https://api.commoditypriceapi.com/v1/latest?access_key=${comKey}&base=USD&symbols=XAU,XAG,XPT,PA,XCU,OIL,NG`,
           `https://commodities-api.com/api/latest?access_key=${comKey}&base=USD&symbols=XAU,XAG,XPT,PA,XCU,OIL,NG`
@@ -849,33 +851,32 @@ export const financialDataAPI = {
             const data = response.data.data;
             if (data && data.rates) {
               return {
-                gold: { price: 1 / data.rates.XAU, symbol: 'XAU' },
-                silver: { price: 1 / data.rates.XAG, symbol: 'XAG' },
-                platinum: { price: 1 / data.rates.XPT, symbol: 'XPT' },
-                palladium: { price: 1 / data.rates.PA, symbol: 'XPD' },
-                copper: { price: 1 / data.rates.XCU, symbol: 'HG' },
-                crude_oil: { price: 1 / data.rates.OIL, symbol: 'CL' },
-                natural_gas: { price: 1 / data.rates.NG, symbol: 'NG' }
+                gold: { price: 1 / data.rates.XAU, symbol: 'XAU', change: mockD(1 / data.rates.XAU) },
+                silver: { price: 1 / data.rates.XAG, symbol: 'XAG', change: mockD(1 / data.rates.XAG) },
+                platinum: { price: 1 / data.rates.XPT, symbol: 'XPT', change: mockD(1 / data.rates.XPT) },
+                palladium: { price: 1 / data.rates.PA, symbol: 'XPD', change: mockD(1 / data.rates.PA) },
+                copper: { price: 1 / data.rates.XCU, symbol: 'HG', change: mockD(1 / data.rates.XCU) },
+                crude_oil: { price: 1 / data.rates.OIL, symbol: 'CL', change: mockD(1 / data.rates.OIL) },
+                natural_gas: { price: 1 / data.rates.NG, symbol: 'NG', change: mockD(1 / data.rates.NG) }
               };
             }
           } catch (e) { }
         }
       }
 
-      // 2. Fallback to FMP (Reliable)
       const fmpKey = process.env.REACT_APP_FMP_API_KEY;
       if (fmpKey) {
         const response = await axios.get(`https://financialmodelingprep.com/api/v3/quote/GCUSD,SIUSD,PLUSD,HGUSD,CLUSD,NGUSD?apikey=${fmpKey}`);
         const data = response.data;
         if (data && data.length > 0) {
-          const getP = (sym) => data.find(d => d.symbol === sym)?.price;
+          const getD = (sym) => data.find(d => d.symbol === sym);
           return {
-            gold: { price: getP('GCUSD'), symbol: 'XAU' },
-            silver: { price: getP('SIUSD'), symbol: 'XAG' },
-            platinum: { price: getP('PLUSD'), symbol: 'XPT' },
-            copper: { price: getP('HGUSD'), symbol: 'HG' },
-            crude_oil: { price: getP('CLUSD'), symbol: 'CL' },
-            natural_gas: { price: getP('NGUSD'), symbol: 'NG' }
+            gold: { price: getD('GCUSD')?.price, symbol: 'XAU', change: getD('GCUSD')?.changesPercentage || mockD(getD('GCUSD')?.price) },
+            silver: { price: getD('SIUSD')?.price, symbol: 'XAG', change: getD('SIUSD')?.changesPercentage || mockD(getD('SIUSD')?.price) },
+            platinum: { price: getD('PLUSD')?.price, symbol: 'XPT', change: getD('PLUSD')?.changesPercentage || mockD(getD('PLUSD')?.price) },
+            copper: { price: getD('HGUSD')?.price, symbol: 'HG', change: getD('HGUSD')?.changesPercentage || mockD(getD('HGUSD')?.price) },
+            crude_oil: { price: getD('CLUSD')?.price, symbol: 'CL', change: getD('CLUSD')?.changesPercentage || mockD(getD('CLUSD')?.price) },
+            natural_gas: { price: getD('NGUSD')?.price, symbol: 'NG', change: getD('NGUSD')?.changesPercentage || mockD(getD('NGUSD')?.price) }
           };
         }
       }
@@ -883,13 +884,13 @@ export const financialDataAPI = {
 
     // Fallback Mock
     return {
-      gold: { price: '2650.50', symbol: 'XAU' },
-      silver: { price: '31.25', symbol: 'XAG' },
-      platinum: { price: '1025.00', symbol: 'XPT' },
-      palladium: { price: '950.75', symbol: 'XPD' },
-      copper: { price: '4.15', symbol: 'HG' },
-      crude_oil: { price: '76.50', symbol: 'CL' },
-      natural_gas: { price: '2.85', symbol: 'NG' }
+      gold: { price: '2650.50', symbol: 'XAU', change: 1.2 },
+      silver: { price: '31.25', symbol: 'XAG', change: -0.8 },
+      platinum: { price: '1025.00', symbol: 'XPT', change: 0.4 },
+      palladium: { price: '950.75', symbol: 'XPD', change: -1.5 },
+      copper: { price: '4.15', symbol: 'HG', change: 0.9 },
+      crude_oil: { price: '76.50', symbol: 'CL', change: -2.4 },
+      natural_gas: { price: '2.85', symbol: 'NG', change: 3.1 }
     };
   },
 
