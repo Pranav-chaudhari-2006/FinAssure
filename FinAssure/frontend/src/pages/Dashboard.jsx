@@ -3,16 +3,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
     TrendingUp,
     TrendingDown,
-    ArrowUpRight,
     Wallet,
     PieChart,
-    Target,
     Bell,
     Sparkles,
     X,
     Plus,
-    RefreshCw,
-    Lightbulb,
     Bot
 } from 'lucide-react';
 import {
@@ -29,7 +25,7 @@ import { Button } from '../components/ui/button';
 import DashboardLayout from '../components/DashboardLayout';
 import { mockUser } from '../mockData';
 import { supabase } from '../lib/supabase';
-import { expenseAPI, portfolioAPI, reminderAPI, financialDataAPI, incomeAPI, aiAPI } from '../services/apiServices';
+import { expenseAPI, portfolioAPI, reminderAPI, financialDataAPI, incomeAPI } from '../services/apiServices';
 import { calculateFinancialHealth } from '../lib/financialHealth';
 import { useCachedApi } from '../hooks/useCachedApi';
 import { useCache } from '../contexts/CacheContext';
@@ -142,9 +138,6 @@ const Dashboard = () => {
     const [reminders, setReminders] = useState([]);
     const [showIncomeModal, setShowIncomeModal] = useState(false);
 
-    // AI Suggestions
-    const [savingsSuggestions, setSavingsSuggestions] = useState([]);
-    const [loadingSuggestions, setLoadingSuggestions] = useState(false);
 
     const [newIncome, setNewIncome] = useState({
         source: '',
@@ -254,29 +247,6 @@ const Dashboard = () => {
 
         fetchDashboardData();
     }, [navigate, incomes, expenses, portfolio]);
-
-    // Fetch AI Insights with full context when data is loaded
-    useEffect(() => {
-        const canFetch = expenses.length > 0 && savingsSuggestions.length === 0 && !loadingSuggestions && !expensesFromCache;
-        if (canFetch) {
-            setLoadingSuggestions(true);
-            aiAPI.getFinancialInsights({
-                expenses,
-                incomes,
-                portfolio,
-                reminders
-            })
-                .then(s => {
-                    if (s && s.length > 0) setSavingsSuggestions(s);
-                    setLoadingSuggestions(false);
-                })
-                .catch(err => {
-                    console.error("AI Insights error", err);
-                    setLoadingSuggestions(false);
-                });
-        }
-    }, [expenses.length, incomes.length, portfolio.length, reminders.length, expensesFromCache]);
-
     // Calculations
     const now = new Date();
     const currentMonth = now.getMonth() + 1;
@@ -651,79 +621,6 @@ const Dashboard = () => {
                                     ))}
                                 </div>
                             </TiltCard>
-                        </div>
-                    </div>
-
-                    {/* AI Insights Section - Professional Activation */}
-                    <div className="mt-8">
-                        <div className="flex items-center justify-between mb-6">
-                            <div className="flex flex-col">
-                                <h2 className="text-2xl font-black text-white uppercase tracking-tighter flex items-center gap-3">
-                                    <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse shadow-[0_0_15px_rgba(16,185,129,0.5)]"></div>
-                                    AI Financial Strategic Insights
-                                </h2>
-                                <p className="text-slate-500 text-xs font-medium mt-1">Deep neural analysis of your global financial ecosystem</p>
-                            </div>
-                            <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={loadingSuggestions}
-                                onClick={() => {
-                                    setSavingsSuggestions([]);
-                                    setLoadingSuggestions(true);
-                                    aiAPI.getFinancialInsights({ expenses, incomes, portfolio, reminders })
-                                        .then(s => { setSavingsSuggestions(s); setLoadingSuggestions(false); })
-                                        .catch(() => setLoadingSuggestions(false));
-                                }}
-                                className="border-emerald-500/20 text-emerald-400 hover:bg-emerald-500/10 rounded-xl"
-                            >
-                                <RefreshCw size={14} className={`mr-2 ${loadingSuggestions ? 'animate-spin' : ''}`} />
-                                RE-ANALYZE
-                            </Button>
-                        </div>
-
-                        <div className="grid md:grid-cols-3 gap-6">
-                            {(loadingSuggestions || !savingsSuggestions.length) ? (
-                                <div className="md:col-span-3 flex flex-col items-center justify-center p-16 bg-slate-900/20 rounded-[2.5rem] border border-dashed border-white/5 backdrop-blur-sm">
-                                    <div className="flex items-end gap-2 h-16 mb-8">
-                                        {[1, 2, 3, 4, 5, 6].map(i => (
-                                            <div key={i} className="w-1.5 bg-emerald-500/60 rounded-full animate-pulse" style={{ height: `${20 + Math.random() * 40}px`, animationDelay: `${i * 0.1}s` }}></div>
-                                        ))}
-                                    </div>
-                                    <p className="text-[11px] font-black uppercase tracking-[0.4em] text-emerald-400 animate-pulse">Establishing Neural Link</p>
-                                    <p className="text-slate-500 text-xs mt-3">Synthesizing multi-vector financial patterns...</p>
-                                </div>
-                            ) : (
-                                savingsSuggestions.map((s, i) => (
-                                    <TiltCard key={i} glowColor="#10B981" className="p-6 bg-[#0B1120] border border-white/10 rounded-[2rem] shadow-2xl relative overflow-hidden group">
-                                        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-cyan-500 opacity-60"></div>
-                                        <div className="flex justify-between items-start mb-4">
-                                            <span className="px-3 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] font-black rounded-full border border-emerald-500/20 uppercase tracking-widest">
-                                                {s.category}
-                                            </span>
-                                            <span className={`text-[10px] font-black uppercase ${s.impact === 'High' || s.impact === 'Critical' ? 'text-rose-500' : 'text-amber-500'}`}>
-                                                {s.impact} Impact
-                                            </span>
-                                        </div>
-                                        <h3 className="text-white font-bold text-lg mb-3 leading-tight group-hover:text-emerald-400 transition-colors uppercase tracking-tight">{s.title}</h3>
-                                        <p className="text-slate-400 text-sm leading-relaxed mb-6 font-medium italic">"{s.tip}"</p>
-
-                                        <div className="space-y-4 pt-4 border-t border-white/5">
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-[11px] text-slate-500 font-black uppercase tracking-widest">Current Spending</span>
-                                                <span className="text-white font-bold">₹{s.currentSpending?.toLocaleString()}</span>
-                                            </div>
-                                            <div className="flex justify-between items-center">
-                                                <span className="text-[11px] text-emerald-500/70 font-black uppercase tracking-widest">Potential Savings</span>
-                                                <span className="text-emerald-400 font-black">₹{s.potentialSavings?.toLocaleString()}</span>
-                                            </div>
-                                            <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden mt-4">
-                                                <div className="h-full bg-emerald-500 rounded-full" style={{ width: '65%' }}></div>
-                                            </div>
-                                        </div>
-                                    </TiltCard>
-                                ))
-                            )}
                         </div>
                     </div>
                 </div>
