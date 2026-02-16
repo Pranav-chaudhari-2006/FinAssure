@@ -309,22 +309,23 @@ export const aiAPI = {
     if (OR_KEY && OR_KEY !== 'false') {
       const models = {
         general: [
-          "openrouter/free", // Primary dynamic router
           "google/gemini-2.0-flash-exp:free",
           "meta-llama/llama-3.3-70b-instruct:free",
           "mistralai/mistral-7b-instruct:free",
           "google/gemini-flash-1.5-8b:free",
-          "qwen/qwen-2-7b-instruct:free"
+          "qwen/qwen-2.5-72b-instruct:free",
+          "openrouter/free"
         ],
         vision: [
-          "google/gemini-2.0-flash:free", // New, highly stable vision model
           "google/gemini-2.0-flash-exp:free",
+          "google/gemini-flash-1.5-8b:free",
           "meta-llama/llama-3.2-11b-vision-instruct:free",
-          "qwen/qwen2.5-vl-72b-instruct:free",
+          "qwen/qwen2-vl-72b-instruct:free",
+          "google/gemini-2.0-flash:free",
           "openrouter/free"
         ],
         deep: [
-          "openrouter/free",
+          "google/gemini-2.0-flash-thinking-exp:free",
           "deepseek/deepseek-r1:free",
           "google/gemini-2.0-flash-exp:free",
           "meta-llama/llama-3.3-70b-instruct:free"
@@ -453,11 +454,25 @@ export const aiAPI = {
       ? expenses.slice(0, 30).map(e => `${e.category}: ₹${e.amount} (${e.description})`).join(", ")
       : "No recent expense data.";
 
+    const incomeSummary = (incomes || []).length > 0
+      ? incomes.map(i => `${i.source}: ₹${i.amount}`).join(", ")
+      : "No income data.";
+
+    const portfolioSummary = (portfolio || []).length > 0
+      ? portfolio.map(p => `${p.asset_type} (${p.ticker || p.name || 'Asset'}): ₹${(Number(p.quantity) * Number(p.current_price || p.buy_price)).toLocaleString()}`).join(", ")
+      : "No portfolio assets.";
+
+    const reminderSummary = (reminders || []).length > 0
+      ? reminders.map(r => `${r.title}: ₹${r.amount} (Due: ${r.due_date}, Priority: ${r.priority})`).join(", ")
+      : "No pending reminders.";
+
     const statusSummary = `
-      - Total Incomes: ₹${incomes.reduce((s, i) => s + Number(i.amount), 0)}
-      - Total Expenses: ₹${expenses.reduce((s, e) => s + Number(e.amount), 0)}
-      - Assets in Portfolio: ${portfolio.length}
-      - Pending Reminders: ${reminders.length}
+      - User Detailed Incomes: ${incomeSummary}
+      - User Detailed Assets/Portfolio: ${portfolioSummary}
+      - User Obligations/Reminders: ${reminderSummary}
+      - Monthly Savings Rate Estimate: ${incomes.length > 0 ? (((incomes.reduce((s, i) => s + Number(i.amount), 0) - expenses.reduce((s, e) => s + Number(e.amount), 0)) / incomes.reduce((s, i) => s + Number(i.amount), 0)) * 100).toFixed(1) : '0'}%
+      - Total Monthly Incomes: ₹${incomes.reduce((s, i) => s + Number(i.amount), 0).toLocaleString()}
+      - Total Monthly Expenses: ₹${expenses.reduce((s, e) => s + Number(e.amount), 0).toLocaleString()}
     `;
 
     const messages = [
@@ -466,26 +481,33 @@ export const aiAPI = {
         content: `You are a Senior Financial Strategic Advisor. Your goal is to provide institutional-grade financial optimization insights.
         Analyze the user's entire financial ecosystem (Income, Expenses, Assets, and Obligations).
         
-        Provide 3-5 HIGH-IMPACT, professional insights. 
-        Each insight must be data-driven and realistic for an Indian market context.
-        Return strictly valid JSON.`
+        STRICT RULES:
+        1. DO NOT HALLUCINATE data. If specific figures for loans or certain expenses are not provided in the context, do not invent them.
+        2. BASE ALL calculations strictly on the provided totals and detailed context.
+        3. Use professional, data-driven language. 
+        4. Focus on realistic Indian market strategies (e.g., FD rates, SIPs, Tax saving under Sec 80C/D).
+        5. Provide 3-5 HIGH-IMPACT insights in strictly valid JSON format.`
       },
       {
         role: "user",
-        content: `Financial Ecosystem Data:
+        content: `Financial Context for Analysis:
         ${statusSummary}
-        Recent Activity: ${expenseSummary}
+        Recent Activity Log: ${expenseSummary}
+        
+        Analyze the data above and generate strategic insights. 
+        Ensure 'currentSpending' reflects actual figures from the summary.
+        Ensure 'potentialSavings' is a realistic estimate based on the patterns.
         
         Output Schema: 
         [{
-          "title": "Professional Title",
-          "description": "In-depth analysis of the pattern",
+          "title": "Title",
+          "description": "Analysis",
           "impact": "High/Critical/Medium",
           "category": "Strategy/Savings/Investment/Risk",
           "currentSpending": number,
           "suggestedSpending": number,
           "potentialSavings": number,
-          "tip": "Short actionable executive summary"
+          "tip": "Executive summary"
         }]`
       }
     ];
@@ -533,42 +555,59 @@ export const aiAPI = {
         }
       ];
       const layer1Output = await aiAPI.callOpenRouter(layer1Messages, 'vision');
-      const rawExtracted = JSON.parse(layer1Output.replace(/```json/g, '').replace(/```/g, '').trim());
+      let rawExtracted = {};
+      try {
+        rawExtracted = JSON.parse(layer1Output.replace(/```json/g, '').replace(/```/g, '').trim());
+      } catch (e) {
+        console.warn("[Neural Scan] Layer 1 parse failed, trying to extract JSON with regex...");
+        const match = layer1Output.match(/\{[\s\S]*\}/);
+        if (match) rawExtracted = JSON.parse(match[0]);
+        else throw new Error("Could not parse Layer 1 extraction.");
+      }
 
       // --- LAYER 2: VALIDATION & VERIFICATION ---
       console.log("[Neural Scan] Layer 2: Verifying data integrity...");
       const layer2Messages = [
         {
           role: "system",
-          content: "Layer 2: Validate the extracted data from Layer 1 against the original receipt context. Correct any misread amounts or categories."
+          content: "Layer 2: Validate the extracted data from Layer 1 against the original receipt context. Correct any misread amounts or categories. If the data looks correct, return it as is."
         },
         {
           role: "user",
           content: [
-            { type: "text", text: `Verify this data: ${JSON.stringify(rawExtracted)}. Does it match the receipt? Correct if needed. Return identical JSON format.` },
+            { type: "text", text: `Verify this data: ${JSON.stringify(rawExtracted)}. Return ONLY valid JSON.` },
             { type: "image_url", image_url: { url: formattedImage } }
           ]
         }
       ];
       const layer2Output = await aiAPI.callOpenRouter(layer2Messages, 'vision');
-      const verifiedExtracted = JSON.parse(layer2Output.replace(/```json/g, '').replace(/```/g, '').trim());
+      let verifiedExtracted = rawExtracted;
+      try {
+        verifiedExtracted = JSON.parse(layer2Output.replace(/```json/g, '').replace(/```/g, '').trim());
+      } catch (e) {
+        console.warn("[Neural Scan] Layer 2 parse failed, falling back to Layer 1 result.");
+      }
 
       // --- LAYER 3: FINAL REFINEMENT & AUTO-FILL PREP ---
       console.log("[Neural Scan] Layer 3: Final structural validation...");
       const layer3Messages = [
         {
           role: "system",
-          content: "Layer 3: Final refinement. Ensure descriptions are professional (Hotel/Shop name) and categories are perfectly mapped for an expense form. Perform currency conversion to INR if needed."
+          content: "Layer 3: Final refinement. Ensure descriptions are professional (Hotel/Shop name) and categories are perfectly mapped for an expense form. Categories: Food, Transport, Shopping, Bills, Entertainment, Health, Education, Groceries, Rent, Utilities, Others."
         },
         {
           role: "user",
-          content: `Refine this verified data: ${JSON.stringify(verifiedExtracted)}. 
-          Ensure description is the Shop/Hotel name. 
-          Respond ONLY with final JSON: {description, amount, date, category, currency}`
+          content: `Refine this verified data: ${JSON.stringify(verifiedExtracted)}. Perform currency conversion to INR if needed. Respond ONLY with JSON.`
         }
       ];
       const layer3Output = await aiAPI.callOpenRouter(layer3Messages, 'general');
-      const result = JSON.parse(layer3Output.replace(/```json/g, '').replace(/```/g, '').trim());
+      let result = verifiedExtracted;
+      try {
+        result = JSON.parse(layer3Output.replace(/```json/g, '').replace(/```/g, '').trim());
+      } catch (e) {
+        const match = layer3Output.match(/\{[\s\S]*\}/);
+        if (match) result = JSON.parse(match[0]);
+      }
 
       // Auto-convert to INR if needed (re-using logic but refined)
       if (result.currency && result.currency.toUpperCase() !== 'INR') {
