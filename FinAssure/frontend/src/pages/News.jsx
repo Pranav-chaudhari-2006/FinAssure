@@ -6,7 +6,7 @@ import { financialDataAPI } from '../services/apiServices';
 import { toast } from '../hooks/use-toast';
 
 // === 3D TILT CARD COMPONENT ===
-const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(245, 158, 11, 0.08)" }) => {
+const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(245, 158, 11, 0.08)", ...props }) => {
   const cardRef = useRef(null);
 
   const handleMouseMove = (e) => {
@@ -37,6 +37,7 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(245, 158, 
       ref={cardRef}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
+      {...props}
       className={`relative transition-all duration-300 ease-out preserve-3d group ${className}`}
       style={{
         backgroundImage: `radial-gradient(600px circle at var(--mouse-x) var(--mouse-y), ${glowColor}, transparent 40%)`
