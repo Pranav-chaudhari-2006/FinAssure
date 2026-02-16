@@ -215,7 +215,8 @@ const Expenses = () => {
   // Handlers
   const fetchRecurring = async () => {
     const data = await recurringAPI.getRecurring();
-    setRecurringList(data || []);
+    // Filter out income-type recurring rules in the Expenses view
+    setRecurringList(data?.filter(r => r.type !== 'income') || []);
   };
 
   const handleScanClick = () => fileInputRef.current?.click();
@@ -720,7 +721,7 @@ const Expenses = () => {
       <Dialog open={isRecurringDialogOpen} onOpenChange={setIsRecurringDialogOpen}>
         <DialogContent className="bg-black border-slate-800 text-white max-w-2xl">
           <DialogHeader className="flex flex-row items-center justify-between border-b border-white/5 pb-4">
-            <DialogTitle className="text-xl font-black uppercase tracking-tighter">Recurring Rules</DialogTitle>
+            <DialogTitle className="text-xl font-black uppercase tracking-tighter">Expense Automation</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-6">
             <Button

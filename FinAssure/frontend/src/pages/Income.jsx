@@ -211,23 +211,23 @@ const Income = () => {
                                 <Button
                                     variant={"outline"}
                                     className={cn(
-                                        "w-full justify-start text-left font-bold h-12 bg-black border-white/10 text-xs",
+                                        "w-full justify-between text-left font-black h-12 bg-[#020617] border-white/5 text-[13px] px-4 rounded-xl hover:bg-white/5 hover:border-white/10 transition-all",
                                         !dateRange && "text-muted-foreground"
                                     )}
                                 >
-                                    <CalendarIcon className="mr-2 h-4 w-4 text-emerald-500" />
-                                    {dateRange?.from ? (
-                                        dateRange.to ? (
-                                            <>
-                                                {format(dateRange.from, "LLL dd, y")} -{" "}
-                                                {format(dateRange.to, "LLL dd, y")}
-                                            </>
-                                        ) : (
-                                            format(dateRange.from, "LLL dd, y")
-                                        )
-                                    ) : (
-                                        <span>Pick a range</span>
-                                    )}
+                                    <div className="flex items-center gap-3">
+                                        <CalendarIcon className="h-4 w-4 text-violet-500" />
+                                        <span className="tracking-widest">
+                                            {dateRange?.from ? format(dateRange.from, "dd-MM-yyyy") : "dd-mm-yyyy"}
+                                        </span>
+                                    </div>
+                                    <span className="text-slate-700 font-bold">—</span>
+                                    <div className="flex items-center gap-3">
+                                        <span className="tracking-widest">
+                                            {dateRange?.to ? format(dateRange.to, "dd-MM-yyyy") : "dd-mm-yyyy"}
+                                        </span>
+                                        <CalendarIcon className="h-4 w-4 text-slate-700" />
+                                    </div>
                                 </Button>
                             </PopoverTrigger>
                             <PopoverContent className="w-auto p-0 bg-black border-white/10" align="end">

@@ -634,6 +634,12 @@ const Landing = () => {
                                             <a href="mailto:gaurav.jaypatre24@pccoepune.org" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all border border-white/5" title="Email">
                                                 <Mail size={12} />
                                             </a>
+                                            <a href="https://www.linkedin.com/in/gaurav-jaypatre-36448532b?utm_source=share&utm_campaign=share_via&utm_content=profile&utm_medium=android_app" target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all border border-white/5" title="LinkedIn">
+                                                <Linkedin size={12} />
+                                            </a>
+                                            <a href="https://github.com/GauravJaypatre" target="_blank" rel="noopener noreferrer" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-white hover:bg-white/10 transition-all border border-white/5" title="GitHub">
+                                                <Github size={12} />
+                                            </a>
                                         </div>
                                     </div>
                                 </div>
