@@ -611,7 +611,7 @@ const Loans = () => {
                             </div>
                           </div>
                           <div className="space-y-4 md:text-right flex-1 min-w-0">
-                            <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter leading-[0.9] break-words">Capital <br className="hidden md:block" /> Convergence</h4>
+                            <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter leading-tight shrink-0 whitespace-nowrap">Capital Convergence</h4>
                             <p className="text-[#94A3B8] text-[11px] font-medium leading-relaxed max-w-[240px] md:ml-auto mt-2">Cumulative debt settlement across the complete {loanCalculator.tenure}-year window.</p>
                           </div>
                         </div>

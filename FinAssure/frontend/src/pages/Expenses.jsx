@@ -680,39 +680,64 @@ const Expenses = () => {
 
       {/* Add Dialog */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="bg-slate-900 border-slate-800 text-white">
-          <DialogHeader><DialogTitle>Add Expense</DialogTitle></DialogHeader>
-          <form onSubmit={handleAddExpense} className="space-y-4 mt-2">
+        <DialogContent className="bg-black border-white/10 text-white max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden p-0">
+          <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+            <DialogTitle className="text-xl font-black text-white tracking-tighter italic uppercase">Track Expenditure</DialogTitle>
+          </div>
+          <form onSubmit={handleAddExpense} className="p-8 space-y-5">
             <div className="grid grid-cols-2 gap-4">
-              <Input type="date" value={newExpense.date} onChange={e => setNewExpense({ ...newExpense, date: e.target.value })} className="bg-slate-800 border-slate-700 text-white" />
-              <Input type="number" placeholder="Amount" value={newExpense.amount} onChange={e => setNewExpense({ ...newExpense, amount: e.target.value })} className="bg-slate-800 border-slate-700 text-white" />
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 uppercase italic">Date</label>
+                <Input type="date" value={newExpense.date} onChange={e => setNewExpense({ ...newExpense, date: e.target.value })} className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white focus:ring-blue-500/50" />
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 uppercase italic">Amount (₹)</label>
+                <Input type="number" placeholder="0.00" value={newExpense.amount} onChange={e => setNewExpense({ ...newExpense, amount: e.target.value })} className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white placeholder:text-slate-700 font-black" />
+              </div>
             </div>
-            <Input placeholder="Description" value={newExpense.description} onChange={e => setNewExpense({ ...newExpense, description: e.target.value })} className="bg-slate-800 border-slate-700 text-white" />
-            <Select value={newExpense.category} onValueChange={v => setNewExpense({ ...newExpense, category: v })}>
-              <SelectTrigger className="bg-slate-800 border-slate-700 text-white"><SelectValue /></SelectTrigger>
-              <SelectContent className="bg-slate-800 border-slate-700 text-white">
-                {allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
 
-            <div className="flex items-center justify-between p-3 bg-slate-800/50 rounded-lg">
-              <span className="text-sm text-slate-400">Recurring?</span>
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 uppercase italic">Description</label>
+              <Input placeholder="e.g. Groceries" value={newExpense.description} onChange={e => setNewExpense({ ...newExpense, description: e.target.value })} className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white placeholder:text-slate-700 font-bold" />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 uppercase italic">Category</label>
+              <Select value={newExpense.category} onValueChange={v => setNewExpense({ ...newExpense, category: v })}>
+                <SelectTrigger className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="bg-zinc-950 border-white/10 text-white">
+                  {allCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center justify-between p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl">
+              <div className="flex items-center gap-2">
+                <RefreshCw size={14} className="text-blue-400" />
+                <span className="text-[11px] font-black text-blue-400 uppercase tracking-widest italic">Automate bill?</span>
+              </div>
               <Switch checked={newExpense.isRecurring} onCheckedChange={c => setNewExpense({ ...newExpense, isRecurring: c })} />
             </div>
+
             {newExpense.isRecurring && (
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-300">
                 <Select value={newExpense.frequency} onValueChange={v => setNewExpense({ ...newExpense, frequency: v })}>
-                  <SelectTrigger className="bg-slate-800 border-slate-700 text-white"><SelectValue /></SelectTrigger>
-                  <SelectContent className="bg-slate-800 border-slate-700 text-white">
+                  <SelectTrigger className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white"><SelectValue /></SelectTrigger>
+                  <SelectContent className="bg-zinc-950 border-white/10 text-white">
                     <SelectItem value="daily">Daily</SelectItem>
                     <SelectItem value="weekly">Weekly</SelectItem>
                     <SelectItem value="monthly">Monthly</SelectItem>
                   </SelectContent>
                 </Select>
-                <Input placeholder="Duration (Months - Optional)" type="number" value={newExpense.duration_months} onChange={e => setNewExpense({ ...newExpense, duration_months: e.target.value })} className="bg-slate-800 border-slate-700 text-white" />
+                <Input placeholder="Months" type="number" value={newExpense.duration_months} onChange={e => setNewExpense({ ...newExpense, duration_months: e.target.value })} className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white placeholder:text-slate-700" />
               </div>
             )}
-            <Button type="submit" className="w-full bg-blue-600 hover:bg-blue-500 font-bold">Save Expense</Button>
+
+            <Button type="submit" className="w-full h-14 bg-gradient-to-r from-blue-700 to-blue-900 hover:from-blue-600 hover:to-blue-800 text-white font-black py-5 rounded-2xl mt-4 tracking-widest shadow-lg shadow-blue-500/10 text-xs italic uppercase">
+              Save Expense Entry
+            </Button>
           </form>
         </DialogContent>
       </Dialog>

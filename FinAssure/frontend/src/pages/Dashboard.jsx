@@ -660,7 +660,7 @@ const Dashboard = () => {
 };
 
 // --- 3D Tilt Card Component ---
-const TiltCard = ({ children, className, glowColor }) => {
+const TiltCard = ({ children, className, glowColor, ...props }) => {
     const cardRef = useRef(null);
     const [style, setStyle] = useState({});
 
@@ -695,7 +695,11 @@ const TiltCard = ({ children, className, glowColor }) => {
             ref={cardRef}
             className={className}
             onMouseMove={handleMouseMove}
-            onMouseLeave={handleMouseLeave}
+            onMouseLeave={(e) => {
+                handleMouseLeave();
+                if (props.onMouseLeave) props.onMouseLeave(e);
+            }}
+            {...props}
             style={style}
         >
             {children}
@@ -763,70 +767,67 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, det
                 backdrop-blur-xl
                 flex flex-col justify-between overflow-hidden
                 ${delay} animate-slide-down shadow-lg
-                cursor-default
+                cursor-default h-full
             `}
         >
-            {/* Real-time Calculation Overlay */}
-            {details && details.length > 0 && (
-                <div className={`
-                    absolute inset-0 z-50 p-4
-                    bg-black/90 backdrop-blur-2xl
-                    transition-all duration-500 ease-in-out
-                    flex flex-col justify-center
-                    ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4 pointer-events-none'}
-                `}>
-                    <p className="text-[10px] font-black uppercase tracking-[0.3em] text-purple-400 mb-4 flex items-center gap-2">
-                        <Bot size={12} /> Health Insight Engine
-                    </p>
-                    <div className="space-y-2.5">
-                        {details.map((detail, idx) => (
-                            <div key={idx} className="flex items-start gap-2 animate-in fade-in slide-in-from-left duration-500" style={{ animationDelay: `${idx * 100}ms` }}>
-                                <div className="mt-1 w-1 h-1 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
-                                <p className="text-[10px] font-bold text-slate-300 leading-tight uppercase tracking-tight">{detail}</p>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            )}
+            <div className={`absolute -right-10 -top-10 w-40 h-40 rounded-full bg-gradient-to-br ${style.bgGradient} blur-[60px] opacity-10 pointer-events-none`}></div>
 
-
-            {/* Inner Content */}
-            <div className="relative z-10 w-full">
-                <div className="flex justify-between items-start mb-6">
-                    <div className={`w-12 h-12 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center ${style.iconColor} shadow-inner`}>
+            <div className="relative z-10 w-full h-full flex flex-col">
+                <div className="flex justify-between items-start mb-4">
+                    <div className={`w-10 h-10 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center ${style.iconColor} shadow-inner`}>
                         {icon}
                     </div>
                     {trend && (
-                        <span className={`text-[11px] font-black uppercase tracking-wider px-2 py-1 rounded-full border ${style.pillClass}`}>
+                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${style.pillClass}`}>
                             {trend}
                         </span>
                     )}
                 </div>
 
-                <div className="space-y-1">
-                    <p className="text-slate-400 text-xs font-semibold uppercase tracking-widest">{title}</p>
-                    <div className="flex items-end justify-between">
-                        <h3 className="text-3xl font-black text-white tracking-tighter">{value}</h3>
+                <div className="space-y-1 mb-4">
+                    <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">{title}</p>
+                    <div className="flex items-baseline justify-between transition-all duration-500">
+                        <h3 className={`font-black text-white tracking-tighter ${theme === 'purple' ? 'text-4xl' : 'text-3xl'}`}>
+                            {theme === 'purple' ? (
+                                <span className="flex items-baseline gap-1">
+                                    {animatedValue}
+                                    <span className="text-xl opacity-40">/100</span>
+                                </span>
+                            ) : value}
+                        </h3>
 
-                        {/* Special case for Income: Show History Button */}
                         {theme === 'green' ? (
-                            <Link to="/income" className={`h-8 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[11px] uppercase font-bold tracking-wider`}>
+                            <Link to="/income" className={`h-7 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[9px] uppercase font-black tracking-widest`}>
                                 History
                             </Link>
                         ) : onAdd && (
                             <button
                                 onClick={(e) => { e.stopPropagation(); onAdd(); }}
-                                className={`w-8 h-8 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95`}
+                                className={`w-7 h-7 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95`}
                             >
-                                <Plus size={16} />
+                                <Plus size={14} />
                             </button>
                         )}
                     </div>
                 </div>
-            </div>
 
-            {/* Ambient Background Glow (Subtle) */}
-            <div className={`absolute -right-10 -top-10 w-40 h-40 rounded-full bg-gradient-to-br ${style.bgGradient} blur-[60px] opacity-20 pointer-events-none`}></div>
+                {theme === 'purple' && details && (
+                    <div className="mt-auto pt-4 border-t border-white/5 space-y-2">
+                        <div className="flex items-center gap-2 mb-2">
+                            <div className="h-1.5 w-1.5 rounded-full bg-purple-500 animate-pulse shadow-[0_0_8px_#A855F7]" />
+                            <p className="text-[9px] font-black text-purple-400 uppercase tracking-widest italic">Calculating Metadata</p>
+                        </div>
+                        <div className="max-h-[80px] overflow-y-auto custom-scrollbar space-y-2 pr-1">
+                            {details.map((detail, idx) => (
+                                <p key={idx} className="text-[9px] font-bold text-slate-400 leading-tight uppercase tracking-tight flex items-start gap-2">
+                                    <span className="text-purple-500/50 mt-0.5">•</span>
+                                    {detail}
+                                </p>
+                            ))}
+                        </div>
+                    </div>
+                )}
+            </div>
         </TiltCard>
     );
 };
