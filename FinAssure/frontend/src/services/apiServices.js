@@ -942,79 +942,127 @@ export const financialDataAPI = {
     try {
       // 1. Primary: exchangerate.host (Efficient bulk fetch)
       const hostKey = process.env.REACT_APP_EXCHANGERATE_HOST_KEY;
+      const symbols = [
+        'INR', 'EUR', 'GBP', 'AED', 'JPY', 'SAR', 'CAD', 'AUD',
+        'SGD', 'CNY', 'CHF', 'HKD', 'KWD', 'QAR', 'BHD', 'OMR',
+        'MYR', 'THB', 'NZD', 'SEK', 'NOK', 'DKK', 'ZAR', 'RUB',
+        'TRY', 'BRL', 'MXN', 'IDR', 'KRW', 'PKR', 'BDT', 'PHP', 'VND'
+      ];
+
+      const order = [
+        { id: 'USD', name: 'US Dollar', sym: 'USDINR', base: 'USD' },
+        { id: 'EUR', name: 'Euro', sym: 'EURINR', base: 'EUR' },
+        { id: 'GBP', name: 'British Pound', sym: 'GBPINR', base: 'GBP' },
+        { id: 'AED', name: 'UAE Dirham', sym: 'AEDINR', base: 'AED' },
+        { id: 'SAR', name: 'Saudi Riyal', sym: 'SARINR', base: 'SAR' },
+        { id: 'KWD', name: 'Kuwaiti Dinar', sym: 'KWDINR', base: 'KWD' },
+        { id: 'BHD', name: 'Bahraini Dinar', sym: 'BHDINR', base: 'BHD' },
+        { id: 'OMR', name: 'Omani Rial', sym: 'OMRINR', base: 'OMR' },
+        { id: 'QAR', name: 'Qatari Rial', sym: 'QARINR', base: 'QAR' },
+        { id: 'CAD', name: 'Canadian Dollar', sym: 'CADINR', base: 'CAD' },
+        { id: 'AUD', name: 'Australian Dollar', sym: 'AUDINR', base: 'AUD' },
+        { id: 'SGD', name: 'Singapore Dollar', sym: 'SGDINR', base: 'SGD' },
+        { id: 'CNY', name: 'Chinese Yuan', sym: 'CNYINR', base: 'CNY' },
+        { id: 'CHF', name: 'Swiss Franc', sym: 'CHFINR', base: 'CHF' },
+        { id: 'HKD', name: 'Hong Kong Dollar', sym: 'HKDINR', base: 'HKD' },
+        { id: 'JPY', name: 'Japanese Yen (100)', sym: 'JPYINR', base: 'JPY' },
+        { id: 'MYR', name: 'Malaysian Ringgit', sym: 'MYRINR', base: 'MYR' },
+        { id: 'THB', name: 'Thai Baht', sym: 'THBINR', base: 'THB' },
+        { id: 'NZD', name: 'NZ Dollar', sym: 'NZDINR', base: 'NZD' },
+        { id: 'ZAR', name: 'South African Rand', sym: 'ZARINR', base: 'ZAR' },
+        { id: 'RUB', name: 'Russian Ruble', sym: 'RUBINR', base: 'RUB' },
+        { id: 'TRY', name: 'Turkish Lira', sym: 'TRYINR', base: 'TRY' },
+        { id: 'BRL', name: 'Brazilian Real', sym: 'BRLINR', base: 'BRL' },
+        { id: 'MXN', name: 'Mexican Peso', sym: 'MXNINR', base: 'MXN' },
+        { id: 'IDR', name: 'Indonesian Rupiah (1000)', sym: 'IDRINR', base: 'IDR' },
+        { id: 'KRW', name: 'South Korean Won (100)', sym: 'KRWINR', base: 'KRW' },
+        { id: 'PKR', name: 'Pakistani Rupee', sym: 'PKRINR', base: 'PKR' },
+        { id: 'BDT', name: 'Bangladeshi Taka', sym: 'BDTINR', base: 'BDT' },
+        { id: 'PHP', name: 'Philippine Peso', sym: 'PHPINR', base: 'PHP' },
+        { id: 'VND', name: 'Vietnamese Dong (1000)', sym: 'VNDINR', base: 'VND' },
+        { id: 'SEK', name: 'Swedish Krona', sym: 'SEKINR', base: 'SEK' },
+        { id: 'NOK', name: 'Norwegian Krone', sym: 'NOKINR', base: 'NOK' },
+        { id: 'DKK', name: 'Danish Krone', sym: 'DKKINR', base: 'DKK' }
+      ];
+
       if (hostKey) {
-        // Expanded list of trending and relevant currencies
-        const symbols = [
-          'INR', 'EUR', 'GBP', 'AED', 'JPY', 'SAR', 'CAD', 'AUD',
-          'SGD', 'CNY', 'CHF', 'HKD', 'KWD', 'QAR', 'BHD', 'OMR',
-          'MYR', 'THB', 'NZD'
-        ];
+        try {
+          const response = await axios.get(`https://api.exchangerate.host/live?access_key=${hostKey}&currencies=${symbols.join(',')}&source=USD&format=1`);
+          if (response.data?.success && response.data.quotes) {
+            const q = response.data.quotes;
+            const inrRate = q.USDINR;
+            const getRate = (pair) => {
+              const val = q[`USD${pair}`];
+              if (!val) return null;
+              let rate = inrRate / val;
+              if (pair === 'JPY') rate *= 100;
+              if (pair === 'IDR' || pair === 'VND' || pair === 'KRW') rate *= 1000;
+              return rate;
+            };
+            return order.map(item => ({
+              symbol: item.sym, baseName: item.name, price: getRate(item.base)
+            })).filter(i => i.price !== null);
+          }
+        } catch (e) { console.warn("Exchangerate.host failed, trying fallbacks..."); }
+      }
 
-        const response = await axios.get(`http://api.exchangerate.host/live?access_key=${hostKey}&currencies=${symbols.join(',')}&source=USD&format=1`);
-
-        if (response.data?.success && response.data.quotes) {
-          const q = response.data.quotes;
-          const inrRate = q.USDINR;
-
-          // Helper to calculate INR cross rate safely
-          const getRate = (pair) => {
-            const val = q[`USD${pair}`];
+      // 2. Secondary: Frankfurter (Zero Key Fallback for majors)
+      try {
+        const frankRes = await axios.get(`https://api.frankfurter.app/latest?from=USD&to=INR,EUR,GBP,JPY,CAD,AUD,SGD,CHF,ZAR,CNY,HKD,KRW,THB,MYR`);
+        if (frankRes.data && frankRes.data.rates) {
+          const r = frankRes.data.rates;
+          const inrBase = r.INR;
+          const getFRate = (p) => {
+            if (p === 'USD') return inrBase;
+            const val = r[p];
             if (!val) return null;
-            // Cross rate: 1 unit of 'pair' = (USDINR / USDpair) INR
-            let rate = inrRate / val;
-            // Special handling for JPY (per 100) or very small units if desired, 
-            // but for a clear dashboard, we'll keep 1 unit base except JPY.
-            if (pair === 'JPY') rate *= 100;
+            let rate = inrBase / val;
+            if (p === 'JPY') rate *= 100;
             return rate;
           };
-
-          const order = [
-            { id: 'USD', name: 'US Dollar', sym: 'USDINR', base: 'USD' },
-            { id: 'EUR', name: 'Euro', sym: 'EURINR', base: 'EUR' },
-            { id: 'GBP', name: 'British Pound', sym: 'GBPINR', base: 'GBP' },
-            { id: 'AED', name: 'UAE Dirham', sym: 'AEDINR', base: 'AED' },
-            { id: 'SAR', name: 'Saudi Riyal', sym: 'SARINR', base: 'SAR' },
-            { id: 'KWD', name: 'Kuwaiti Dinar', sym: 'KWDINR', base: 'KWD' },
-            { id: 'BHD', name: 'Bahraini Dinar', sym: 'BHDINR', base: 'BHD' },
-            { id: 'OMR', name: 'Omani Rial', sym: 'OMRINR', base: 'OMR' },
-            { id: 'QAR', name: 'Qatari Rial', sym: 'QARINR', base: 'QAR' },
-            { id: 'CAD', name: 'Canadian Dollar', sym: 'CADINR', base: 'CAD' },
-            { id: 'AUD', name: 'Australian Dollar', sym: 'AUDINR', base: 'AUD' },
-            { id: 'SGD', name: 'Singapore Dollar', sym: 'SGDINR', base: 'SGD' },
-            { id: 'CNY', name: 'Chinese Yuan', sym: 'CNYINR', base: 'CNY' },
-            { id: 'CHF', name: 'Swiss Franc', sym: 'CHFINR', base: 'CHF' },
-            { id: 'HKD', name: 'Hong Kong Dollar', sym: 'HKDINR', base: 'HKD' },
-            { id: 'JPY', name: 'Japanese Yen (100)', sym: 'JPYINR', base: 'JPY' },
-            { id: 'MYR', name: 'Malaysian Ringgit', sym: 'MYRINR', base: 'MYR' },
-            { id: 'THB', name: 'Thai Baht', sym: 'THBINR', base: 'THB' },
-            { id: 'NZD', name: 'NZ Dollar', sym: 'NZDINR', base: 'NZD' }
-          ];
-
           return order.map(item => ({
-            symbol: item.sym,
-            baseName: item.name,
-            price: getRate(item.base)
+            symbol: item.sym, baseName: item.name, price: getFRate(item.base)
           })).filter(i => i.price !== null);
         }
-      }
+      } catch (e) { }
 
+      // 3. Tertiary: API Ninjas
       const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY;
       if (ninjasKey) {
-        const pairs = ['USDINR', 'EURINR', 'GBPINR', 'AEDINR', 'JPYINR'];
-        const results = await Promise.all(pairs.map(async p => {
-          const res = await axios.get(`https://api.api-ninjas.com/v1/exchangerate?pair=${p.slice(0, 3)}_${p.slice(3)}`, {
-            headers: { 'X-Api-Key': ninjasKey }
-          });
-          return { symbol: p, price: res.data.exchange_rate };
-        }));
-        return results;
+        try {
+          const ninjaPairs = ['USD_INR', 'EUR_INR', 'GBP_INR', 'AED_INR', 'SAR_INR', 'CAD_INR', 'AUD_INR', 'SGD_INR', 'CNY_INR', 'JPY_INR'];
+          const results = await Promise.all(ninjaPairs.map(async p => {
+            try {
+              const res = await axios.get(`https://api.api-ninjas.com/v1/exchangerate?pair=${p}`, {
+                headers: { 'X-Api-Key': ninjasKey }
+              });
+              return { symbol: p.replace('_', ''), price: res.data.exchange_rate };
+            } catch (err) { return null; }
+          }));
+          const filteredResults = results.filter(r => r !== null);
+          if (filteredResults.length > 0) return filteredResults;
+        } catch (e) { }
       }
     } catch (e) { console.error("Currency Pair Fetch Fail:", e.message); }
+
+    // Hardcoded Extended Fallback (Matches user's current 4 + extras)
     return [
-      { symbol: 'USDINR', price: 86.45 },
-      { symbol: 'EURINR', price: 92.12 },
-      { symbol: 'GBPINR', price: 108.34 },
-      { symbol: 'AEDINR', price: 23.54 }
+      { symbol: 'USDINR', baseName: 'US Dollar', price: 86.45 },
+      { symbol: 'EURINR', baseName: 'Euro', price: 92.12 },
+      { symbol: 'GBPINR', baseName: 'British Pound', price: 108.34 },
+      { symbol: 'AEDINR', baseName: 'UAE Dirham', price: 23.54 },
+      { symbol: 'SARINR', baseName: 'Saudi Riyal', price: 23.05 },
+      { symbol: 'KWDINR', baseName: 'Kuwaiti Dinar', price: 281.40 },
+      { symbol: 'BHDINR', baseName: 'Bahraini Dinar', price: 229.30 },
+      { symbol: 'OMRINR', baseName: 'Omani Rial', price: 224.55 },
+      { symbol: 'QARINR', baseName: 'Qatari Rial', price: 23.75 },
+      { symbol: 'CADINR', baseName: 'Canadian Dollar', price: 63.80 },
+      { symbol: 'AUDINR', baseName: 'Australian Dollar', price: 56.45 },
+      { symbol: 'SGDINR', baseName: 'Singapore Dollar', price: 64.90 },
+      { symbol: 'CNYINR', baseName: 'Chinese Yuan', price: 11.95 },
+      { symbol: 'CHFINR', baseName: 'Swiss Franc', price: 98.45 },
+      { symbol: 'HKDINR', baseName: 'Hong Kong Dollar', price: 11.05 },
+      { symbol: 'JPYINR', baseName: 'Japanese Yen (100)', price: 58.65 }
     ];
   },
   getGoldPrice: async () => {
