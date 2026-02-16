@@ -445,84 +445,148 @@ export const aiAPI = {
       return { answer: `Neural Link Failure: ${error.message}. Please verify your network and API configuration.` };
     }
   },
-  getSavingsSuggestions: async (expenses) => {
-    console.log("[AI Insights] Analyzing expense patterns...");
-    const expenseSummary = (expenses && expenses.length > 0)
-      ? expenses.slice(0, 20).map(e => `${e.category}: ₹${e.amount}`).join(", ")
-      : "No data available.";
+  getFinancialInsights: async (dataContext) => {
+    console.log("[AI Insights] Executing Deep Neural Analysis...");
+    const { expenses = [], incomes = [], portfolio = [], reminders = [] } = dataContext;
+
+    const expenseSummary = expenses.length > 0
+      ? expenses.slice(0, 30).map(e => `${e.category}: ₹${e.amount} (${e.description})`).join(", ")
+      : "No recent expense data.";
+
+    const statusSummary = `
+      - Total Incomes: ₹${incomes.reduce((s, i) => s + Number(i.amount), 0)}
+      - Total Expenses: ₹${expenses.reduce((s, e) => s + Number(e.amount), 0)}
+      - Assets in Portfolio: ${portfolio.length}
+      - Pending Reminders: ${reminders.length}
+    `;
 
     const messages = [
       {
         role: "system",
-        content: "You are a professional financial controller. Analyze spending and generate 3 HIGH-IMPACT, realistic savings tips. Use precise, professional language. Return strictly JSON."
+        content: `You are a Senior Financial Strategic Advisor. Your goal is to provide institutional-grade financial optimization insights.
+        Analyze the user's entire financial ecosystem (Income, Expenses, Assets, and Obligations).
+        
+        Provide 3-5 HIGH-IMPACT, professional insights. 
+        Each insight must be data-driven and realistic for an Indian market context.
+        Return strictly valid JSON.`
       },
       {
         role: "user",
-        content: `Spend Data: ${expenseSummary}. Output Schema: [{"title": "String", "description": "String", "impact": "High/Med", "category": "String", "currentSpending": 0, "suggestedSpending": 0, "potentialSavings": 0, "tip": "String"}]`
+        content: `Financial Ecosystem Data:
+        ${statusSummary}
+        Recent Activity: ${expenseSummary}
+        
+        Output Schema: 
+        [{
+          "title": "Professional Title",
+          "description": "In-depth analysis of the pattern",
+          "impact": "High/Critical/Medium",
+          "category": "Strategy/Savings/Investment/Risk",
+          "currentSpending": number,
+          "suggestedSpending": number,
+          "potentialSavings": number,
+          "tip": "Short actionable executive summary"
+        }]`
       }
     ];
 
     try {
-      const content = await aiAPI.callOpenRouter(messages, 'general', { type: "json_object" });
+      const content = await aiAPI.callOpenRouter(messages, 'deep', { type: "json_object" });
       const cleanJson = content?.replace(/```json/g, '').replace(/```/g, '').trim();
       if (!cleanJson) return [];
 
       let parsed = JSON.parse(cleanJson);
+      if (!Array.isArray(parsed) && parsed.insights) parsed = parsed.insights;
       if (!Array.isArray(parsed) && parsed.suggestions) parsed = parsed.suggestions;
       return Array.isArray(parsed) ? parsed : [];
     } catch (error) {
-      console.error("[AI Insights] Generation failed:", error.message);
+      console.error("[AI Insights] Deep analysis failed:", error.message);
       return [];
     }
   },
+
+  // Maintain backward compatibility for now
+  getSavingsSuggestions: async (expenses) => {
+    return aiAPI.getFinancialInsights({ expenses });
+  },
+
   scanReceipt: async (file) => {
-    console.log("[Neural Scan] Injecting image into vision pipeline...");
+    console.log("[Neural Scan] Initiating 3-Layer Scanning System...");
     try {
       const base64Image = await aiAPI.fileToBase64(file);
-      // Ensure base64 prefix is present
       const formattedImage = base64Image.startsWith('data:') ? base64Image : `data:image/jpeg;base64,${base64Image}`;
-
       const categories = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Education", "Others", "Groceries", "Rent", "Utilities"];
 
-      const messages = [
+      // --- LAYER 1: INITIAL EXTRACTION ---
+      console.log("[Neural Scan] Layer 1: Extracting raw data...");
+      const layer1Messages = [
         {
           role: "system",
-          content: "You are a professional financial OCR analyzer. Extract merchant, amount, date, category, description, and CURRENCY from the receipt. Always return valid JSON format."
+          content: "Layer 1: Extract basic receipt data. Focus on Merchant (Description), Total Amount, Date, and Category."
         },
         {
           role: "user",
           content: [
-            { type: "text", text: `Analyze this receipt. Category must be one of: ${categories.join(', ')}. Format: {merchant, amount, date, category, description, currency}` },
+            { type: "text", text: `Scan this receipt. Categories: ${categories.join(', ')}. Return JSON: {merchant, amount, date, category, currency}` },
             { type: "image_url", image_url: { url: formattedImage } }
           ]
         }
       ];
+      const layer1Output = await aiAPI.callOpenRouter(layer1Messages, 'vision');
+      const rawExtracted = JSON.parse(layer1Output.replace(/```json/g, '').replace(/```/g, '').trim());
 
-      const content = await aiAPI.callOpenRouter(messages, 'vision'); // Removed forced responseFormat here
-      const cleanJson = content.replace(/```json/g, '').replace(/```/g, '').trim();
-      const result = JSON.parse(cleanJson);
+      // --- LAYER 2: VALIDATION & VERIFICATION ---
+      console.log("[Neural Scan] Layer 2: Verifying data integrity...");
+      const layer2Messages = [
+        {
+          role: "system",
+          content: "Layer 2: Validate the extracted data from Layer 1 against the original receipt context. Correct any misread amounts or categories."
+        },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: `Verify this data: ${JSON.stringify(rawExtracted)}. Does it match the receipt? Correct if needed. Return identical JSON format.` },
+            { type: "image_url", image_url: { url: formattedImage } }
+          ]
+        }
+      ];
+      const layer2Output = await aiAPI.callOpenRouter(layer2Messages, 'vision');
+      const verifiedExtracted = JSON.parse(layer2Output.replace(/```json/g, '').replace(/```/g, '').trim());
 
-      // Auto-convert to INR if needed
+      // --- LAYER 3: FINAL REFINEMENT & AUTO-FILL PREP ---
+      console.log("[Neural Scan] Layer 3: Final structural validation...");
+      const layer3Messages = [
+        {
+          role: "system",
+          content: "Layer 3: Final refinement. Ensure descriptions are professional (Hotel/Shop name) and categories are perfectly mapped for an expense form. Perform currency conversion to INR if needed."
+        },
+        {
+          role: "user",
+          content: `Refine this verified data: ${JSON.stringify(verifiedExtracted)}. 
+          Ensure description is the Shop/Hotel name. 
+          Respond ONLY with final JSON: {description, amount, date, category, currency}`
+        }
+      ];
+      const layer3Output = await aiAPI.callOpenRouter(layer3Messages, 'general');
+      const result = JSON.parse(layer3Output.replace(/```json/g, '').replace(/```/g, '').trim());
+
+      // Auto-convert to INR if needed (re-using logic but refined)
       if (result.currency && result.currency.toUpperCase() !== 'INR') {
         try {
-          console.log(`[Neural Scan] Non-INR detected (${result.currency}). Converting...`);
-          const rate = await financialDataAPI.getExchangeRate(); // This gets USD_INR
-          // If it's USD, use the rate. If it's something else, for now we might need a better converter,
-          // but usually people scan USD or local currency.
-          if (result.currency.toUpperCase() === 'USD') {
+          const rate = await financialDataAPI.getExchangeRate();
+          if (result.currency.toUpperCase() === 'USD' || result.currency === '$') {
             result.originalAmount = result.amount;
-            result.originalCurrency = result.currency;
             result.amount = (parseFloat(result.amount) * rate).toFixed(2);
+            result.description = `${result.description} (Converted from $${result.originalAmount})`;
             result.currency = 'INR';
-            result.description = `${result.description || ''} (Converted from $${result.originalAmount})`.trim();
           }
-        } catch (e) { console.warn("Currency conversion failed", e); }
+        } catch (e) { console.warn("Conversion error", e); }
       }
 
-      console.log("[Neural Scan] Extraction successful:", result.merchant);
+      console.log("[Neural Scan] 3-Layer Scan Complete Success:", result.description);
       return result;
     } catch (error) {
-      console.error("[Neural Scan] Vision pipeline failed:", error.message);
+      console.error("[Neural Scan] 3-Layer pipeline failed:", error.message);
       throw error;
     }
   }

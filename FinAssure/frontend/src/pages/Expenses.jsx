@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../components/
 import { Checkbox } from '../components/ui/checkbox';
 import DashboardLayout from '../components/DashboardLayout';
 import { toast } from '../hooks/use-toast';
-import { expenseAPI, aiAPI, recurringAPI } from '../services/apiServices';
+import { expenseAPI, aiAPI, recurringAPI, incomeAPI, portfolioAPI, reminderAPI } from '../services/apiServices';
 import { useCachedApi } from '../hooks/useCachedApi';
 import { useCache } from '../contexts/CacheContext';
 
@@ -148,6 +148,10 @@ const Expenses = () => {
     onError: (e) => toast({ title: 'Error', description: 'Failed to load expenses.' })
   });
 
+  const { data: incomes = [] } = useCachedApi(incomeAPI.getIncome, 'income', { onError: () => [] });
+  const { data: portfolio = [] } = useCachedApi(portfolioAPI.getPortfolio, 'portfolio', { onError: () => [] });
+  const { data: reminders = [] } = useCachedApi(reminderAPI.getReminders, 'reminders', { onError: () => [] });
+
   // State
   const [searchTerm, setSearchTerm] = useState('');
   const [filterCategory, setFilterCategory] = useState('all');
@@ -179,7 +183,7 @@ const Expenses = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const cached = useCache.getCache?.('savingsSuggestions');
+    const cached = useCache.getCache?.('financialInsights');
     if (cached) {
       setSavingsSuggestions(cached);
       return;
@@ -187,11 +191,16 @@ const Expenses = () => {
 
     // Fetch suggestions if we don't have them yet
     if (savingsSuggestions.length === 0 && !loadingSuggestions && !modelsExhausted && expenses.length > 0) {
-      console.log("[AI Insights] Triggering initial generation...");
+      console.log("[AI Insights] Triggering deep analysis...");
       setLoadingSuggestions(true);
-      aiAPI.getSavingsSuggestions(expenses).then(data => {
+      aiAPI.getFinancialInsights({
+        expenses,
+        incomes,
+        portfolio,
+        reminders
+      }).then(data => {
         if (data && data.length > 0) {
-          useCache.setCache?.('savingsSuggestions', data);
+          useCache.setCache?.('financialInsights', data);
           setSavingsSuggestions(data);
         }
         setLoadingSuggestions(false);
@@ -201,7 +210,7 @@ const Expenses = () => {
         setLoadingSuggestions(false);
       });
     }
-  }, [expenses?.length, savingsSuggestions.length, loadingSuggestions, modelsExhausted, useCache]);
+  }, [expenses?.length, incomes.length, portfolio.length, reminders.length, savingsSuggestions.length, loadingSuggestions, modelsExhausted, useCache]);
 
   // Handlers
   const fetchRecurring = async () => {
@@ -587,13 +596,18 @@ const Expenses = () => {
                   size="icon"
                   disabled={loadingSuggestions}
                   onClick={() => {
-                    useCache.invalidateCache?.('savingsSuggestions');
+                    useCache.invalidateCache?.('financialInsights');
                     setSavingsSuggestions([]);
                     setLoadingSuggestions(true);
                     setModelsExhausted(false);
-                    aiAPI.getSavingsSuggestions(expenses).then(data => {
+                    aiAPI.getFinancialInsights({
+                      expenses,
+                      incomes,
+                      portfolio,
+                      reminders
+                    }).then(data => {
                       if (data && data.length > 0) {
-                        useCache.setCache?.('savingsSuggestions', data);
+                        useCache.setCache?.('financialInsights', data);
                         setSavingsSuggestions(data);
                       }
                       setLoadingSuggestions(false);
