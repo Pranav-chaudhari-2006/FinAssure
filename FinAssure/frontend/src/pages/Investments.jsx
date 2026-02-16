@@ -69,16 +69,16 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(255,255,25
 
 // === MANUAL TOP BANKS FD DATA ===
 const FIXED_DEPOSITS = [
-  { id: 1, bankName: 'HDFC Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.hdfcbank.com/personal/save/deposits/fixed-deposits' },
-  { id: 2, bankName: 'ICICI Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.icicibank.com/personal-banking/deposits/fixed-deposit' },
-  { id: 3, bankName: 'SBI', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://onlinesbi.sbi/sbi-fixed-deposit.html' },
-  { id: 4, bankName: 'Axis Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.axisbank.com/retail/deposits/fixed-deposit' },
-  { id: 5, bankName: 'Kotak Mahindra', interestRate: 6.70, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.kotak.com/en/personal-banking/deposits/fixed-deposit.html' },
-  { id: 6, bankName: 'IndusInd Bank', interestRate: 6.90, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.indusind.com/in/en/personal/deposits/fixed-deposit.html' },
-  { id: 7, bankName: 'IDFC First Bank', interestRate: 7.00, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.idfcfirstbank.com/personal-banking/deposits/fixed-deposit' },
-  { id: 8, bankName: 'Canara Bank', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://canarabank.com/fixed-deposits' },
-  { id: 9, bankName: 'Bank of Baroda', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.bankofbaroda.in/personal-banking/deposits/fixed-deposits' },
-  { id: 10, bankName: 'Union Bank of India', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.unionbankofindia.co.in/english/fixed-deposit.aspx' },
+  { id: 1, bankName: 'HDFC Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.hdfc.bank.in/fixed-deposit/fd-interest-rate' },
+  { id: 2, bankName: 'ICICI Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.icici.bank.in/personal-banking/deposits/fixed-deposit' },
+  { id: 3, bankName: 'SBI', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://sbi.bank.in/web/personal-banking/investments-deposits/deposits/fixed-deposit' },
+  { id: 4, bankName: 'Axis Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.axis.bank.in/deposits/fixed-deposits' },
+  { id: 5, bankName: 'Kotak Mahindra', interestRate: 6.70, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.kotak.bank.in/en/personal-banking/deposits.html' },
+  { id: 6, bankName: 'IndusInd Bank', interestRate: 6.90, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.indusind.bank.in/in/en/personal/deposits/fixed-deposit.html?utm_source=website&utm_medium=header_nav&utm_campaign=accounts_deposits-fixed_deposit' },
+  { id: 7, bankName: 'IDFC First Bank', interestRate: 7.00, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.idfcfirst.bank.in/personal-banking/deposits/fixed-deposit' },
+  { id: 8, bankName: 'Canara Bank', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://www.canarabank.bank.in/fixed-deposit' },
+  { id: 9, bankName: 'Bank of Baroda', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://bankofbaroda.bank.in/personal-banking/accounts/term-deposit' },
+  { id: 10, bankName: 'Union Bank of India', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.unionbankofindia.bank.in/en/details/fixed-deposit-receipt-fdr' },
 ];
 
 const Investments = () => {
@@ -175,17 +175,23 @@ const Investments = () => {
               eth,
               currencies
             }));
+
+            return {
+              gold: metals.gold?.price,
+              crude: metals.crude_oil?.price
+            };
           } catch (e) {
             console.error("Price fetch failed", e);
+            return null;
           }
         };
 
         // Fetch History (Only on Mount or occasionally)
-        const fetchHistory = async () => {
+        const fetchHistory = async (livePrices = {}) => {
           try {
             const [gc, cl, b, e] = await Promise.all([
-              financialDataAPI.getHistoricalCommodity('GCUSD').catch(() => []),
-              financialDataAPI.getHistoricalCommodity('CLUSD').catch(() => []),
+              financialDataAPI.getHistoricalCommodity('GCUSD', livePrices.gold).catch(() => []),
+              financialDataAPI.getHistoricalCommodity('CLUSD', livePrices.crude).catch(() => []),
               financialDataAPI.getHistoricalCrypto('bitcoin').catch(() => []),
               financialDataAPI.getHistoricalCrypto('ethereum').catch(() => [])
             ]);
@@ -198,7 +204,8 @@ const Investments = () => {
           }
         };
 
-        await Promise.all([fetchPrices(), fetchHistory()]);
+        const live = await fetchPrices();
+        await fetchHistory(live || {});
       } catch (err) {
         console.error("Market data sync error", err);
       }

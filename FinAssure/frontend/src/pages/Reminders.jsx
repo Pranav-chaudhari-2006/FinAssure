@@ -92,10 +92,21 @@ const Reminders = () => {
   };
 
   const handleEnableNotifications = async () => {
+    if (Notification.permission === 'denied') {
+      toast({
+        title: 'Neural Link Blocked',
+        description: 'Notifications are blocked by your browser. Please reset permissions in the site settings (lock icon in URL bar) to enable alerts.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
     const granted = await notificationService.requestPermission();
     if (granted) {
       setNotificationsEnabled(true);
       toast({ title: 'Neural Alerts Enabled', description: 'Real-time focus notifications active.' });
+    } else {
+      toast({ title: 'Sync Failed', description: 'Notification permission was not granted.' });
     }
   };
 

@@ -153,20 +153,32 @@ const Portfolio = () => {
     try {
       const data = await portfolioAPI.getPortfolio();
       if (data) {
-        const mappedAssets = data.map(asset => ({
-          ...asset,
-          quantity: Number(asset.quantity),
-          buyPrice: Number(asset.buy_price),
-          currentPrice: Number(asset.current_price || 0),
-          totalInvested: Number(asset.quantity) * Number(asset.buy_price),
-          currentValue: Number(asset.quantity) * Number(asset.current_price || 0),
-          interestRate: asset.interest_rate ? Number(asset.interest_rate) : null,
-          buyDate: asset.buy_date,
-          assetType: asset.asset_type,
-          assetName: asset.asset_name,
-          ticker: asset.ticker,
-          description: asset.description
-        }));
+        const mappedAssets = data.map(asset => {
+          const quantity = Number(asset.quantity);
+          const buyPrice = Number(asset.buy_price);
+          const currentPrice = Number(asset.current_price || 0);
+          const totalInvested = quantity * buyPrice;
+          const currentValue = quantity * currentPrice;
+          const profitLoss = currentValue - totalInvested;
+          const profitLossPercent = totalInvested > 0 ? (profitLoss / totalInvested) * 100 : 0;
+
+          return {
+            ...asset,
+            quantity,
+            buyPrice,
+            currentPrice,
+            totalInvested,
+            currentValue,
+            profitLoss,
+            profitLossPercent,
+            interestRate: asset.interest_rate ? Number(asset.interest_rate) : null,
+            buyDate: asset.buy_date,
+            assetType: asset.asset_type,
+            assetName: asset.asset_name,
+            ticker: asset.ticker,
+            description: asset.description
+          };
+        });
         setAssets(mappedAssets);
 
         // Snapshot Check (after state set)
@@ -357,7 +369,17 @@ const Portfolio = () => {
       // The API should return the saved object. If not, we fallback to a random ID for UI (though this indicates DB failure)
       if (!savedAsset && !savedAsset.id) throw new Error("Database save failed");
 
-      const uiAsset = { ...newAsset, id: savedAsset.id };
+      const currentValue = newAsset.currentPrice * newAsset.quantity;
+      const profitLoss = currentValue - newAsset.totalInvested;
+      const profitLossPercent = newAsset.totalInvested > 0 ? (profitLoss / newAsset.totalInvested) * 100 : 0;
+
+      const uiAsset = {
+        ...newAsset,
+        id: savedAsset.id,
+        currentValue,
+        profitLoss,
+        profitLossPercent
+      };
       setAssets(prev => [uiAsset, ...prev]);
 
       // Re-trigger snapshot check (in case this was the first asset)

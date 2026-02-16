@@ -7,34 +7,45 @@ console.log('Environment:', process.env.NODE_ENV); // Direct axios for external 
 import { supabase } from '../lib/supabase';
 
 // Helper for realistic mock history (for oil, gas, etc.)
-const getMockCommodityHistory = (base, volatility = 0.02) => {
+const getMockCommodityHistory = (base, volatility = 0.012, currentPriceOverride = null) => {
   const history = [];
-  // Handle if base is a symbol string
   let basePrice = 100;
-  if (typeof base === 'string') {
-    if (base.includes('GC') || base.includes('gold')) basePrice = 2650;
-    else if (base.includes('CL') || base.includes('oil')) basePrice = 75;
-    else if (base.includes('SI') || base.includes('silver')) basePrice = 30;
-    else if (base.includes('BTC') || base.includes('bitcoin')) basePrice = 95000;
-    else if (base.includes('ETH') || base.includes('ethereum')) basePrice = 2600;
-    else if (base.includes('SOL') || base.includes('solana')) basePrice = 145;
+
+  if (currentPriceOverride && Number(currentPriceOverride) > 0) {
+    basePrice = Number(currentPriceOverride);
+  } else if (typeof base === 'string') {
+    const b = base.toLowerCase();
+    if (b.includes('gc') || b.includes('gold')) basePrice = 2650;
+    else if (b.includes('cl') || b.includes('oil')) basePrice = 75;
+    else if (b.includes('si') || b.includes('silver')) basePrice = 30;
+    else if (b.includes('btc') || b.includes('bitcoin')) basePrice = 95000;
+    else if (b.includes('eth') || b.includes('ethereum')) basePrice = 2600;
+    else if (b.includes('sol') || b.includes('solana')) basePrice = 145;
   } else {
     basePrice = Number(base) || 100;
   }
 
-  let currentPrice = basePrice;
+  let price = basePrice;
   const now = new Date();
 
+  // Create 30 days of data ending at basePrice
   for (let i = 30; i >= 0; i--) {
     const date = new Date(now);
     date.setDate(date.getDate() - i);
-    const change = currentPrice * (Math.random() * volatility - (volatility / 2));
-    currentPrice += change;
+    // Random walk with a slight upward bias for 'healthy' looking markets
+    const change = price * (Math.random() * volatility - (volatility / 2.05));
+    price += change;
     history.push({
       time: date.getTime(),
-      val: parseFloat(currentPrice.toFixed(2))
+      val: parseFloat(price.toFixed(2))
     });
   }
+
+  // Adjust the last value to exactly match basePrice for perfect UI continuity
+  if (history.length > 0) {
+    history[history.length - 1].val = basePrice;
+  }
+
   return history;
 };
 
@@ -913,9 +924,8 @@ export const financialDataAPI = {
     return 87.5; // Default fallback
   },
 
-  getHistoricalCommodity: async (symbol) => {
-    // Return mock for UI smoothness as historical APIs are heavy/paid
-    return getMockCommodityHistory(symbol);
+  getHistoricalCommodity: async (symbol, currentPrice = null) => {
+    return getMockCommodityHistory(symbol, 0.015, currentPrice);
   },
 
   getHistoricalCrypto: async (id) => {
