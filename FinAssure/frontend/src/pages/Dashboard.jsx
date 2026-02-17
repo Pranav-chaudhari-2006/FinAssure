@@ -785,80 +785,77 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, det
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
             className={`
-                relative p-6 rounded-2xl ${style.bgClass} 
+                relative p-5 rounded-2xl ${style.bgClass} 
                 backdrop-blur-xl
                 flex flex-col justify-between overflow-hidden
                 ${delay} animate-slide-down shadow-lg
-                cursor-default h-full
+                cursor-default min-h-[160px]
             `}
         >
-            {/* Real-time Calculation Floating Window */}
+            {/* Real-time Calculation Floating Window - manifested on cursor hover */}
             {theme === 'purple' && details && (
                 <div className={`
-                    absolute inset-0 z-50 p-6
+                    absolute inset-0 z-50 p-5
                     bg-black/95 backdrop-blur-3xl
                     transition-all duration-500 ease-in-out
                     flex flex-col justify-center
                     ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
                 `}>
-                    <div className="flex items-center gap-2 mb-4">
+                    <div className="flex items-center gap-2 mb-3">
                         <div className="h-2 w-2 rounded-full bg-purple-500 animate-pulse shadow-[0_0_10px_#A855F7]" />
-                        <p className="text-[10px] font-black text-purple-400 uppercase tracking-[0.3em] italic">Health Insight Engine</p>
+                        <p className="text-[9px] font-black text-purple-400 uppercase tracking-[0.2em] italic">Health Insight Engine</p>
                     </div>
-                    <div className="space-y-3">
+                    <div className="space-y-2">
                         {details.map((detail, idx) => (
                             <div
                                 key={idx}
-                                className="flex items-start gap-3 animate-in fade-in slide-in-from-left duration-500"
-                                style={{ animationDelay: `${idx * 100}ms` }}
+                                className="flex items-start gap-2 animate-in fade-in slide-in-from-left duration-500"
+                                style={{ animationDelay: `${idx * 80}ms` }}
                             >
                                 <div className="mt-1.5 w-1 h-1 rounded-full bg-purple-500/50" />
-                                <p className="text-[9px] font-bold text-slate-300 leading-tight uppercase tracking-tight italic">{detail}</p>
+                                <p className="text-[8px] font-bold text-slate-300 leading-tight uppercase tracking-tight italic">{detail}</p>
                             </div>
                         ))}
-                    </div>
-                    <div className="mt-6 pt-4 border-t border-white/5 opacity-40">
-                        <p className="text-[8px] font-black text-slate-500 uppercase tracking-widest">Real-time Algorithmic Flux Integrated</p>
                     </div>
                 </div>
             )}
 
-            <div className={`absolute -right-10 -top-10 w-40 h-40 rounded-full bg-gradient-to-br ${style.bgGradient} blur-[60px] opacity-10 pointer-events-none`}></div>
+            <div className={`absolute -right-10 -top-10 w-32 h-32 rounded-full bg-gradient-to-br ${style.bgGradient} blur-[60px] opacity-10 pointer-events-none`}></div>
 
-            <div className="relative z-10 w-full h-full flex flex-col">
+            <div className="relative z-10 w-full flex flex-col h-full">
                 <div className="flex justify-between items-start mb-4">
-                    <div className={`w-10 h-10 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center ${style.iconColor} shadow-inner`}>
-                        {icon}
+                    <div className={`w-9 h-9 rounded-xl bg-black/40 border border-white/5 flex items-center justify-center ${style.iconColor} shadow-inner`}>
+                        {React.cloneElement(icon, { size: 18 })}
                     </div>
                     {trend && (
-                        <span className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${style.pillClass}`}>
+                        <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full border ${style.pillClass}`}>
                             {trend}
                         </span>
                     )}
                 </div>
 
-                <div className="space-y-1">
-                    <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em]">{title}</p>
-                    <div className="flex items-baseline justify-between transition-all duration-500">
-                        <h3 className={`font-black text-white tracking-tighter ${theme === 'purple' ? 'text-4xl' : 'text-3xl'}`}>
+                <div className="mt-auto">
+                    <p className="text-slate-400 text-[9px] font-black uppercase tracking-[0.2em] mb-1">{title}</p>
+                    <div className="flex items-baseline justify-between">
+                        <h3 className={`font-black text-white tracking-tighter ${theme === 'purple' ? 'text-3xl' : 'text-2xl'}`}>
                             {theme === 'purple' ? (
                                 <span className="flex items-baseline gap-1">
                                     {animatedValue}
-                                    <span className="text-xl opacity-40">/100</span>
+                                    <span className="text-lg opacity-40">/100</span>
                                 </span>
                             ) : value}
                         </h3>
 
                         {theme === 'green' ? (
-                            <Link to="/income" className={`h-7 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[9px] uppercase font-black tracking-widest`}>
+                            <Link to="/income" className={`h-6 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[8px] uppercase font-black tracking-widest`}>
                                 History
                             </Link>
                         ) : onAdd && (
                             <button
                                 onClick={(e) => { e.stopPropagation(); onAdd(); }}
-                                className={`w-7 h-7 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95`}
+                                className={`w-6 h-6 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95`}
                             >
-                                <Plus size={14} />
+                                <Plus size={12} />
                             </button>
                         )}
                     </div>
