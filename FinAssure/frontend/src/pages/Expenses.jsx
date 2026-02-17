@@ -358,7 +358,7 @@ const Expenses = () => {
               <Sparkles size={10} className="text-emerald-400" />
               <span className="text-[11px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Intelligence Unit</span>
             </div>
-            <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase leading-none mb-3">
+            <h1 className="text-xl md:text-3xl font-black tracking-tighter text-white uppercase leading-none mb-3">
               EXPENSE <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-500">TRACKER</span>
             </h1>
             <p className="text-slate-400 text-[13px] max-w-2xl font-medium leading-relaxed">

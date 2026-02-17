@@ -193,7 +193,7 @@ const AITools = () => {
             <Cpu size={10} className="text-[#FB7185]" />
             <span className="text-[8px] font-black uppercase tracking-[0.3em] text-[#FB7185]">Neural Terminal Sync</span>
           </div>
-          <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-[#F1F5F9] mb-3 uppercase animate-in fade-in slide-in-from-left-10 duration-1000 delay-300 leading-none">
+          <h1 className="text-xl md:text-3xl font-black tracking-tighter text-[#F1F5F9] mb-3 uppercase animate-in fade-in slide-in-from-left-10 duration-1000 delay-300 leading-none">
             Finance <span className="text-transparent bg-clip-text bg-gradient-to-r from-rose-400 via-rose-500 to-rose-600">Chatbot</span>
           </h1>
           <p className="text-[#94A3B8] text-[13px] max-w-2xl font-medium leading-relaxed animate-in fade-in slide-in-from-bottom-6 duration-1000 delay-700 opacity-80">

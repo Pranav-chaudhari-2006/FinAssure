@@ -371,7 +371,7 @@ const Investments = () => {
             <Sparkles size={10} className="text-cyan-400" />
             <span className="text-[8px] font-black uppercase tracking-[0.3em] text-cyan-400">Institutional Wealth Console</span>
           </div>
-          <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase leading-none mb-3">
+          <h1 className="text-xl md:text-3xl font-black tracking-tighter text-white uppercase leading-none mb-3">
             INVESTMENT <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 to-indigo-500">DECK</span>
           </h1>
           <p className="text-slate-500 text-[13px] max-w-2xl font-medium leading-relaxed opacity-80">

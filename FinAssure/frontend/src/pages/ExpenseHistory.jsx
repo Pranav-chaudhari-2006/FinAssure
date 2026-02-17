@@ -129,7 +129,7 @@ const ExpenseHistory = () => {
                             <History size={10} className="text-purple-400" />
                             <span className="text-[8px] font-black uppercase tracking-[0.3em] text-purple-400">Archival Intelligence</span>
                         </div>
-                        <h1 className="text-4xl md:text-5xl font-black tracking-tighter text-white uppercase leading-none">
+                        <h1 className="text-xl md:text-3xl font-black tracking-tighter text-white uppercase leading-none">
                             EXPENSE <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-fuchsia-500">HISTORY</span>
                         </h1>
                         <p className="text-slate-500 text-sm mt-4 max-w-xl font-medium leading-relaxed">

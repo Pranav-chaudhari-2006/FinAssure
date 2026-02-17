@@ -487,8 +487,8 @@ const Portfolio = () => {
                 Synced: {lastUpdated.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}
               </p>
             </div>
-            <h1 className="text-2xl md:text-4xl font-black text-white tracking-tighter uppercase leading-none">
-              PORTFOLIO <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#6366f1] to-[#a855f7]">TRACKER</span>
+            <h1 className="text-xl md:text-3xl font-black text-white tracking-tighter uppercase leading-none">
+              PORTFOLIO <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-500">MANAGEMENT</span>
             </h1>
           </div>
           <div className="flex flex-wrap gap-3 items-center w-full md:w-auto">

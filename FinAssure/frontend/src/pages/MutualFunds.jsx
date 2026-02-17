@@ -110,7 +110,7 @@ const MutualFunds = () => {
                 {/* Header */}
                 <div className="flex justify-between items-center mb-8">
                     <div>
-                        <h1 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600">
+                        <h1 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600 uppercase tracking-tighter">
                             Mutual Funds Tracker
                         </h1>
                         <p className="text-gray-500 mt-1">Track NAV updates for your favorite mutual funds</p>

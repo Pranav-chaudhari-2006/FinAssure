@@ -255,7 +255,7 @@ const Loans = () => {
             <Star size={14} className="text-[#22c55e]" />
             <span className="text-[9px] font-black uppercase tracking-[0.2em] text-[#22c55e]">Institutional Lending Desk</span>
           </div>
-          <h1 className="text-3xl md:text-4xl font-black tracking-tight text-[#F1F5F9] mb-2 uppercase">Loan Management</h1>
+          <h1 className="text-xl md:text-3xl font-black tracking-tight text-[#F1F5F9] mb-2 uppercase">Loan Management</h1>
           <p className="text-[#94A3B8] text-sm max-w-xl font-medium leading-relaxed">
             Find the best loan rates and calculate SMART EMI with institutional-grade risk models.
           </p>

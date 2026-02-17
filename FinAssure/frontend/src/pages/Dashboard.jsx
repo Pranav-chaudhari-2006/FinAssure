@@ -482,7 +482,7 @@ const Dashboard = () => {
                             <Sparkles size={10} className="text-orange-400" />
                             <span className="text-[11px] font-black uppercase tracking-[0.3em] text-orange-400">FinAssure Executive Overview</span>
                         </div>
-                        <h1 className="text-2xl md:text-4xl font-black tracking-tighter text-white uppercase leading-none mb-3">
+                        <h1 className="text-xl md:text-3xl font-black tracking-tighter text-white uppercase leading-none mb-3">
                             EXECUTIVE <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-500">DASHBOARD</span>
                         </h1>
                         <p className="text-slate-400 text-[13px] max-w-2xl font-medium leading-relaxed">

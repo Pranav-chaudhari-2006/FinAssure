@@ -197,7 +197,7 @@ const Reminders = () => {
                 <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94A3B8]">SYSTEM ONLINE</span>
               </div>
               <div>
-                <h1 className="text-3xl md:text-4xl font-black tracking-tight uppercase leading-none flex items-baseline gap-3">
+                <h1 className="text-xl md:text-3xl font-black tracking-tight uppercase leading-none flex items-baseline gap-3">
                   <span className="text-white">REMINDERS</span>
                   <span className="text-[#94A3B8] text-2xl md:text-3xl">& ALERTS</span>
                 </h1>
