@@ -480,7 +480,7 @@ const Dashboard = () => {
                     <div className="mb-8 flex flex-col items-start animate-in fade-in slide-in-from-left-6 duration-1000 w-full">
                         <div className="mb-3 flex items-center gap-2 bg-orange-500/10 px-2 py-0.5 rounded-full border border-orange-500/20">
                             <Sparkles size={10} className="text-orange-400" />
-                            <span className="text-[11px] font-black uppercase tracking-[0.3em] text-orange-400">FinAssure Executive Overview</span>
+                            <span className="text-[8px] font-black uppercase tracking-[0.3em] text-orange-400">FinAssure Executive Overview</span>
                         </div>
                         <h1 className="text-xl md:text-3xl font-black tracking-tighter text-white uppercase leading-none mb-3">
                             EXECUTIVE <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-amber-500">DASHBOARD</span>

@@ -167,8 +167,12 @@ const Income = () => {
                             <Link to="/dashboard" className="p-2 hover:bg-white/5 rounded-full transition-colors">
                                 <ArrowLeft size={20} className="text-slate-400" />
                             </Link>
-                            <h1 className="text-2xl md:text-3xl font-black text-white tracking-tighter capitalize">Income Pulse</h1>
+                            <div className="flex items-center gap-2 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20 w-fit">
+                                <Sparkles size={10} className="text-emerald-400" />
+                                <span className="text-[8px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Liquidity Index</span>
+                            </div>
                         </div>
+                        <h1 className="text-2xl md:text-3xl font-black text-white tracking-tighter capitalize ml-12">Income Pulse</h1>
                         <p className="text-slate-400 ml-12 text-sm font-medium tracking-tight">"Orchestrate your cash flow systems with precision."</p>
                     </div>
                     <div className="flex gap-2 w-full md:w-auto">

@@ -194,7 +194,7 @@ const Reminders = () => {
             <div className="space-y-4 animate-in fade-in slide-in-from-left-6 duration-1000">
               <div className="flex items-center gap-2 pill-badge px-3 py-1 rounded-full w-fit">
                 <Wifi size={12} className="text-slate-400 animate-pulse" />
-                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94A3B8]">SYSTEM ONLINE</span>
+                <span className="text-[8px] font-black uppercase tracking-[0.3em] text-[#94A3B8]">SYSTEM ONLINE</span>
               </div>
               <div>
                 <h1 className="text-xl md:text-3xl font-black tracking-tight uppercase leading-none flex items-baseline gap-3">

@@ -356,7 +356,7 @@ const Expenses = () => {
           <div>
             <div className="mb-3 flex items-center gap-2 bg-emerald-500/5 px-2 py-0.5 rounded-full border border-emerald-500/10 w-fit">
               <Sparkles size={10} className="text-emerald-400" />
-              <span className="text-[11px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Intelligence Unit</span>
+              <span className="text-[8px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Intelligence Unit</span>
             </div>
             <h1 className="text-xl md:text-3xl font-black tracking-tighter text-white uppercase leading-none mb-3">
               EXPENSE <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-500">TRACKER</span>

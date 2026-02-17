@@ -110,6 +110,10 @@ const MutualFunds = () => {
                 {/* Header */}
                 <div className="flex justify-between items-center mb-8">
                     <div>
+                        <div className="mb-3 flex items-center gap-2 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20 w-fit">
+                            <Sparkles size={10} className="text-purple-400" />
+                            <span className="text-[8px] font-black uppercase tracking-[0.3em] text-purple-400">Institutional Fund Surveillance</span>
+                        </div>
                         <h1 className="text-2xl md:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-pink-600 uppercase tracking-tighter">
                             Mutual Funds Tracker
                         </h1>

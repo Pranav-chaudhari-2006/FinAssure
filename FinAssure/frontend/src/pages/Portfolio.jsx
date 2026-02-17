@@ -481,7 +481,7 @@ const Portfolio = () => {
             <div className="flex items-center gap-3 mb-3">
               <div className="flex items-center gap-2 px-2 py-0.5 bg-indigo-500/10 rounded-full border border-indigo-500/20">
                 <Cpu size={10} className="text-indigo-400" />
-                <span className="text-[8px] font-bold text-indigo-400 uppercase tracking-[0.2em]">{loading ? "Syncing..." : "Live Connection"}</span>
+                <span className="text-[8px] font-black uppercase tracking-[0.3em] text-indigo-400">{loading ? "Syncing..." : "Live Connection"}</span>
               </div>
               <p className="text-slate-500 text-[9px] font-bold uppercase tracking-wider opacity-60">
                 Synced: {lastUpdated.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })}

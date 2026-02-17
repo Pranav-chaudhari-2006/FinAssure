@@ -147,7 +147,7 @@ const News = () => {
         <div className="mb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="animate-in fade-in slide-in-from-left duration-700">
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2 py-0.5 bg-[#F59E0B]/10 text-[#F59E0B] text-[9px] font-bold rounded-full border border-[#F59E0B]/20 uppercase tracking-widest">
+              <span className="px-2 py-0.5 bg-[#F59E0B]/10 text-[#F59E0B] text-[8px] font-black uppercase tracking-[0.3em] rounded-full border border-[#F59E0B]/20">
                 Daily Intelligence
               </span>
             </div>

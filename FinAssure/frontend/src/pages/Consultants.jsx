@@ -146,7 +146,7 @@ const Consultants = () => {
         <div className="mb-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-[#F8FAFC]">
           <div className="animate-in fade-in slide-in-from-left duration-700">
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2 py-0.5 bg-[#FFB38E]/10 text-[#FFB38E] text-[9px] font-bold rounded-full border border-[#FFB38E]/20 uppercase tracking-widest">
+              <span className="px-2 py-0.5 bg-[#FFB38E]/10 text-[#FFB38E] text-[8px] font-black uppercase tracking-[0.3em] rounded-full border border-[#FFB38E]/20">
                 Mentoring Hub
               </span>
             </div>

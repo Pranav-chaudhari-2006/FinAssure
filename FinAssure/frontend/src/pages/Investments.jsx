@@ -741,12 +741,13 @@ const Investments = () => {
                           <h4 className="text-2xl font-black text-white tracking-widest leading-none">₹{curr.price?.toFixed(2)}</h4>
                         </div>
                         <div className="flex flex-col items-end gap-1">
-                          <div className={`p-1.5 rounded-lg shadow-2xl transition-all duration-500 ${curr.trend === 'up' ? 'bg-emerald-500/10 text-emerald-400 animate-bounce shadow-emerald-500/20' :
-                            'bg-rose-500/10 text-rose-400 animate-pulse shadow-rose-500/20'
+                          <div className={`flex items-center gap-2 px-2 py-1 rounded-lg shadow-2xl transition-all duration-500 ${curr.trend === 'up' ? 'bg-emerald-500/10 text-emerald-400 shadow-emerald-500/20' :
+                            'bg-rose-500/10 text-rose-400 shadow-rose-500/20'
                             }`}>
-                            {curr.trend === 'up' ? <TrendingUp size={20} /> : <TrendingDown size={20} />}
+                            {curr.trend === 'up' ? <TrendingUp size={16} /> : <TrendingDown size={16} />}
+                            <span className="text-[10px] font-black">{curr.change >= 0 ? '+' : ''}{curr.change?.toFixed(2)}%</span>
                           </div>
-                          <span className={`text-[9px] font-extrabold tracking-widest uppercase ${curr.trend === 'up' ? 'text-emerald-400' : 'text-rose-400'
+                          <span className={`text-[9px] font-extrabold tracking-widest uppercase opacity-60 ${curr.trend === 'up' ? 'text-emerald-400' : 'text-rose-400'
                             }`}>{curr.symbol}</span>
                         </div>
                       </div>
