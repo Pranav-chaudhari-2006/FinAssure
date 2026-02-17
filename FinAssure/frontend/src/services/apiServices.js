@@ -295,8 +295,10 @@ export const recurringAPI = {
 };
 
 const getSafeEnv = (key) => {
-  const val = (process.env[key] || process.env[`REACT_APP_${key}`] || "").trim();
-  return val;
+  const primary = (process.env[key] || process.env[`REACT_APP_${key}`] || "").trim();
+  if (primary && primary !== 'false' && primary !== 'undefined') return primary;
+  const secondary = (process.env[key + '_G'] || process.env[`REACT_APP_${key}_G`] || "").trim();
+  return secondary;
 };
 
 // Diagnostic: Log which keys are visible (censored)
@@ -661,8 +663,8 @@ export const aiAPI = {
 
 export const financialDataAPI = {
   // Twelve Data API Key
-  twelveDataKey: process.env.REACT_APP_TWELVEDATA_API_KEY,
-  commoditiesKey: process.env.REACT_APP_COMMODITIES_API_KEY,
+  twelveDataKey: getSafeEnv('TWELVEDATA_API_KEY'),
+  commoditiesKey: getSafeEnv('COMMODITIES_API_KEY'),
 
   getMFNAV: async (schemeCode) => {
     try {
@@ -726,7 +728,7 @@ export const financialDataAPI = {
       }
 
       // Fallback: Twelve Data (if Tradient fails or returns 404)
-      const twelveKey = process.env.REACT_APP_TWELVEDATA_API_KEY;
+      const twelveKey = getSafeEnv('TWELVEDATA_API_KEY');
       if (twelveKey) {
         console.log("[Stock Search] Falling back to Twelve Data...");
         const res = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(query)}&apikey=${twelveKey}`);
@@ -838,7 +840,7 @@ export const financialDataAPI = {
       // Helper for mock delta (until user upgrades to premium historical API)
       const mockD = (p) => (Math.sin(p) * 2.5);
 
-      const comKey = process.env.REACT_APP_COMMODITIES_API_KEY;
+      const comKey = getSafeEnv('COMMODITIES_API_KEY');
       if (comKey) {
         const endpoints = [
           `https://api.commoditypriceapi.com/v1/latest?access_key=${comKey}&base=USD&symbols=XAU,XAG,XPT,PA,XCU,OIL,NG`,
@@ -864,7 +866,7 @@ export const financialDataAPI = {
         }
       }
 
-      const fmpKey = process.env.REACT_APP_FMP_API_KEY;
+      const fmpKey = getSafeEnv('FMP_API_KEY');
       if (fmpKey) {
         const response = await axios.get(`https://financialmodelingprep.com/api/v3/quote/GCUSD,SIUSD,PLUSD,HGUSD,CLUSD,NGUSD?apikey=${fmpKey}`);
         const data = response.data;
@@ -897,7 +899,7 @@ export const financialDataAPI = {
   getExchangeRate: async () => {
     try {
       // 1. Primary: exchangerate.host (User provided key)
-      const hostKey = process.env.REACT_APP_EXCHANGERATE_HOST_KEY;
+      const hostKey = getSafeEnv('EXCHANGERATE_HOST_KEY');
       if (hostKey) {
         const response = await axios.get(`http://api.exchangerate.host/live?access_key=${hostKey}&currencies=INR&source=USD&format=1`);
         if (response.data?.success && response.data.quotes?.USDINR) {
@@ -906,7 +908,7 @@ export const financialDataAPI = {
       }
 
       // 2. Secondary: API Ninjas
-      const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY;
+      const ninjasKey = getSafeEnv('API_NINJAS_KEY');
       if (ninjasKey) {
         const response = await axios.get('https://api.api-ninjas.com/v1/exchangerate?pair=USD_INR', {
           headers: { 'X-Api-Key': ninjasKey }
@@ -931,7 +933,7 @@ export const financialDataAPI = {
 
   getHistoricalCrypto: async (id) => {
     try {
-      const apiKey = process.env.REACT_APP_COINGECKO_API_KEY;
+      const apiKey = getSafeEnv('COINGECKO_API_KEY');
       // Using 1 day range for intraday granularity as requested by user
       const res = await axios.get(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=1&x_cg_demo_api_key=${apiKey}`);
       if (res.data && res.data.prices) {
@@ -1138,7 +1140,7 @@ export const financialDataAPI = {
     try {
       if (!symbol) return { symbol: 'UNKNOWN', price: 0 };
       const cleanSymbol = symbol.toLowerCase().trim();
-      const apiKey = process.env.REACT_APP_COINGECKO_API_KEY;
+      const apiKey = getSafeEnv('COINGECKO_API_KEY');
 
       console.log(`[Neural Crypto] Syncing live price for: ${cleanSymbol}`);
       const response = await axios.get(`https://api.coingecko.com/api/v3/simple/price?ids=${cleanSymbol}&vs_currencies=usd&include_24hr_change=true&x_cg_demo_api_key=${apiKey}`, { timeout: 8000 });
@@ -1163,7 +1165,7 @@ export const financialDataAPI = {
   },
   getTrendingCrypto: async () => {
     try {
-      const apiKey = process.env.REACT_APP_COINGECKO_API_KEY;
+      const apiKey = getSafeEnv('COINGECKO_API_KEY');
       const res = await axios.get(`https://api.coingecko.com/api/v3/search/trending?x_cg_demo_api_key=${apiKey}`, { timeout: 8000 });
       if (res.data && res.data.coins) {
         return res.data.coins.slice(0, 10).map(c => ({
@@ -1206,8 +1208,8 @@ export const financialDataAPI = {
   },
   getNews: async () => {
     console.log("[Neural News] Aggregating multi-source intelligence...");
-    const marketAuxKey = process.env.REACT_APP_NEWS_API_KEY_1;
-    const apiTubeKey = process.env.REACT_APP_APITUBE_KEY;
+    const marketAuxKey = getSafeEnv('NEWS_API_KEY_1');
+    const apiTubeKey = getSafeEnv('APITUBE_KEY');
     const newsDataKey = process.env.REACT_APP_NEWSDATA_API_KEY;
 
     const allNews = [];
@@ -1275,7 +1277,7 @@ export const financialDataAPI = {
     }
 
     // Source 4: Finnhub (Institutional Fallback)
-    const finnhubKey = process.env.REACT_APP_NEWS_API_KEY_2;
+    const finnhubKey = getSafeEnv('NEWS_API_KEY_2');
     if (finnhubKey && finnhubKey !== 'undefined') {
       sourcePromises.push(
         axios.get(`https://finnhub.io/api/v1/news?category=general&token=${finnhubKey}`)

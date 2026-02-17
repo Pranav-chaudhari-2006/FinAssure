@@ -6,7 +6,9 @@ import axios from 'axios';
  * Models: GPT-4, Claude 3, Gemini Pro, Mistral, DeepSeek
  */
 
-const OPENROUTER_API_KEY = process.env.REACT_APP_OPENROUTER_API_KEY;
+const OPENROUTER_API_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY && process.env.REACT_APP_OPENROUTER_API_KEY !== 'undefined')
+    ? process.env.REACT_APP_OPENROUTER_API_KEY
+    : process.env.REACT_APP_OPENROUTER_API_KEY_G;
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
 // Model priorities (best to cheapest, with fallbacks)

@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button';
 import { TrendingUp, Shield, Zap, PieChart, Target, BookOpen, Wallet, CreditCard, BarChart3, Lock, Globe, Mail, Github, Linkedin, Users, Swords, Rocket } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Logo from '../components/Logo';
+import BitcoinLoader from '../components/BitcoinLoader';
 
 // --- Custom CSS for High-Performance 3D Interactions ---
 const customStyles = `
@@ -359,9 +360,7 @@ const Landing = () => {
     }, []);
 
     if (isRedirecting) return (
-        <div className="min-h-screen bg-[#020617] flex items-center justify-center">
-            <div className="w-8 h-8 border-t-2 border-l-2 border-purple-500 rounded-full animate-spin"></div>
-        </div>
+        <BitcoinLoader text="VERIFYING SECURITY TOKENS..." />
     );
 
     return (
