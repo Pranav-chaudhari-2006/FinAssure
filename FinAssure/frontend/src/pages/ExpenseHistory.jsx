@@ -139,7 +139,7 @@ const ExpenseHistory = () => {
 
                     <div className="purple-glass-card px-8 py-6 rounded-[2rem] text-right">
                         <p className="text-slate-400 text-xs font-black uppercase tracking-widest mb-1">Lifetime Expenditure</p>
-                        <p className="text-white text-4xl font-black">₹{Number(totalHistoryAmount).toLocaleString('en-IN')}</p>
+                        <p className="text-white text-2xl font-black">₹{Number(totalHistoryAmount).toLocaleString('en-IN')}</p>
                     </div>
                 </div>
 

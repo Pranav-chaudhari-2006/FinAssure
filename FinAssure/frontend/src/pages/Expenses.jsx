@@ -407,7 +407,7 @@ const Expenses = () => {
                 <p className="text-slate-400 font-medium text-sm mb-2 uppercase tracking-wider">
                   {filterCategory === 'all' ? 'Filtered Total' : `${filterCategory} Total`}
                 </p>
-                <div className="text-white text-4xl font-bold tracking-tight mb-2">
+                <div className="text-white text-2xl font-bold tracking-tight mb-2">
                   ₹{Number(filteredTotal).toLocaleString('en-IN')}
                 </div>
 
@@ -465,7 +465,7 @@ const Expenses = () => {
             <div className="relative z-10 flex justify-between items-start">
               <div>
                 <p className="text-slate-400 font-medium text-sm mb-2">Total Lifetime Expenses</p>
-                <div className="text-white text-4xl font-bold tracking-tight">₹{Number(totalExpenses).toLocaleString('en-IN')}</div>
+                <div className="text-white text-2xl font-bold tracking-tight">₹{Number(totalExpenses).toLocaleString('en-IN')}</div>
                 <p className="text-slate-500 text-xs mt-2 font-medium bg-slate-800/50 inline-block px-2 py-1 rounded-lg border border-slate-700/50">All Time</p>
               </div>
               <div className="flex flex-col items-center gap-2">
