@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { CacheProvider } from './contexts/CacheContext';
 import { Toaster } from './components/ui/toaster';
 import BitcoinLoader from './components/BitcoinLoader';
+import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 
 // Pages
@@ -136,6 +137,7 @@ function App() {
       <CacheProvider>
         <AuthProvider>
           <AppContent />
+          <Analytics />
         </AuthProvider>
       </CacheProvider>
     </Router>

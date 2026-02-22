@@ -309,11 +309,37 @@ console.log('[Neural Link] System Handshake:', {
 });
 
 export const aiAPI = {
-  fileToBase64: (file) => new Promise((resolve, reject) => {
+  compressImage: (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = error => reject(error);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target.result;
+      img.onload = () => {
+        const elem = document.createElement('canvas');
+        const MAX_WIDTH = 800; // Limit width to 800px to keep payload small
+        let width = img.width;
+        let height = img.height;
+
+        if (width > MAX_WIDTH) {
+          height = Math.round(height * (MAX_WIDTH / width));
+          width = MAX_WIDTH;
+        }
+
+        elem.width = width;
+        elem.height = height;
+        const ctx = elem.getContext('2d');
+        // Fill white background for transparent images (e.g. PNGs) to avoid black backgrounds
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+
+        // Compress to JPEG with 0.6 quality
+        resolve(elem.toDataURL('image/jpeg', 0.6));
+      };
+      img.onerror = (error) => reject(error);
+    };
+    reader.onerror = (error) => reject(error);
   }),
   callOpenRouter: async (messages, modelType = 'general', responseFormat = null) => {
     const OR_KEY = getSafeEnv('OPENROUTER_API_KEY');
@@ -551,8 +577,9 @@ export const aiAPI = {
   scanReceipt: async (file) => {
     console.log("[Neural Scan] Initiating 3-Layer Scanning System...");
     try {
-      const base64Image = await aiAPI.fileToBase64(file);
-      const formattedImage = base64Image.startsWith('data:') ? base64Image : `data:image/jpeg;base64,${base64Image}`;
+      // Compress image to avoid 413 Payload Too Large errors
+      const base64Image = await aiAPI.compressImage(file);
+      const formattedImage = base64Image; // Compressed image is already a data URL
       const categories = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Education", "Others", "Groceries", "Rent", "Utilities"];
 
       // --- LAYER 1: INITIAL EXTRACTION ---

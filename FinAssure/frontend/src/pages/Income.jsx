@@ -4,7 +4,7 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Switch } from '../components/ui/switch';
 import DashboardLayout from '../components/DashboardLayout';
-import { Plus, TrendingUp, Calendar as CalendarIcon, Trash2, ArrowLeft, RefreshCw } from 'lucide-react';
+import { Plus, TrendingUp, Calendar as CalendarIcon, Trash2, ArrowLeft, RefreshCw, Sparkles } from 'lucide-react';
 import { incomeAPI, recurringAPI } from '../services/apiServices';
 import { toast } from '../hooks/use-toast';
 import { Link } from 'react-router-dom';
