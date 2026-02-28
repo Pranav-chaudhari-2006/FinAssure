@@ -21,15 +21,15 @@ const transporter = nodemailer.createTransport({
 
 /**
  * Priority Logic for Deadlines:
- * High: 5-6 days before
- * Medium: 3-4 days before
- * Low: 2-3 days before
+ * High: 6 days before
+ * Medium: 4 days before
+ * Low: 3 days before
  */
 const getPriorityLeadDays = (priority) => {
   switch (priority) {
-    case 'High': return 7; // Full week countdown
-    case 'Medium': return 5;
-    case 'Low': return 3;
+    case 'High': return 6; // 6 days countdown
+    case 'Medium': return 4; // 4 days countdown
+    case 'Low': return 3; // 3 days countdown
     default: return 3;
   }
 };

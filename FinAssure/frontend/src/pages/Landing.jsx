@@ -249,7 +249,6 @@ const customStyles = `
 const TimelineFeatures = () => {
     const checkpointRefs = useRef([]);
     const containerRef = useRef(null);
-    const [glowingIndex, setGlowingIndex] = useState(-1);
 
     const features = [
         { icon: <PieChart size={32} />, title: "Expense Tracking", desc: "Visualize spending with interactive charts.", color: "text-purple-400", border: "border-purple-500/30", glow: "#a855f7" },
@@ -265,28 +264,47 @@ const TimelineFeatures = () => {
     ];
 
     useEffect(() => {
-        const animationDuration = 8000; // 8 seconds to match CSS animation
-        const totalCheckpoints = features.length;
+        let raf;
+        const glowingStates = new Array(features.length).fill(false);
 
-        // Calculate when each checkpoint should glow
-        const glowSequence = () => {
-            features.forEach((_, index) => {
-                const delay = (animationDuration / totalCheckpoints) * index;
-                setTimeout(() => {
-                    setGlowingIndex(index);
-                    setTimeout(() => setGlowingIndex(-1), 600); // Match checkpoint-pulse duration
-                }, delay);
+        const checkIntersections = () => {
+            const follower = document.querySelector('.dragon-follower');
+            if (!follower) {
+                raf = requestAnimationFrame(checkIntersections);
+                return;
+            }
+
+            const followerRect = follower.getBoundingClientRect();
+            // Calculate center point of the traveling bubble
+            const followerY = followerRect.top + followerRect.height / 2;
+
+            checkpointRefs.current.forEach((el, index) => {
+                if (!el) return;
+                const rect = el.getBoundingClientRect();
+                const elementY = rect.top + rect.height / 2;
+
+                // Check distance between bubble center and checkpoint center
+                const distance = Math.abs(followerY - elementY);
+
+                // If within 40px (the bubble is passing right over it)
+                if (distance < 40 && !glowingStates[index]) {
+                    glowingStates[index] = true;
+                    el.classList.add('checkpoint-glow');
+
+                    // Remove glow after strictly 600ms (duration of the pulse animation)
+                    setTimeout(() => {
+                        glowingStates[index] = false;
+                        if (el) el.classList.remove('checkpoint-glow');
+                    }, 600);
+                }
             });
+
+            raf = requestAnimationFrame(checkIntersections);
         };
 
-        // Start the sequence
-        glowSequence();
-
-        // Repeat the sequence
-        const interval = setInterval(glowSequence, animationDuration);
-
-        return () => clearInterval(interval);
-    }, []);
+        raf = requestAnimationFrame(checkIntersections);
+        return () => cancelAnimationFrame(raf);
+    }, [features.length]);
 
     return (
         <div ref={containerRef} className="space-y-6 relative z-10">
@@ -308,7 +326,7 @@ const TimelineFeatures = () => {
                     {/* Central Node (Bubble Point) */}
                     <div
                         ref={el => checkpointRefs.current[i] = el}
-                        className={`checkpoint-node hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#020617] border border-purple-500/20 items-center justify-center z-25 shadow-[0_0_8px_rgba(168,85,247,0.1)] pointer-events-none ${glowingIndex === i ? 'checkpoint-glow' : ''}`}
+                        className={`checkpoint-node hidden lg:flex absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-[#020617] border border-purple-500/20 items-center justify-center z-25 shadow-[0_0_8px_rgba(168,85,247,0.1)] pointer-events-none`}
                     >
                         <div className="w-1.5 h-1.5 rounded-full bg-purple-500 shadow-[0_0_6px_#a855f7]"></div>
                     </div>
