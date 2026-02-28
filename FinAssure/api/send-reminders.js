@@ -1,6 +1,14 @@
 const { sendReminderEmails } = require('../backend/emailReminderTask');
 
 module.exports = async (req, res) => {
+    // SECURITY: Only allow Vercel's Cron scheduler to trigger this endpoint
+    // This requires setting CRON_SECRET in Vercel environment variables
+    const authHeader = req.headers.authorization;
+    if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+        console.warn('[CRON] Unauthorized hit detected.');
+        return res.status(401).json({ success: false, message: 'Unauthorized execution attempt' });
+    }
+
     console.log('[CRON] Automated Neural Broadcast Sequence Initiated via Vercel Edge.');
 
     try {

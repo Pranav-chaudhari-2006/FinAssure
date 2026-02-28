@@ -77,8 +77,11 @@ async function sendReminderEmails() {
 
     const profileMap = (profiles || []).reduce((acc, p) => ({ ...acc, [p.id]: p }), {});
 
+    // 1. Get exact current UTC time
     const today = new Date();
-    today.setHours(0, 0, 0, 0);
+
+    // 2. Normalize "Today" to strictly be UTC midnight (00:00:00)
+    const normalizedToday = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
 
     let sentCount = 0;
     for (const reminder of reminders) {
@@ -90,11 +93,14 @@ async function sendReminderEmails() {
         continue;
       }
 
-      const dueDate = new Date(reminder.due_date);
-      dueDate.setHours(0, 0, 0, 0);
+      // 3. Parse Database Date string and strictly normalize it to UTC midnight (00:00:00)
+      const parsedDueDate = new Date(reminder.due_date);
+      const normalizedDueDate = new Date(Date.UTC(parsedDueDate.getUTCFullYear(), parsedDueDate.getUTCMonth(), parsedDueDate.getUTCDate()));
 
-      const diffTime = dueDate.getTime() - today.getTime();
-      const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24)); // Use round for timezone safety
+      // 4. Calculate Difference purely on UTC ticks (no local offsets interfering)
+      const diffTime = normalizedDueDate.getTime() - normalizedToday.getTime();
+      const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
+
       const leadDays = getPriorityLeadDays(reminder.priority);
 
       /**
