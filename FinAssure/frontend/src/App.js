@@ -3,7 +3,7 @@ import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-d
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CacheProvider } from './contexts/CacheContext';
 import { Toaster } from './components/ui/toaster';
-import BitcoinLoader from './components/BitcoinLoader';
+import AppLoader from './components/AppLoader';
 import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 
@@ -47,19 +47,19 @@ const ProtectedRoute = ({ children }) => {
 // Global App Loader Wrapper
 const AppContent = () => {
   const [initialLoad, setInitialLoad] = useState(() => {
-    // Use localStorage instead of sessionStorage to persist across tab switches
-    // This prevents the loader from showing again when switching tabs
-    return !localStorage.getItem('appVisited');
+    // Show loader only once per browser session
+    // This ensures it's seen when first entering the website
+    return !sessionStorage.getItem('appVisited');
   });
 
   useEffect(() => {
     if (initialLoad) {
-      // First visit - show full 2.5s animation
+      // First visit - show full 4s animation
       const timer = setTimeout(() => {
         setInitialLoad(false);
-        // Use localStorage to persist across tab switches and minimize/restore
-        localStorage.setItem('appVisited', 'true');
-      }, 2500);
+        // Use sessionStorage so it only triggers once per tab session
+        sessionStorage.setItem('appVisited', 'true');
+      }, 4000);
       return () => clearTimeout(timer);
     }
   }, [initialLoad]);
@@ -96,7 +96,7 @@ const AppContent = () => {
   }, []);
 
   if (initialLoad) {
-    return <BitcoinLoader text="INITIALIZING FINASSURE..." />;
+    return <AppLoader text="INITIALIZING FINASSURE..." />;
   }
 
   return (

@@ -10,7 +10,7 @@ const Logo = ({ size = 56, className = "" }) => {
                     style={{ width: size, height: size }}
                 ></div>
                 <img
-                    src="/logo.png"
+                    src="/logo.jpg"
                     alt="FinAssure Logo"
                     className="relative object-cover rounded-full border border-purple-500/30 p-1"
                     style={{

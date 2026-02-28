@@ -152,7 +152,7 @@ const DashboardLayout = ({ children }) => {
             <div className="relative">
               <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-purple-900/20 rounded-full blur-sm"></div>
               <img
-                src="/logo.png"
+                src="/logo.jpg"
                 alt="FinAssure Logo"
                 className="relative w-10 h-10 object-cover rounded-full border border-purple-500/30 p-1"
                 style={{
@@ -185,7 +185,7 @@ const DashboardLayout = ({ children }) => {
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-purple-900/20 rounded-full blur-md"></div>
                 <img
-                  src="/logo.png"
+                  src="/logo.jpg"
                   alt="FinAssure Logo"
                   className="relative w-14 h-14 object-cover rounded-full border border-purple-500/30 p-1"
                   style={{

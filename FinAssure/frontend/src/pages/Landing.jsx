@@ -4,7 +4,7 @@ import { Button } from '../components/ui/button';
 import { TrendingUp, Shield, Zap, PieChart, Target, BookOpen, Wallet, CreditCard, BarChart3, Lock, Globe, Mail, Github, Linkedin, Users, Swords, Rocket } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Logo from '../components/Logo';
-import BitcoinLoader from '../components/BitcoinLoader';
+import AppLoader from '../components/AppLoader';
 
 // --- Custom CSS for High-Performance 3D Interactions ---
 const customStyles = `
@@ -360,7 +360,7 @@ const Landing = () => {
     }, []);
 
     if (isRedirecting) return (
-        <BitcoinLoader text="VERIFYING SECURITY TOKENS..." />
+        <AppLoader text="VERIFYING SECURITY TOKENS..." />
     );
 
     return (
@@ -381,7 +381,7 @@ const Landing = () => {
                             {/* Glow background for logo */}
                             <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-purple-900/20 rounded-full blur-md"></div>
                             <img
-                                src="/logo.png"
+                                src="/logo.jpg"
                                 alt="FinAssure Logo"
                                 className="relative w-14 h-14 object-cover rounded-full border border-purple-500/30 p-1"
                                 style={{

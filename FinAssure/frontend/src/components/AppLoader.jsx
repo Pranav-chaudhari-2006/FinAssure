@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 
 const logo = process.env.PUBLIC_URL + '/logo.jpg';
 
-const BitcoinLoader = () => {
+const AppLoader = () => {
     const [progress, setProgress] = useState(0);
     const [stepIndex, setStepIndex] = useState(0);
     const [fadeStep, setFadeStep] = useState(true);
@@ -18,7 +18,7 @@ const BitcoinLoader = () => {
     useEffect(() => {
         const interval = setInterval(() => {
             setProgress(prev => {
-                const next = prev + (100 / (2500 / 30));
+                const next = prev + (100 / (4000 / 30));
                 return next >= 100 ? 100 : next;
             });
         }, 30);
@@ -292,4 +292,4 @@ const BitcoinLoader = () => {
     );
 };
 
-export default BitcoinLoader;
+export default AppLoader;
