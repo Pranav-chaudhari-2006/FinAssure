@@ -171,7 +171,10 @@ const Register = () => {
       });
 
       // Small delay for UX
-      setTimeout(() => navigate('/dashboard'), 1000);
+      setTimeout(() => {
+        sessionStorage.setItem('justLoggedIn', 'true');
+        navigate('/dashboard');
+      }, 1000);
 
     } catch (error) {
       console.error('Registration error:', error);
@@ -183,6 +186,7 @@ const Register = () => {
 
   const handleSocialLogin = async (provider) => {
     try {
+      sessionStorage.setItem('justLoggedIn', 'true');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: { redirectTo: `${window.location.origin}/dashboard` }

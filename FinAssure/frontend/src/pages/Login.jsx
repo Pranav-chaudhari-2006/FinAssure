@@ -128,6 +128,7 @@ const Login = () => {
       localStorage.setItem('token', data.session.access_token);
       localStorage.setItem('finassure_user', JSON.stringify(data.user));
       sessionStorage.removeItem('hasShownReminders');
+      sessionStorage.setItem('justLoggedIn', 'true');
       toast({ title: 'Login Successful', description: 'Welcome back to FinAssure!' });
       navigate('/dashboard');
     } catch (error) {
@@ -140,6 +141,7 @@ const Login = () => {
 
   const handleSocialLogin = async (provider) => {
     try {
+      sessionStorage.setItem('justLoggedIn', 'true');
       const { error } = await supabase.auth.signInWithOAuth({
         provider: provider,
         options: { redirectTo: `${window.location.origin}/dashboard` }

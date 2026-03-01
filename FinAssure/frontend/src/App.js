@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { CacheProvider } from './contexts/CacheContext';
 import { Toaster } from './components/ui/toaster';
@@ -51,6 +51,16 @@ const AppContent = () => {
     // This ensures it's seen when first entering the website
     return !sessionStorage.getItem('appVisited');
   });
+
+  const location = useLocation();
+
+  // Trigger loader if we just logged in
+  useEffect(() => {
+    if (sessionStorage.getItem('justLoggedIn')) {
+      setInitialLoad(true);
+      sessionStorage.removeItem('justLoggedIn');
+    }
+  }, [location.pathname]);
 
   useEffect(() => {
     if (initialLoad) {
