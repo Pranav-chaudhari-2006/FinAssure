@@ -6,6 +6,7 @@ const AppLoader = () => {
     const [progress, setProgress] = useState(0);
     const [stepIndex, setStepIndex] = useState(0);
     const [fadeStep, setFadeStep] = useState(true);
+    const [isFadingOut, setIsFadingOut] = useState(false);
 
     const steps = [
         'Connecting to cloud...',
@@ -19,7 +20,11 @@ const AppLoader = () => {
         const interval = setInterval(() => {
             setProgress(prev => {
                 const next = prev + (100 / (4000 / 30));
-                return next >= 100 ? 100 : next;
+                if (next >= 100) {
+                    setIsFadingOut(true); // Trigger smooth CSS fade out
+                    return 100;
+                }
+                return next;
             });
         }, 30);
         return () => clearInterval(interval);
@@ -46,6 +51,8 @@ const AppLoader = () => {
             /* Black top-left → subtle purple bottom-right */
             background: 'linear-gradient(135deg, #000000 0%, #05010f 40%, #0d0020 70%, #160030 100%)',
             overflow: 'hidden',
+            opacity: isFadingOut ? 0 : 1,
+            transition: 'opacity 0.5s ease-in-out',
         }}>
 
             {/* ── Keyframes injected via <style> ── */}

@@ -54,12 +54,12 @@ const AppContent = () => {
 
   useEffect(() => {
     if (initialLoad) {
-      // First visit - show full 4s animation
+      // First visit - show full 4s animation + linger at 100% for 0.6s
       const timer = setTimeout(() => {
         setInitialLoad(false);
         // Use sessionStorage so it only triggers once per tab session
         sessionStorage.setItem('appVisited', 'true');
-      }, 4000);
+      }, 4600);
       return () => clearTimeout(timer);
     }
   }, [initialLoad]);
