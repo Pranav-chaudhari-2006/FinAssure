@@ -680,42 +680,74 @@ const Investments = () => {
                   ))}
                 </>
               ) : marketCategory === 'crypto' ? (
-                <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
-                  {marketData.trending.map(coin => (
-                    <TiltCard key={coin.id} depth={15} className="bg-[#0F172A] border border-white/5 rounded-2xl p-5 group hover:border-cyan-500/30 transition-all">
-                      <div className="flex items-center gap-3 mb-4">
-                        <img src={coin.thumb} alt={coin.name} className="w-8 h-8 rounded-full border border-white/10" />
-                        <div>
-                          <h4 className="text-[11px] font-black text-white uppercase tracking-tight">{coin.name}</h4>
-                          <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">{coin.symbol}</p>
-                        </div>
+                <div className="col-span-full">
+                  {marketData.trending.length === 0 ? (
+                    <div className="space-y-6">
+                      <div className="flex items-center gap-3 px-1">
+                        <div className="w-2 h-2 rounded-full bg-cyan-500 animate-pulse" />
+                        <p className="text-[10px] font-black text-cyan-500/70 uppercase tracking-[0.3em]">Syncing CoinGecko Trending Feed...</p>
                       </div>
-                      <div className="space-y-4">
-                        <div className="bg-black/40 p-3 rounded-xl border border-white/5">
-                          <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest mb-1">Market Rate</p>
-                          <div className="text-sm font-black text-white">
-                            {typeof coin.price === 'string' && (coin.price.includes('$') || coin.price.includes('₹')) ? coin.price : `$${coin.price}`}
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                        {[...Array(10)].map((_, i) => (
+                          <div key={i} className="bg-[#0F172A] border border-white/5 rounded-2xl p-5 space-y-4 animate-pulse">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-full bg-white/10" />
+                              <div className="space-y-1.5 flex-1">
+                                <div className="h-2.5 bg-white/10 rounded w-2/3" />
+                                <div className="h-2 bg-white/5 rounded w-1/3" />
+                              </div>
+                            </div>
+                            <div className="h-12 bg-black/40 rounded-xl border border-white/5" />
+                            <div className="h-2 bg-white/5 rounded w-full" />
+                            <div className="h-2 bg-white/5 rounded w-3/4" />
                           </div>
-                        </div>
-
-                        <div className="flex justify-between items-center text-[10px] font-bold">
-                          <span className="text-slate-500 uppercase">Cap Rank</span>
-                          <span className="text-cyan-400">#{coin.market_cap_rank || 'N/A'}</span>
-                        </div>
-
-                        <div className="flex justify-between items-center text-[10px] font-bold">
-                          <span className="text-slate-500 uppercase">24h Change</span>
-                          <div className={`flex items-center gap-1 ${coin.change >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                            {coin.change >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
-                            <span>{coin.change?.toFixed(2)}%</span>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+                      {marketData.trending.map(coin => (
+                        <TiltCard key={coin.id} depth={15} className="bg-[#0F172A] border border-white/5 rounded-2xl p-5 group hover:border-cyan-500/30 transition-all">
+                          <div className="flex items-center gap-3 mb-4">
+                            <img src={coin.thumb} alt={coin.name} className="w-8 h-8 rounded-full border border-white/10" />
+                            <div>
+                              <h4 className="text-[11px] font-black text-white uppercase tracking-tight">{coin.name}</h4>
+                              <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest">{coin.symbol}</p>
+                            </div>
                           </div>
-                        </div>
-                      </div>
-                      <div className="mt-4 pt-4 border-t border-white/5">
-                        <p className="text-[8px] text-slate-600 font-black uppercase tracking-[0.2em]">CoinGecko Trending</p>
-                      </div>
-                    </TiltCard>
-                  ))}
+                          <div className="space-y-4">
+                            <div className="bg-black/40 p-3 rounded-xl border border-white/5">
+                              <p className="text-[8px] text-slate-500 font-black uppercase tracking-widest mb-1">Market Rate</p>
+                              <div className="text-sm font-black text-white">
+                                {!coin.price || coin.price === 'N/A'
+                                  ? <span className="text-slate-600">Price N/A</span>
+                                  : typeof coin.price === 'string' && (coin.price.includes('$') || coin.price.includes('₹'))
+                                    ? coin.price
+                                    : `$${Number(coin.price).toLocaleString(undefined, { maximumFractionDigits: 4 })}`
+                                }
+                              </div>
+                            </div>
+
+                            <div className="flex justify-between items-center text-[10px] font-bold">
+                              <span className="text-slate-500 uppercase">Cap Rank</span>
+                              <span className="text-cyan-400">#{coin.market_cap_rank || 'N/A'}</span>
+                            </div>
+
+                            <div className="flex justify-between items-center text-[10px] font-bold">
+                              <span className="text-slate-500 uppercase">24h Change</span>
+                              <div className={`flex items-center gap-1 ${(coin.change || 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                {(coin.change || 0) >= 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
+                                <span>{(coin.change || 0).toFixed(2)}%</span>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="mt-4 pt-4 border-t border-white/5">
+                            <p className="text-[8px] text-slate-600 font-black uppercase tracking-[0.2em]">CoinGecko Trending</p>
+                          </div>
+                        </TiltCard>
+                      ))}
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="col-span-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

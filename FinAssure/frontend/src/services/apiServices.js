@@ -1211,7 +1211,7 @@ export const financialDataAPI = {
   },
   getBenchmarkRate: async () => {
     try {
-      const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY || '6mjtvdLEtHIYgFw4r0Co87ELnr9Guwj3qbtKJF0P';
+      const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
       const response = await axios.get('https://api.api-ninjas.com/v1/interestrate?name=India', {
         headers: { 'X-Api-Key': ninjasKey },
         timeout: 5000
@@ -1224,7 +1224,7 @@ export const financialDataAPI = {
   },
   getMortgageRates: async () => {
     try {
-      const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY || '6mjtvdLEtHIYgFw4r0Co87ELnr9Guwj3qbtKJF0P';
+      const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
       const response = await axios.get('https://api.api-ninjas.com/v1/mortgagerate', {
         headers: { 'X-Api-Key': ninjasKey },
         timeout: 5000
