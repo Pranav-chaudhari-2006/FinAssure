@@ -183,12 +183,6 @@ const Expenses = () => {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    const cached = useCache.getCache?.('financialInsights');
-    if (cached) {
-      setSavingsSuggestions(cached);
-      return;
-    }
-
     // Fetch suggestions if we don't have them yet
     if (savingsSuggestions.length === 0 && !loadingSuggestions && !modelsExhausted && expenses.length > 0) {
       console.log("[AI Insights] Triggering deep analysis...");
@@ -200,7 +194,6 @@ const Expenses = () => {
         reminders
       }).then(data => {
         if (data && data.length > 0) {
-          useCache.setCache?.('financialInsights', data);
           setSavingsSuggestions(data);
         }
         setLoadingSuggestions(false);
@@ -210,7 +203,7 @@ const Expenses = () => {
         setLoadingSuggestions(false);
       });
     }
-  }, [expenses?.length, incomes.length, portfolio.length, reminders.length, savingsSuggestions.length, loadingSuggestions, modelsExhausted, useCache]);
+  }, [expenses?.length, incomes.length, portfolio.length, reminders.length, savingsSuggestions.length, loadingSuggestions, modelsExhausted]);
 
   // Handlers
   const fetchRecurring = async () => {
@@ -597,7 +590,6 @@ const Expenses = () => {
                   size="icon"
                   disabled={loadingSuggestions}
                   onClick={() => {
-                    useCache.invalidateCache?.('financialInsights');
                     setSavingsSuggestions([]);
                     setLoadingSuggestions(true);
                     setModelsExhausted(false);
@@ -608,7 +600,6 @@ const Expenses = () => {
                       reminders
                     }).then(data => {
                       if (data && data.length > 0) {
-                        useCache.setCache?.('financialInsights', data);
                         setSavingsSuggestions(data);
                       }
                       setLoadingSuggestions(false);

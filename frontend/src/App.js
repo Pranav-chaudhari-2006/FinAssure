@@ -18,7 +18,6 @@ import Investments from './pages/Investments.jsx';
 import Portfolio from './pages/Portfolio.jsx';
 import News from './pages/News.jsx';
 import Settings from './pages/Settings';
-import SetupProxy from './setupProxy';
 import Reminders from './pages/Reminders';
 import Loans from './pages/Loans';
 import MutualFunds from './pages/MutualFunds';

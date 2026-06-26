@@ -25,7 +25,7 @@ import { Button } from '../components/ui/button';
 import DashboardLayout from '../components/DashboardLayout';
 import { mockUser } from '../mockData';
 import { supabase } from '../lib/supabase';
-import { expenseAPI, portfolioAPI, reminderAPI, financialDataAPI, incomeAPI } from '../services/apiServices';
+import { expenseAPI, portfolioAPI, reminderAPI, financialDataAPI, incomeAPI, recurringAPI } from '../services/apiServices';
 import { calculateFinancialHealth } from '../lib/financialHealth';
 import { useCachedApi } from '../hooks/useCachedApi';
 import { useCache } from '../contexts/CacheContext';
