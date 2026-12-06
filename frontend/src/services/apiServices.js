@@ -349,20 +349,22 @@ export const aiAPI = {
     if (OR_KEY && OR_KEY !== 'false') {
       const models = {
         general: [
-          "google/gemma-3-27b-it:free",
-          "meta-llama/llama-3.3-70b-instruct:free",
-          "mistralai/mistral-small-3.1-24b-instruct:free",
-          "upstage/solar-pro-3:free",
+          "google/gemma-4-31b-it:free",
+          "google/gemma-4-26b-a4b-it:free",
+          "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "nvidia/nemotron-3.5-lightning:free",
           "openrouter/free"
         ],
         vision: [
-          "nvidia/nemotron-nano-12b-v2-vl:free",
+          "google/gemma-4-31b-it:free",
+          "google/gemma-4-26b-a4b-it:free",
+          "nvidia/nemotron-3.5-super-vl:free",
           "openrouter/free"
         ],
         deep: [
-          "liquid/lfm-2.5-1.2b-thinking:free",
-          "google/gemma-3-27b-it:free",
-          "meta-llama/llama-3.3-70b-instruct:free",
+          "nvidia/nemotron-3-ultra-550b-a55b:free",
+          "google/gemma-4-31b-it:free",
+          "google/gemma-4-26b-a4b-it:free",
           "openrouter/free"
         ]
       };
@@ -410,9 +412,8 @@ export const aiAPI = {
     if (GR_KEY && GR_KEY !== 'false') {
       try {
         console.log("[Neural Core] Falling back to Groq Engine...");
-        // 2026 Models: Llama 4 Maverick is highly capable multimodal
         const groqModel = modelType === 'vision'
-          ? "meta-llama/llama-4-maverick-17b-128e-instruct"
+          ? "qwen/qwen3.8-27b"
           : "llama-3.3-70b-versatile";
 
         const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
@@ -739,54 +740,63 @@ export const financialDataAPI = {
   },
 
   searchStocks: async (query) => {
-    try {
-      console.log(`[Tradient Search] Searching for: ${query}`);
-      const response = await axios.get(`https://api.tradient.org/v1/api/market/search?q=${encodeURIComponent(query)}`, {
-        timeout: 8000
-      });
+    const cleanQuery = (query || '').trim();
+    if (!cleanQuery) return [];
 
-      if (response.data && Array.isArray(response.data) && response.data.length > 0) {
-        // Tradient returns array of stock objects
-        return response.data.slice(0, 10).map(stock => ({
-          symbol: stock.symbol || stock.ticker,
-          name: stock.name || stock.companyName || stock.symbol,
-          exchange: stock.exchange || 'NSE'
-        }));
-      }
-
-      // Fallback: Twelve Data (if Tradient fails or returns 404)
-      const twelveKey = getSafeEnv('TWELVEDATA_API_KEY');
-      if (twelveKey) {
-        console.log("[Stock Search] Falling back to Twelve Data...");
-        const res = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(query)}&apikey=${twelveKey}`);
-        if (res.data?.data) {
-          return res.data.data.filter(s => s.instrument_type === 'Common Stock').slice(0, 10).map(s => ({
-            symbol: s.symbol,
-            name: s.instrument_name,
-            exchange: s.exchange
-          }));
-        }
-      }
-
-      console.warn("[Stock Search] No results found from any source");
-      return [];
-    } catch (error) {
-      console.warn("[Stock Search] Tradient failed, trying Twelve Data fallback...");
-      const twelveKey = process.env.REACT_APP_TWELVEDATA_API_KEY;
-      if (twelveKey) {
-        try {
-          const res = await axios.get(`https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(query)}&apikey=${twelveKey}`);
-          if (res.data?.data) {
-            return res.data.data.filter(s => s.instrument_type === 'Common Stock').slice(0, 10).map(s => ({
+    // 1. Primary: Twelve Data (Tradient search endpoint /v1/api/market/search returns 404)
+    const twelveKey = getSafeEnv('TWELVEDATA_API_KEY');
+    if (twelveKey) {
+      try {
+        console.log(`[Stock Search] Querying Twelve Data for: ${cleanQuery}`);
+        const res = await axios.get(
+          `https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(cleanQuery)}&apikey=${twelveKey}`,
+          { timeout: 8000 }
+        );
+        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+          return res.data.data
+            .filter(s => s.instrument_type === 'Common Stock')
+            .slice(0, 10)
+            .map(s => ({
               symbol: s.symbol,
               name: s.instrument_name,
               exchange: s.exchange
             }));
-          }
-        } catch (e) { }
+        }
+      } catch (e) {
+        console.warn("[Stock Search] Twelve Data failed:", e.message);
       }
-      return [];
     }
+
+    // 2. Fallback: Curated popular NSE/Global tickers (Tradient price endpoint resolves their live prices)
+    const popularStocks = [
+      { symbol: 'RELIANCE', name: 'Reliance Industries Ltd', exchange: 'NSE' },
+      { symbol: 'TCS', name: 'Tata Consultancy Services Ltd', exchange: 'NSE' },
+      { symbol: 'HDFCBANK', name: 'HDFC Bank Ltd', exchange: 'NSE' },
+      { symbol: 'INFY', name: 'Infosys Ltd', exchange: 'NSE' },
+      { symbol: 'ICICIBANK', name: 'ICICI Bank Ltd', exchange: 'NSE' },
+      { symbol: 'SBIN', name: 'State Bank of India', exchange: 'NSE' },
+      { symbol: 'BHARTIARTL', name: 'Bharti Airtel Ltd', exchange: 'NSE' },
+      { symbol: 'ITC', name: 'ITC Ltd', exchange: 'NSE' },
+      { symbol: 'KOTAKBANK', name: 'Kotak Mahindra Bank Ltd', exchange: 'NSE' },
+      { symbol: 'LT', name: 'Larsen & Toubro Ltd', exchange: 'NSE' },
+      { symbol: 'HINDUNILVR', name: 'Hindustan Unilever Ltd', exchange: 'NSE' },
+      { symbol: 'WIPRO', name: 'Wipro Ltd', exchange: 'NSE' },
+      { symbol: 'TATAMOTORS', name: 'Tata Motors Ltd', exchange: 'NSE' },
+      { symbol: 'TATASTEEL', name: 'Tata Steel Ltd', exchange: 'NSE' },
+      { symbol: 'AXISBANK', name: 'Axis Bank Ltd', exchange: 'NSE' },
+      { symbol: 'MARUTI', name: 'Maruti Suzuki India Ltd', exchange: 'NSE' },
+      { symbol: 'SUNPHARMA', name: 'Sun Pharmaceutical Industries Ltd', exchange: 'NSE' },
+      { symbol: 'BAJFINANCE', name: 'Bajaj Finance Ltd', exchange: 'NSE' },
+      { symbol: 'ASIANPAINT', name: 'Asian Paints Ltd', exchange: 'NSE' },
+      { symbol: 'TITAN', name: 'Titan Company Ltd', exchange: 'NSE' },
+      { symbol: 'ADANIENT', name: 'Adani Enterprises Ltd', exchange: 'NSE' },
+      { symbol: 'HCLTECH', name: 'HCL Technologies Ltd', exchange: 'NSE' },
+      { symbol: 'ZOMATO', name: 'Zomato Ltd', exchange: 'NSE' }
+    ];
+    const qLower = cleanQuery.toLowerCase();
+    return popularStocks.filter(
+      s => s.symbol.toLowerCase().includes(qLower) || s.name.toLowerCase().includes(qLower)
+    ).slice(0, 10);
   },
 
   getStockPrice: async (symbol) => {
@@ -869,43 +879,36 @@ export const financialDataAPI = {
 
       const comKey = getSafeEnv('COMMODITIES_API_KEY');
       if (comKey) {
-        const endpoints = [
-          `https://api.commoditypriceapi.com/v1/latest?access_key=${comKey}&base=USD&symbols=XAU,XAG,XPT,PA,XCU,OIL,NG`,
-          `https://commodities-api.com/api/latest?access_key=${comKey}&base=USD&symbols=XAU,XAG,XPT,PA,XCU,OIL,NG`
-        ];
-
-        for (const url of endpoints) {
-          try {
-            const response = await axios.get(url);
-            const data = response.data.data;
-            if (data && data.rates) {
-              return {
-                gold: { price: 1 / data.rates.XAU, symbol: 'XAU', change: mockD(1 / data.rates.XAU) },
-                silver: { price: 1 / data.rates.XAG, symbol: 'XAG', change: mockD(1 / data.rates.XAG) },
-                platinum: { price: 1 / data.rates.XPT, symbol: 'XPT', change: mockD(1 / data.rates.XPT) },
-                palladium: { price: 1 / data.rates.PA, symbol: 'XPD', change: mockD(1 / data.rates.PA) },
-                copper: { price: 1 / data.rates.XCU, symbol: 'HG', change: mockD(1 / data.rates.XCU) },
-                crude_oil: { price: 1 / data.rates.OIL, symbol: 'CL', change: mockD(1 / data.rates.OIL) },
-                natural_gas: { price: 1 / data.rates.NG, symbol: 'NG', change: mockD(1 / data.rates.NG) }
-              };
-            }
-          } catch (e) { }
-        }
+        try {
+          const response = await axios.get(`https://commodities-api.com/api/latest?access_key=${comKey}&base=USD&symbols=XAU,XAG,XPT,PA,XCU,OIL,NG`);
+          const data = response.data?.data;
+          if (data && data.rates) {
+            return {
+              gold: { price: 1 / data.rates.XAU, symbol: 'XAU', change: mockD(1 / data.rates.XAU) },
+              silver: { price: 1 / data.rates.XAG, symbol: 'XAG', change: mockD(1 / data.rates.XAG) },
+              platinum: { price: 1 / data.rates.XPT, symbol: 'XPT', change: mockD(1 / data.rates.XPT) },
+              palladium: { price: 1 / data.rates.PA, symbol: 'XPD', change: mockD(1 / data.rates.PA) },
+              copper: { price: 1 / data.rates.XCU, symbol: 'HG', change: mockD(1 / data.rates.XCU) },
+              crude_oil: { price: 1 / data.rates.OIL, symbol: 'CL', change: mockD(1 / data.rates.OIL) },
+              natural_gas: { price: 1 / data.rates.NG, symbol: 'NG', change: mockD(1 / data.rates.NG) }
+            };
+          }
+        } catch (e) { }
       }
 
       const fmpKey = getSafeEnv('FMP_API_KEY');
       if (fmpKey) {
-        const response = await axios.get(`https://financialmodelingprep.com/api/v3/quote/GCUSD,SIUSD,PLUSD,HGUSD,CLUSD,NGUSD?apikey=${fmpKey}`);
+        const response = await axios.get(`https://financialmodelingprep.com/stable/batch-quote?symbols=GCUSD,SIUSD,PLUSD,HGUSD,CLUSD,NGUSD&apikey=${fmpKey}`);
         const data = response.data;
-        if (data && data.length > 0) {
+        if (Array.isArray(data) && data.length > 0) {
           const getD = (sym) => data.find(d => d.symbol === sym);
           return {
-            gold: { price: getD('GCUSD')?.price, symbol: 'XAU', change: getD('GCUSD')?.changesPercentage || mockD(getD('GCUSD')?.price) },
-            silver: { price: getD('SIUSD')?.price, symbol: 'XAG', change: getD('SIUSD')?.changesPercentage || mockD(getD('SIUSD')?.price) },
-            platinum: { price: getD('PLUSD')?.price, symbol: 'XPT', change: getD('PLUSD')?.changesPercentage || mockD(getD('PLUSD')?.price) },
-            copper: { price: getD('HGUSD')?.price, symbol: 'HG', change: getD('HGUSD')?.changesPercentage || mockD(getD('HGUSD')?.price) },
-            crude_oil: { price: getD('CLUSD')?.price, symbol: 'CL', change: getD('CLUSD')?.changesPercentage || mockD(getD('CLUSD')?.price) },
-            natural_gas: { price: getD('NGUSD')?.price, symbol: 'NG', change: getD('NGUSD')?.changesPercentage || mockD(getD('NGUSD')?.price) }
+            gold: { price: getD('GCUSD')?.price, symbol: 'XAU', change: getD('GCUSD')?.changePercentage || getD('GCUSD')?.changesPercentage || mockD(getD('GCUSD')?.price) },
+            silver: { price: getD('SIUSD')?.price, symbol: 'XAG', change: getD('SIUSD')?.changePercentage || getD('SIUSD')?.changesPercentage || mockD(getD('SIUSD')?.price) },
+            platinum: { price: getD('PLUSD')?.price, symbol: 'XPT', change: getD('PLUSD')?.changePercentage || getD('PLUSD')?.changesPercentage || mockD(getD('PLUSD')?.price) },
+            copper: { price: getD('HGUSD')?.price, symbol: 'HG', change: getD('HGUSD')?.changePercentage || getD('HGUSD')?.changesPercentage || mockD(getD('HGUSD')?.price) },
+            crude_oil: { price: getD('CLUSD')?.price, symbol: 'CL', change: getD('CLUSD')?.changePercentage || getD('CLUSD')?.changesPercentage || mockD(getD('CLUSD')?.price) },
+            natural_gas: { price: getD('NGUSD')?.price, symbol: 'NG', change: getD('NGUSD')?.changePercentage || getD('NGUSD')?.changesPercentage || mockD(getD('NGUSD')?.price) }
           };
         }
       }
@@ -925,16 +928,24 @@ export const financialDataAPI = {
 
   getExchangeRate: async () => {
     try {
-      // 1. Primary: exchangerate.host (User provided key)
+      // 1. Primary: Open ER API (Keyless, reliable HTTPS)
+      try {
+        const erRes = await axios.get('https://open.er-api.com/v6/latest/USD', { timeout: 6000 });
+        if (erRes.data?.rates?.INR) {
+          return erRes.data.rates.INR;
+        }
+      } catch (e) { }
+
+      // 2. Secondary: exchangerate.host (HTTPS to avoid mixed-content block)
       const hostKey = getSafeEnv('EXCHANGERATE_HOST_KEY');
       if (hostKey) {
-        const response = await axios.get(`http://api.exchangerate.host/live?access_key=${hostKey}&currencies=INR&source=USD&format=1`);
+        const response = await axios.get(`https://api.exchangerate.host/live?access_key=${hostKey}&currencies=INR&source=USD&format=1`);
         if (response.data?.success && response.data.quotes?.USDINR) {
           return response.data.quotes.USDINR;
         }
       }
 
-      // 2. Secondary: API Ninjas
+      // 3. Tertiary: API Ninjas
       const ninjasKey = getSafeEnv('API_NINJAS_KEY');
       if (ninjasKey) {
         const response = await axios.get('https://api.api-ninjas.com/v1/exchangerate?pair=USD_INR', {
@@ -944,11 +955,11 @@ export const financialDataAPI = {
           return response.data.exchange_rate;
         }
       }
-      // FMP Fallback
-      const fmpKey = process.env.REACT_APP_FMP_API_KEY;
+      // 4. FMP Fallback (/stable/ endpoint)
+      const fmpKey = getSafeEnv('FMP_API_KEY');
       if (fmpKey) {
-        const res = await axios.get(`https://financialmodelingprep.com/api/v3/quote/USDINR?apikey=${fmpKey}`);
-        if (res.data && res.data[0]) return res.data[0].price;
+        const res = await axios.get(`https://financialmodelingprep.com/stable/quote?symbol=USDINR&apikey=${fmpKey}`);
+        if (res.data && res.data[0]?.price) return res.data[0].price;
       }
     } catch (e) { console.error("Exchange rate error", e); }
     return 87.5; // Default fallback
@@ -972,7 +983,7 @@ export const financialDataAPI = {
 
   getCurrencyPairs: async () => {
     try {
-      const hostKey = process.env.REACT_APP_EXCHANGERATE_HOST_KEY;
+      const hostKey = getSafeEnv('EXCHANGERATE_HOST_KEY');
       const symbols = [
         'INR', 'EUR', 'GBP', 'AED', 'JPY', 'SAR', 'CAD', 'AUD', 'SGD', 'CNY', 'CHF', 'HKD', 'KWD', 'QAR', 'BHD', 'OMR',
         'MYR', 'THB', 'NZD', 'SEK', 'NOK', 'DKK', 'ZAR', 'RUB', 'TRY', 'BRL', 'MXN', 'IDR', 'KRW', 'PKR', 'BDT', 'PHP',
@@ -1211,8 +1222,8 @@ export const financialDataAPI = {
   },
   getBenchmarkRate: async () => {
     try {
-      const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
-      const response = await axios.get('https://api.api-ninjas.com/v1/interestrate?name=India', {
+      const ninjasKey = getSafeEnv('API_NINJAS_KEY') || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
+      const response = await axios.get('https://api.api-ninjas.com/v2/interestrate?rate=central_bank_in', {
         headers: { 'X-Api-Key': ninjasKey },
         timeout: 5000
       });
@@ -1224,7 +1235,7 @@ export const financialDataAPI = {
   },
   getMortgageRates: async () => {
     try {
-      const ninjasKey = process.env.REACT_APP_API_NINJAS_KEY || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
+      const ninjasKey = getSafeEnv('API_NINJAS_KEY') || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
       const response = await axios.get('https://api.api-ninjas.com/v1/mortgagerate', {
         headers: { 'X-Api-Key': ninjasKey },
         timeout: 5000
@@ -1237,7 +1248,7 @@ export const financialDataAPI = {
     console.log("[Neural News] Aggregating multi-source intelligence...");
     const marketAuxKey = getSafeEnv('NEWS_API_KEY_1');
     const apiTubeKey = getSafeEnv('APITUBE_KEY');
-    const newsDataKey = process.env.REACT_APP_NEWSDATA_API_KEY;
+    const newsDataKey = getSafeEnv('NEWSDATA_API_KEY');
 
     const allNews = [];
     const sourcePromises = [];
@@ -1267,20 +1278,47 @@ export const financialDataAPI = {
     sourcePromises.push(
       axios.get('https://api.tradient.org/v1/api/market/news', { timeout: 5000 })
         .then(res => {
-          if (res.data?.news) {
-            return res.data.news.map(item => ({
-              title: item.title,
-              description: item.description || "Direct update from market floor.",
-              source: "TRADIENT INDIA",
-              url: item.url || "#",
-              time: new Date(item.published_at || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              image: item.image_url || `https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&q=80&w=400&h=300`,
-              priority: 2
-            }));
+          const rawList = res.data?.data?.latest_news || res.data?.news || [];
+          if (Array.isArray(rawList) && rawList.length > 0) {
+            return rawList.slice(0, 10).map(item => {
+              const title = item.news_object?.title || item.title || 'Indian Market Update';
+              const description = item.news_object?.text || item.description || 'Direct update from market floor.';
+              const timestamp = item.publish_date || item.published_at || Date.now();
+              return {
+                title,
+                description,
+                source: item.stock_name ? `TRADIENT • ${item.stock_name}` : 'TRADIENT INDIA',
+                url: item.url || item.news_object?.url || `https://www.google.com/search?q=${encodeURIComponent(title)}`,
+                time: new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                image: item.image_url || `https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&q=80&w=400&h=300`,
+                priority: 2
+              };
+            });
           }
           return [];
         }).catch(() => [])
     );
+
+    // Source 2b: NewsData.io (Optional, if REACT_APP_NEWSDATA_API_KEY is configured)
+    if (newsDataKey) {
+      sourcePromises.push(
+        axios.get(`https://newsdata.io/api/1/latest?apikey=${newsDataKey}&category=business&language=en`)
+          .then(res => {
+            if (Array.isArray(res.data?.results)) {
+              return res.data.results.slice(0, 8).map(item => ({
+                title: item.title,
+                description: item.description || "Global business and market intelligence.",
+                source: item.source_name?.toUpperCase() || item.source_id?.toUpperCase() || "NEWSDATA",
+                url: item.link || "#",
+                time: item.pubDate ? new Date(item.pubDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : "LIVE",
+                image: item.image_url || `https://images.unsplash.com/photo-1611974765270-ca12588265b6?auto=format&fit=crop&q=80&w=400&h=300`,
+                priority: 2
+              }));
+            }
+            return [];
+          }).catch(() => [])
+      );
+    }
 
     // Source 3: APi Tube (Broad Coverage)
     if (apiTubeKey) {

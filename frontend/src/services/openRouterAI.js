@@ -11,13 +11,13 @@ const OPENROUTER_API_KEY = (process.env.REACT_APP_OPENROUTER_API_KEY && process.
     : process.env.REACT_APP_OPENROUTER_API_KEY_G;
 const API_URL = 'https://openrouter.ai/api/v1/chat/completions';
 
-// Model priorities (best to cheapest, with fallbacks)
+// Model priorities (verified active free-tier models with automatic fallbacks)
 const MODELS = {
-    primary: 'meta-llama/llama-3.3-70b-instruct:free',
-    secondary: 'google/gemini-2.0-flash-exp:free',
-    tertiary: 'qwen/qwen-2.5-72b-instruct:free',
-    quaternary: 'google/gemini-2.0-flash-thinking-exp:free',
-    fallback: 'meta-llama/llama-3.1-70b-instruct:free'
+    primary: 'google/gemma-4-31b-it:free',
+    secondary: 'google/gemma-4-26b-a4b-it:free',
+    tertiary: 'nvidia/nemotron-3-ultra-550b-a55b:free',
+    quaternary: 'nvidia/nemotron-3.5-lightning:free',
+    fallback: 'openrouter/free'
 };
 
 const MODEL_LIST = Object.values(MODELS);
