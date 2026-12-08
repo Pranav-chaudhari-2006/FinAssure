@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Newspaper, ExternalLink, TrendingUp, AlertCircle, Loader2, Clock, Globe, ArrowRight } from 'lucide-react';
+import { Newspaper, ExternalLink, TrendingUp, AlertCircle, Loader2, Clock, Globe, ArrowRight, BookOpen } from 'lucide-react';
 import { Card } from '../components/ui/card';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '../components/ui/dialog';
 import DashboardLayout from '../components/DashboardLayout';
 import { financialDataAPI } from '../services/apiServices';
 import { toast } from '../hooks/use-toast';
@@ -48,7 +49,13 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(245, 158, 
   );
 };
 
-const NEWS_CACHE_TTL = 15 * 60 * 1000;
+const NEWS_CACHE_TTL = 24 * 60 * 60 * 1000;
+
+const isExternalArticleUrl = (url) => {
+  if (!url || url === '#' || typeof url !== 'string') return false;
+  if (url.startsWith('https://www.google.com/search?')) return false;
+  return /^https?:\/\//i.test(url);
+};
 
 const News = () => {
   const [news, setNews] = useState(() => {
@@ -63,6 +70,7 @@ const News = () => {
   });
   const [loading, setLoading] = useState(false); // Default false as we might have cache
   const [error, setError] = useState(null);
+  const [selectedArticle, setSelectedArticle] = useState(null);
 
   useEffect(() => {
     const timestamp = Number(localStorage.getItem('finassure_news_timestamp') || 0);
@@ -109,9 +117,12 @@ const News = () => {
     }
   };
 
-  const handleNewsClick = (url) => {
-    if (url && url !== '#') {
-      window.open(url, '_blank', 'noopener,noreferrer');
+  const handleNewsClick = (item) => {
+    if (!item) return;
+    if (isExternalArticleUrl(item.url)) {
+      window.open(item.url, '_blank', 'noopener,noreferrer');
+    } else {
+      setSelectedArticle(item);
     }
   };
 
@@ -205,7 +216,7 @@ const News = () => {
               <TiltCard
                 className="group relative flex flex-col justify-end min-h-[340px] h-auto md:h-[450px] w-full rounded-[2rem] md:rounded-[2.5rem] overflow-hidden cursor-pointer gold-shiny-border"
                 glowColor="rgba(255, 255, 255, 0.03)"
-                onClick={() => handleNewsClick(breakingNews.url)}
+                onClick={() => handleNewsClick(breakingNews)}
               >
                 {/* Background Image with optimized overlay */}
                 <div
@@ -239,7 +250,7 @@ const News = () => {
                       <span className="text-[12px] font-bold text-white tracking-wide">{breakingNews.source}</span>
                     </div>
                     <span className="text-white text-sm font-black uppercase tracking-widest flex items-center gap-2 hover:underline">
-                      Full Intelligence <ExternalLink size={14} />
+                      Full Intelligence {isExternalArticleUrl(breakingNews.url) ? <ExternalLink size={14} /> : <BookOpen size={14} />}
                     </span>
                   </div>
                 </div>
@@ -254,7 +265,7 @@ const News = () => {
                   depth={3}
                   glowColor="rgba(255, 255, 255, 0.02)"
                   className="group bg-black rounded-[2rem] overflow-hidden cursor-pointer gold-shiny-border p-1 md:p-0"
-                  onClick={() => handleNewsClick(item.url)}
+                  onClick={() => handleNewsClick(item)}
                 >
                   <div className="flex flex-col lg:flex-row h-full">
                     {/* Thumbnail */}
@@ -282,7 +293,11 @@ const News = () => {
                             <span className="w-1 h-1 rounded-full bg-slate-600"></span>
                             <span className="text-[12px] font-medium text-[#94A3B8]/60">{item.time}</span>
                           </div>
-                          <ExternalLink size={16} className="text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all transform md:translate-x-1 md:group-hover:translate-x-0 shrink-0" />
+                          {isExternalArticleUrl(item.url) ? (
+                            <ExternalLink size={16} className="text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all transform md:translate-x-1 md:group-hover:translate-x-0 shrink-0" />
+                          ) : (
+                            <BookOpen size={16} className="text-amber-400 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all transform md:translate-x-1 md:group-hover:translate-x-0 shrink-0" />
+                          )}
                         </div>
 
                         <h3 className="text-lg md:text-xl font-semibold text-[#F8FAFC] leading-snug mb-3 group-hover:text-white transition-colors line-clamp-2">
@@ -306,6 +321,44 @@ const News = () => {
             </div>
           </div>
         )}
+
+        <Dialog open={!!selectedArticle} onOpenChange={(open) => { if (!open) setSelectedArticle(null); }}>
+          <DialogContent className="w-[95vw] sm:max-w-2xl max-h-[85vh] overflow-y-auto bg-[#090D16] border border-amber-500/30 text-[#F8FAFC] p-6 sm:p-8 rounded-[1.75rem] shadow-[0_0_50px_rgba(0,0,0,0.9)]">
+            {selectedArticle && (
+              <>
+                <DialogHeader className="space-y-3 text-left">
+                  <div className="flex flex-wrap items-center gap-2.5 pr-6">
+                    <span className="px-2.5 py-1 bg-[#F59E0B]/15 text-[#F59E0B] text-[10px] font-black uppercase tracking-widest rounded-full border border-[#F59E0B]/30">
+                      {selectedArticle.source || 'MARKET BRIEF'}
+                    </span>
+                    {selectedArticle.time && (
+                      <span className="flex items-center gap-1 text-slate-400 text-xs font-medium">
+                        <Clock size={12} />
+                        {selectedArticle.time}
+                      </span>
+                    )}
+                  </div>
+                  <DialogTitle className="text-xl sm:text-2xl font-bold text-[#F8FAFC] leading-snug">
+                    {selectedArticle.title}
+                  </DialogTitle>
+                </DialogHeader>
+                {selectedArticle.image && (
+                  <div className="w-full h-48 sm:h-56 rounded-2xl overflow-hidden border border-white/10 bg-black">
+                    <img
+                      src={selectedArticle.image}
+                      alt={selectedArticle.title || 'Article visual'}
+                      className="w-full h-full object-cover"
+                      onError={(e) => { e.target.style.display = 'none'; }}
+                    />
+                  </div>
+                )}
+                <DialogDescription className="text-slate-300 text-sm sm:text-base leading-relaxed whitespace-pre-line">
+                  {selectedArticle.description || 'Full market briefing unavailable for this headline.'}
+                </DialogDescription>
+              </>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </DashboardLayout>
   );

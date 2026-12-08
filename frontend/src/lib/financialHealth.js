@@ -1,145 +1,180 @@
-export const calculateFinancialHealth = (profile, incomes, expenses, portfolio, loans, reminders) => {
+export const calculateFinancialHealth = (profile, incomes = [], expenses = [], portfolio = [], loans = [], reminders = []) => {
     // ---------------------------------------------------------
     // FINANCIAL HEALTH ALGORITHM (0 - 100)
     // ---------------------------------------------------------
 
-    let score = 0;
-    let details = [];
+    const safeIncomes = Array.isArray(incomes) ? incomes : [];
+    const safeExpenses = Array.isArray(expenses) ? expenses : [];
+    const safePortfolio = Array.isArray(portfolio) ? portfolio : [];
+    const safeLoans = Array.isArray(loans) ? loans : [];
+    const safeReminders = Array.isArray(reminders) ? reminders : [];
 
-    const totalIncome = incomes.reduce((sum, i) => sum + Number(i.amount), 0);
-    const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
-    const totalDebt = loans.reduce((sum, l) => sum + Number(l.outstanding_amount || l.principal), 0);
-    const totalInvested = portfolio.reduce((sum, p) => sum + (Number(p.quantity) * Number(p.current_price || p.buy_price)), 0);
+    const now = new Date();
+    const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    const getYearMonth = (dateVal) => {
+        if (!dateVal) return null;
+        const str = String(dateVal).trim();
+        const match = str.match(/^(\d{4})-(\d{2})/);
+        if (match) return `${match[1]}-${match[2]}`;
+        const d = new Date(str);
+        if (Number.isNaN(d.getTime())) return null;
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    };
+
+    const parseLocalDate = (dateVal) => {
+        if (!dateVal) return null;
+        const str = String(dateVal).trim();
+        const match = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (match) {
+            return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        }
+        const d = new Date(str);
+        if (Number.isNaN(d.getTime())) return null;
+        return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+    };
+
+    const allTimeIncome = safeIncomes.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
+    const allTimeExpenses = safeExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+    const totalDebt = safeLoans.reduce((sum, l) => sum + (Number(l.outstanding_amount || l.principal) || 0), 0);
+    const totalInvested = safePortfolio.reduce(
+        (sum, p) => sum + ((Number(p.quantity) || 0) * (Number(p.current_price || p.buy_price) || 0)),
+        0
+    );
 
     // 0. Check if data exists
-    if (totalIncome === 0 && totalExpenses === 0 && totalInvested === 0 && totalDebt === 0) {
+    if (allTimeIncome === 0 && allTimeExpenses === 0 && totalInvested === 0 && totalDebt === 0) {
         return {
             score: 0,
             details: ["No financial data available. Add income, expenses, or assets to see your health score."]
         };
     }
 
+    const details = [];
+    const wantsCategories = ['Shopping', 'Entertainment', 'Travel', 'Dining Out', 'Hobby'];
+
+    const currentMonthIncomes = safeIncomes.filter(i => getYearMonth(i.date) === currentMonthKey);
+    const currentMonthExpenses = safeExpenses.filter(e => getYearMonth(e.date) === currentMonthKey);
+
+    const currentIncomeTotal = currentMonthIncomes.reduce((s, i) => s + (Number(i.amount) || 0), 0);
+    const currentExpenseTotal = currentMonthExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+    const distinctIncomeMonths = new Set(safeIncomes.map(i => getYearMonth(i.date)).filter(Boolean));
+    const distinctExpenseMonths = new Set(safeExpenses.map(e => getYearMonth(e.date)).filter(Boolean));
+    const distinctAllMonths = new Set([...distinctIncomeMonths, ...distinctExpenseMonths]);
+    const monthDivisor = Math.max(1, distinctAllMonths.size);
+
+    const useCurrentMonth = currentIncomeTotal > 0 || currentExpenseTotal > 0;
+    const periodIncomes = useCurrentMonth ? currentIncomeTotal : allTimeIncome / monthDivisor;
+    const periodExpensesList = useCurrentMonth ? currentMonthExpenses : safeExpenses;
+    const periodDivisor = useCurrentMonth ? 1 : monthDivisor;
+
+    const monthlyExpenses = periodExpensesList.reduce((s, e) => s + (Number(e.amount) || 0), 0) / periodDivisor;
+    const needsExp = periodExpensesList
+        .filter(e => !wantsCategories.includes(e.category))
+        .reduce((s, e) => s + (Number(e.amount) || 0), 0) / periodDivisor;
+    const wantsExp = periodExpensesList
+        .filter(e => wantsCategories.includes(e.category))
+        .reduce((s, e) => s + (Number(e.amount) || 0), 0) / periodDivisor;
+
     // --- 1. 50/30/20 RULE ANALYSIS (Max 30 points) ---
-    // Needs: Food, Bills, Rent, Transport, Health, Education
-    // Wants: Shopping, Entertainment, Travel
-    // Savings: Investments + Surplus
-    if (totalIncome > 0) {
-        const needsCategories = ['Food', 'Bills', 'Rent', 'Transport', 'Health', 'Education', 'Groceries', 'Utilities'];
-        const wantsCategories = ['Shopping', 'Entertainment', 'Travel', 'Dining Out', 'Hobby'];
+    let budgetPts = 0;
+    if (periodIncomes > 0) {
+        const needsPct = (needsExp / periodIncomes) * 100;
+        const wantsPct = (wantsExp / periodIncomes) * 100;
+        const savingsPct = ((periodIncomes - monthlyExpenses) / periodIncomes) * 100;
 
-        const needsExp = expenses.filter(e => needsCategories.includes(e.category) || !wantsCategories.includes(e.category)).reduce((s, e) => s + Number(e.amount), 0);
-        const wantsExp = expenses.filter(e => wantsCategories.includes(e.category)).reduce((s, e) => s + Number(e.amount), 0);
-        const savingsActual = (totalIncome - totalExpenses) + totalInvested; // Surplus + Portfolio Value (Rough proxy for accumulated savings)
+        if (needsPct <= 50) budgetPts += 10;
+        else if (needsPct <= 60) budgetPts += 5;
 
-        const needsPct = (needsExp / totalIncome) * 100;
-        const wantsPct = (wantsExp / totalIncome) * 100;
-        const savingsPct = ((totalIncome - totalExpenses) / totalIncome) * 100;
+        if (wantsPct <= 30) budgetPts += 10;
 
-        // Rule: Needs <= 50%
-        if (needsPct <= 50) {
-            score += 10;
-            details.push("Needs are well managed (<50% of income)");
-        } else if (needsPct <= 60) {
-            score += 5;
-            details.push("Needs are slightly high (>50%)");
-        } else {
-            details.push("Needs exceed recommended 50% limit");
-        }
+        if (savingsPct >= 20) budgetPts += 10;
+        else if (savingsPct >= 10) budgetPts += 5;
+        else if (savingsPct <= 0) budgetPts -= 5;
 
-        // Rule: Wants <= 30%
-        if (wantsPct <= 30) {
-            score += 10;
-            details.push("Discretionary spending is healthy (<30%)");
-        } else {
-            details.push("Overspending on wants (>30%)");
-        }
-
-        // Rule: Savings >= 20%
-        if (savingsPct >= 20) {
-            score += 10;
-            details.push("Excellent savings rate (>20%)");
-        } else if (savingsPct >= 10) {
-            score += 5;
-            details.push("Moderate savings rate (10-20%)");
-        } else if (savingsPct > 0) {
-            details.push("Savings rate is low (<10%)");
-        } else {
-            details.push("Expenses exceed Income!");
-            score -= 5;
-        }
-
+        budgetPts = Math.max(0, budgetPts);
+        details.push(
+            `Budget & Savings (${budgetPts}/30): Needs ${needsPct.toFixed(0)}%, Wants ${wantsPct.toFixed(0)}%, Savings ${savingsPct.toFixed(0)}%`
+        );
+    } else if (monthlyExpenses > 0) {
+        details.push("Budget & Savings (0/30): Tracking expenses with no income logged for this period");
     } else {
-        if (totalExpenses > 0) details.push("Tracking expenses but no income source found.");
+        details.push("Budget & Savings (0/30): No monthly cashflow logged yet");
     }
 
     // --- 2. DEBT MANAGEMENT (Max 20 points) ---
-    // Debt-to-Asset Ratio
+    let debtPts = 0;
     if (totalDebt === 0) {
-        score += 20;
-        details.push("Calculated as Debt-free");
+        debtPts = 20;
+        details.push("Debt Health (20/20): Debt-free balance sheet");
     } else {
-        const assets = totalInvested + (totalIncome * 3); // Approx "Asset Power" (Portfolio + 3 months income power)
+        const assets = totalInvested + (periodIncomes * 3);
         const ratio = assets > 0 ? totalDebt / assets : 100;
 
         if (ratio < 0.3) {
-            score += 15;
-            details.push("Debt load is manageable");
+            debtPts = 15;
+            details.push(`Debt Health (15/20): Manageable debt load (${(ratio * 100).toFixed(0)}% debt-to-asset)`);
         } else if (ratio < 0.6) {
-            score += 10;
-            details.push("Moderate debt detected");
+            debtPts = 10;
+            details.push(`Debt Health (10/20): Moderate debt load (${(ratio * 100).toFixed(0)}% debt-to-asset)`);
         } else {
-            score += 5;
-            details.push("High debt relative to assets");
+            debtPts = 5;
+            details.push("Debt Health (5/20): High debt relative to assets");
         }
     }
 
     // --- 3. LIQUIDITY & EMERGENCY FUND (Max 20 points) ---
-    const monthlyBurn = totalExpenses > 0 ? totalExpenses : 20000; // Assume 20k if no expenses logged
-    const liquidAssets = portfolio.filter(p => !['Real Estate', 'Land'].includes(p.asset_type))
-        .reduce((s, p) => s + (Number(p.quantity) * Number(p.current_price || p.buy_price)), 0);
+    const avgMonthlyExpense = distinctExpenseMonths.size > 0
+        ? allTimeExpenses / Math.max(1, distinctExpenseMonths.size)
+        : 0;
+    const monthlyBurn = currentExpenseTotal > 0
+        ? currentExpenseTotal
+        : (avgMonthlyExpense > 0 ? avgMonthlyExpense : 20000);
 
-    const coverageMonths = liquidAssets / monthlyBurn;
+    const liquidAssets = safePortfolio
+        .filter(p => !['Real Estate', 'Land'].includes(p.asset_type))
+        .reduce((s, p) => s + ((Number(p.quantity) || 0) * (Number(p.current_price || p.buy_price) || 0)), 0);
 
-    if (coverageMonths >= 6) {
-        score += 20;
-        details.push("Strong Emergency Fund (6+ months)");
-    } else if (coverageMonths >= 3) {
-        score += 15;
-        details.push("Healthy Emergency Fund (3+ months)");
-    } else if (coverageMonths >= 1) {
-        score += 10;
-        details.push("Basic Emergency Fund (1 month)");
-    } else {
-        details.push("Low liquidity - Build an emergency fund");
-    }
+    const coverageMonths = monthlyBurn > 0 ? liquidAssets / monthlyBurn : 0;
+    let liqPts = 0;
+    if (coverageMonths >= 6) liqPts = 20;
+    else if (coverageMonths >= 3) liqPts = 15;
+    else if (coverageMonths >= 1) liqPts = 10;
+
+    details.push(`Emergency Runway (${liqPts}/20): ${coverageMonths.toFixed(1)} mo liquid`);
 
     // --- 4. INVESTMENT & GROWTH (Max 20 points) ---
+    let invPts = 0;
     if (totalInvested > 0) {
-        score += 10;
-        const assetTypes = new Set(portfolio.map(p => p.asset_type));
+        invPts += 10;
+        const assetTypes = new Set(safePortfolio.map(p => p.asset_type).filter(Boolean));
         if (assetTypes.size >= 3) {
-            score += 10;
-            details.push("Well Diversified Portfolio");
-        } else if (assetTypes.size >= 1) {
-            score += 5;
-            details.push("Started Investing (Consider Diversifying)");
+            invPts += 10;
+            details.push(`Investments (${invPts}/20): Well diversified across ${assetTypes.size} asset classes`);
+        } else {
+            invPts += 5;
+            details.push(`Investments (${invPts}/20): Active in ${Math.max(1, assetTypes.size)} asset class${assetTypes.size > 1 ? 'es' : ''} (diversify further)`);
         }
     } else {
-        details.push("No investments recorded yet");
+        details.push("Investments (0/20): No investments recorded yet");
     }
 
     // --- 5. BILL HISTORY (Max 10 points) ---
-    const overdueBills = reminders.filter(r => !r.is_completed && new Date(r.due_date) < new Date()).length;
+    const overdueBills = safeReminders.filter(r => {
+        if (r.is_completed) return false;
+        const dueDate = parseLocalDate(r.due_date);
+        return dueDate !== null && dueDate < todayMidnight;
+    }).length;
+
+    const billPts = overdueBills === 0 ? 10 : Math.max(0, 10 - (overdueBills * 5));
     if (overdueBills === 0) {
-        score += 10;
-        // details.push("Bills paid on time");
+        details.push("Bill Discipline (10/10): All bills current, 0 overdue");
     } else {
-        score += Math.max(0, 10 - (overdueBills * 5));
-        details.push(`${overdueBills} overdue bills affecting score`);
+        details.push(`Bill Discipline (${billPts}/10): ${overdueBills} overdue bill${overdueBills > 1 ? 's' : ''} affecting score`);
     }
 
-    // Cap
-    score = Math.max(0, Math.min(100, score));
-
-    return { score: Math.round(score), details };
+    const score = Math.max(0, Math.min(100, Math.round(budgetPts + debtPts + liqPts + invPts + billPts)));
+    return { score, details };
 };

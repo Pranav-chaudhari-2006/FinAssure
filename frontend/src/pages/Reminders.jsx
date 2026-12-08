@@ -12,9 +12,33 @@ import { Calendar as CalendarComponent } from '../components/ui/calendar';
 import { format } from 'date-fns';
 import { cn } from '../lib/utils';
 import DashboardLayout from '../components/DashboardLayout';
+import { supabase } from '../lib/supabase';
 import { reminderAPI } from '../services/apiServices';
 import { toast } from '../hooks/use-toast';
 import notificationService from '../services/notificationService';
+
+const getPriorityLeadDays = (priority) => {
+  switch (priority) {
+    case 'High': return 6;
+    case 'Medium': return 4;
+    case 'Low': return 3;
+    default: return 3;
+  }
+};
+
+const isWithinAlertWindow = (dueDate, priority) => {
+  if (!dueDate) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const due = typeof dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
+    ? new Date(`${dueDate}T00:00:00`)
+    : new Date(dueDate);
+  if (isNaN(due.getTime())) return false;
+  due.setHours(0, 0, 0, 0);
+  const diffDays = Math.round((due.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  const leadDays = getPriorityLeadDays(priority);
+  return diffDays >= -3 && diffDays <= leadDays;
+};
 
 const Reminders = () => {
   const [reminders, setReminders] = useState([]);
@@ -67,11 +91,47 @@ const Reminders = () => {
         priority: newReminder.priority,
         is_completed: false
       };
-      await reminderAPI.createReminder(payload);
+      const created = await reminderAPI.createReminder(payload);
       toast({ title: 'Reminder Locked', description: 'Priority task added to neural queue.' });
       setIsAddDialogOpen(false);
       setNewReminder({ title: '', dueDate: '', amount: '', type: 'Bill', priority: 'Medium' });
       fetchReminders();
+
+      if (created?.id && isWithinAlertWindow(payload.due_date, payload.priority)) {
+        (async () => {
+          try {
+            const { data: { session } } = await supabase.auth.getSession();
+            if (!session?.access_token) return;
+
+            const response = await fetch('/api/send-instant-reminder', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${session.access_token}`
+              },
+              body: JSON.stringify({ reminderId: created.id })
+            });
+
+            const result = await response.json().catch(() => null);
+            if (response.ok && result?.sent !== false) {
+              toast({
+                title: 'Instant Alert Sent',
+                description: 'Email alert dispatched for this upcoming reminder.'
+              });
+            } else {
+              toast({
+                title: 'Reminder Saved',
+                description: result?.message || 'Reminder saved; instant email alert could not be delivered.'
+              });
+            }
+          } catch {
+            toast({
+              title: 'Reminder Saved',
+              description: 'Reminder saved; instant email alert is currently unavailable.'
+            });
+          }
+        })();
+      }
     } catch (error) {
       toast({ title: 'Save Failure', description: 'Encryption error. Refresh and retry.', variant: 'destructive' });
     }

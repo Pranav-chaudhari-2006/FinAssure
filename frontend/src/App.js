@@ -63,12 +63,12 @@ const AppContent = () => {
 
   useEffect(() => {
     if (initialLoad) {
-      // First visit - show full 4s animation + linger at 100% for 0.6s
+      // Show a crisp 1.2s splash loader on first visit/login
       const timer = setTimeout(() => {
         setInitialLoad(false);
         // Use sessionStorage so it only triggers once per tab session
         sessionStorage.setItem('appVisited', 'true');
-      }, 4600);
+      }, 1200);
       return () => clearTimeout(timer);
     }
   }, [initialLoad]);

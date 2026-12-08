@@ -23,7 +23,10 @@ import { Sheet, SheetContent, SheetTrigger } from './ui/sheet';
 import Logo from './Logo';
 
 // SidebarContent moved outside to prevent unmounting when parent (DashboardLayout) re-renders
-const SidebarContent = ({ user, navItems, handleLogout, setOpen }) => (
+const SidebarContent = ({ user, navItems, handleLogout, setOpen }) => {
+  const location = useLocation();
+
+  return (
   <div className="flex flex-col h-full bg-[#020617] border-r border-white/5">
     <div className="p-4 border-b border-white/5">
       <SidebarProfile user={user} />
@@ -32,7 +35,7 @@ const SidebarContent = ({ user, navItems, handleLogout, setOpen }) => (
     <nav className="flex-1 p-4 overflow-y-auto custom-scrollbar">
       {navItems.map((item) => {
         const Icon = item.icon;
-        const isActive = window.location.pathname === item.path;
+        const isActive = location.pathname === item.path;
         let activeColorClass = 'bg-emerald-600';
         let shadowClass = 'shadow-emerald-500/20';
 
@@ -106,7 +109,8 @@ const SidebarContent = ({ user, navItems, handleLogout, setOpen }) => (
       </Button>
     </div>
   </div>
-);
+  );
+};
 
 const DashboardLayout = ({ children }) => {
   const location = useLocation();
@@ -133,6 +137,7 @@ const DashboardLayout = ({ children }) => {
 
   const handleLogout = () => {
     sessionStorage.removeItem('hasShownRemindersThisSession');
+    sessionStorage.removeItem('finassure_ai_chat');
     logout();
     window.location.href = '/login';
   };

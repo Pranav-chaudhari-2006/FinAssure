@@ -73,7 +73,7 @@ export const generateDynamicLoans = async () => {
         categories.forEach(category => {
             let typeName = category.charAt(0).toUpperCase() + category.slice(1) + ' Loan'; // e.g. "Home Loan"
 
-            LOAN_SPREADS[category].forEach(loanData => {
+            LOAN_SPREADS[category].forEach((loanData, idx) => {
                 loans.push({
                     id: `${category.substring(0, 2)}${idCounter++}`,
                     bankName: loanData.bank,
@@ -82,7 +82,7 @@ export const generateDynamicLoans = async () => {
                     tenure: loanData.tenure,
                     processingFee: loanData.processing,
                     maxAmount: loanData.maxAmount,
-                    rating: (4.9 - Math.random() * 0.5).toFixed(1), // Random rating between 4.4 and 4.9
+                    rating: Math.max(4.4, 4.9 - (idx % 5) * 0.1).toFixed(1),
                     applyLink: getBankUrl(loanData.bank, category)
                 });
             });

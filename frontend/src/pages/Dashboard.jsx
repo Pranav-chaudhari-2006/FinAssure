@@ -23,12 +23,42 @@ import {
 
 import { Button } from '../components/ui/button';
 import DashboardLayout from '../components/DashboardLayout';
-import { mockUser } from '../mockData';
 import { supabase } from '../lib/supabase';
-import { expenseAPI, portfolioAPI, reminderAPI, financialDataAPI, incomeAPI, recurringAPI } from '../services/apiServices';
+import { expenseAPI, portfolioAPI, reminderAPI, financialDataAPI, incomeAPI, recurringAPI, loanAPI } from '../services/apiServices';
 import { calculateFinancialHealth } from '../lib/financialHealth';
 import { useCachedApi } from '../hooks/useCachedApi';
 import { useCache } from '../contexts/CacheContext';
+
+const NEWS_CACHE_TTL = 24 * 60 * 60 * 1000;
+
+const fetchDashboardNews = async () => {
+    try {
+        const cached = localStorage.getItem('finassure_cached_news');
+        const timestamp = Number(localStorage.getItem('finassure_news_timestamp') || 0);
+        if (cached && timestamp && (Date.now() - timestamp < NEWS_CACHE_TTL)) {
+            const parsed = JSON.parse(cached);
+            const isFallbackOnly = Array.isArray(parsed) && parsed.length > 0 && parsed.every(item => item?.source === 'SYSTEM FALLBACK');
+            if (Array.isArray(parsed) && parsed.length > 0 && !isFallbackOnly) {
+                return parsed;
+            }
+        }
+    } catch {
+        // Ignore cache parse errors and fetch fresh news
+    }
+    const data = await financialDataAPI.getNews();
+    if (Array.isArray(data) && data.length > 0) {
+        const isFallbackOnly = data.every(item => item?.source === 'SYSTEM FALLBACK');
+        if (!isFallbackOnly) {
+            try {
+                localStorage.setItem('finassure_cached_news', JSON.stringify(data));
+                localStorage.setItem('finassure_news_timestamp', Date.now().toString());
+            } catch {
+                // Ignore storage errors
+            }
+        }
+    }
+    return data;
+};
 
 // --- Custom CSS for Nebular Theme Animations & 3D Tilt ---
 const customStyles = `
@@ -110,31 +140,39 @@ const Dashboard = () => {
     const navigate = useNavigate();
 
     // Use cached API calls
-    const { data: expenses = [], isFromCache: expensesFromCache } = useCachedApi(
+    const { data: expenses = [], loading: expensesLoading } = useCachedApi(
         expenseAPI.getExpenses,
         'expenses',
         { onError: () => [] }
     );
 
-    const { data: portfolio = [] } = useCachedApi(
+    const { data: portfolio = [], loading: portfolioLoading } = useCachedApi(
         portfolioAPI.getPortfolio,
         'portfolio',
         { onError: () => [] }
     );
 
     const { data: newsData = [] } = useCachedApi(
-        financialDataAPI.getNews,
+        fetchDashboardNews,
         'news',
         { onError: () => [] }
     );
 
-    const { data: incomes = [] } = useCachedApi(
+    const { data: incomes = [], loading: incomesLoading, refetch: refetchIncomes } = useCachedApi(
         incomeAPI.getIncome,
         'income',
         { onError: () => [] }
     );
 
-    const [userData, setUserData] = useState(mockUser);
+    const [userData, setUserData] = useState({
+        name: '',
+        financialHealthScore: null,
+        healthDetails: null
+    });
+    const [profileDataState, setProfileDataState] = useState(null);
+    const [loansDataState, setLoansDataState] = useState([]);
+    const [allRemindersState, setAllRemindersState] = useState([]);
+    const [coreLoaded, setCoreLoaded] = useState(false);
     const [reminders, setReminders] = useState([]);
     const [showIncomeModal, setShowIncomeModal] = useState(false);
 
@@ -150,7 +188,7 @@ const Dashboard = () => {
     const isSyncingRef = useRef(false);
 
     useEffect(() => {
-        const fetchDashboardData = async () => {
+        const fetchDashboardCore = async () => {
             try {
                 const { data: { user } } = await supabase.auth.getUser();
 
@@ -159,30 +197,24 @@ const Dashboard = () => {
                     return;
                 }
 
-                // Fetch only user profile and reminders (other data is cached)
-                const [remindersData, profileData] = await Promise.all([
-                    reminderAPI.getReminders().catch(e => []),
-                    supabase.from('profiles').select('*').eq('id', user.id).single()
+                // Fetch user profile, reminders, and loans once
+                const [remindersData, profileData, loansData] = await Promise.all([
+                    reminderAPI.getReminders().catch(() => []),
+                    supabase.from('profiles').select('*').eq('id', user.id).single(),
+                    loanAPI.getLoans().catch(() => [])
                 ]);
 
                 const profile = profileData.data || {};
                 const remindersList = remindersData || [];
 
-                // Calculate Financial Health
-                const healthResult = calculateFinancialHealth(
-                    profile,
-                    incomes || [],
-                    expenses || [],
-                    portfolio || [],
-                    [],
-                    remindersList
-                );
-
-                setUserData({
-                    name: profile.name || user.email,
-                    financialHealthScore: healthResult.score,
-                    healthDetails: healthResult.details
-                });
+                setProfileDataState(profile);
+                setLoansDataState(loansData || []);
+                setAllRemindersState(remindersList);
+                setUserData(prev => ({
+                    ...prev,
+                    name: profile.name || user.email
+                }));
+                setCoreLoaded(true);
 
                 // Reminders Logic - Refactored for Priority Thresholds
                 const today = new Date();
@@ -213,47 +245,69 @@ const Dashboard = () => {
                     setShowReminderPopup(true);
                     sessionStorage.setItem('hasShownRemindersThisSession', 'true');
                 }
-
-                // Background price sync if stale (10 mins)
-                const lastSync = sessionStorage.getItem('lastPortfolioUpdate');
-                const TEN_MINS = 10 * 60 * 1000;
-                if (!isSyncingRef.current && portfolio?.length > 0 && (!lastSync || (Date.now() - Number(lastSync) > TEN_MINS))) {
-                    console.log("[Dashboard] Portfolio stale, triggering background sync...");
-                    isSyncingRef.current = true;
-                    sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
-                    // We don't await this to keep dashboard load fast
-                    const syncPrices = async () => {
-                        try {
-                            for (const item of portfolio) {
-                                if (['Stocks', 'Mutual Fund', 'Crypto'].includes(item.asset_type) && item.ticker) {
-                                    try {
-                                        let priceData;
-                                        if (item.asset_type === 'Stocks') priceData = await financialDataAPI.getStockPrice(item.ticker);
-                                        else if (item.asset_type === 'Mutual Fund') priceData = await financialDataAPI.getMFNAV(item.ticker);
-                                        else if (item.asset_type === 'Crypto') priceData = await financialDataAPI.getCryptoPrice(item.ticker);
-
-                                        if (priceData?.price) {
-                                            await portfolioAPI.updatePricesBulk([{ id: item.id, current_price: priceData.price }]);
-                                        }
-                                    } catch (e) { console.warn(`Sync failed for ${item.ticker}`); }
-                                }
-                            }
-                            sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
-                            invalidateCache('portfolio'); // Refresh dashboard with new prices
-                        } finally {
-                            isSyncingRef.current = false;
-                        }
-                    };
-                    syncPrices();
-                }
-
             } catch (error) {
                 console.error("Error loading dashboard data:", error);
             }
         };
 
-        fetchDashboardData();
-    }, [navigate, incomes, expenses, portfolio]);
+        fetchDashboardCore();
+    }, [navigate]);
+
+    // Compute Financial Health only once all cached datasets and core profile/loans are loaded
+    useEffect(() => {
+        if (!coreLoaded || expensesLoading || portfolioLoading || incomesLoading) return;
+
+        const healthResult = calculateFinancialHealth(
+            profileDataState || {},
+            incomes || [],
+            expenses || [],
+            portfolio || [],
+            loansDataState || [],
+            allRemindersState || []
+        );
+
+        setUserData(prev => ({
+            ...prev,
+            financialHealthScore: healthResult.score,
+            healthDetails: healthResult.details
+        }));
+    }, [coreLoaded, expensesLoading, portfolioLoading, incomesLoading, profileDataState, incomes, expenses, portfolio, loansDataState, allRemindersState]);
+
+    // Background price sync if stale (10 mins)
+    useEffect(() => {
+        if (portfolioLoading || !portfolio?.length || isSyncingRef.current) return;
+
+        const lastSync = sessionStorage.getItem('lastPortfolioUpdate');
+        const TEN_MINS = 10 * 60 * 1000;
+        if (!lastSync || (Date.now() - Number(lastSync) > TEN_MINS)) {
+            console.log("[Dashboard] Portfolio stale, triggering background sync...");
+            isSyncingRef.current = true;
+            sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
+            const syncPrices = async () => {
+                try {
+                    for (const item of portfolio) {
+                        if (['Stocks', 'Mutual Fund', 'Crypto'].includes(item.asset_type) && item.ticker) {
+                            try {
+                                let priceData;
+                                if (item.asset_type === 'Stocks') priceData = await financialDataAPI.getStockPrice(item.ticker);
+                                else if (item.asset_type === 'Mutual Fund') priceData = await financialDataAPI.getMFNAV(item.ticker);
+                                else if (item.asset_type === 'Crypto') priceData = await financialDataAPI.getCryptoPrice(item.ticker);
+
+                                if (priceData?.price) {
+                                    await portfolioAPI.updatePricesBulk([{ id: item.id, current_price: priceData.price }]);
+                                }
+                            } catch (e) { console.warn(`Sync failed for ${item.ticker}`); }
+                        }
+                    }
+                    sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
+                    invalidateCache('portfolio');
+                } finally {
+                    isSyncingRef.current = false;
+                }
+            };
+            syncPrices();
+        }
+    }, [portfolio, portfolioLoading, invalidateCache]);
     // Calculations
     const now = new Date();
     const currentMonth = now.getMonth(); // 0-indexed
@@ -344,8 +398,9 @@ const Dashboard = () => {
                 date: newIncome.date,
                 type: 'income'
             });
-            // Invalidate cache to trigger refetch
+            // Invalidate cache and refresh dashboard income state
             invalidateCache('income');
+            refetchIncomes();
             setNewIncome({ source: '', amount: '', date: new Date().toISOString().split('T')[0] });
             setShowIncomeModal(false);
         } catch (error) {
@@ -532,10 +587,10 @@ const Dashboard = () => {
                         />
                         <StatCard
                             title="Financial Health"
-                            value={`${userData.financialHealthScore}/100`}
+                            value={userData.financialHealthScore !== null ? `${userData.financialHealthScore}/100` : '--/100'}
                             icon={<Sparkles />}
                             theme="purple"
-                            trend={userData.financialHealthScore > 80 ? "Excellent" : "Good"}
+                            trend={userData.financialHealthScore === null ? "Analyzing" : userData.financialHealthScore >= 80 ? "Excellent" : userData.financialHealthScore >= 60 ? "Good" : userData.financialHealthScore >= 40 ? "Fair" : "Needs Work"}
                             trendUp={true}
                             delay="stagger-4"
                             details={userData.healthDetails}

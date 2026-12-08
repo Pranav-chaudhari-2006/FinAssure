@@ -227,7 +227,8 @@ const Portfolio = () => {
           const startDate = new Date(asset.buyDate);
           if (isNaN(startDate.getTime())) return asset;
           const now = new Date();
-          const diffTime = Math.abs(now - startDate);
+          if (now <= startDate) return asset;
+          const diffTime = now - startDate;
           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
           const years = diffDays / 365.25;
 

@@ -49,19 +49,20 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(251, 113, 
 };
 
 // --- POPULAR MENTORS & CREATORS (Social/YouTube) ---
+// Qualified / CA / Research educators listed first, general creators below
 const socialMentors = [
-  { id: 'sm1', name: 'CA Rachana Ranade', expertise: 'Analysis', domain: 'Equity', initials: 'RR', bio: 'Simplifying stock markets for beginners. Known for comprehensive tutorials and market breakdowns.', link: 'https://www.youtube.com/@CA_Rachana_Phadke_Ranade', linkType: 'YouTube', rating: 4.9 },
-  { id: 'sm2', name: 'Akshat Shrivastava', expertise: 'Macro Strategy', domain: 'Consulting', initials: 'AS', bio: 'Macroeconomics & strategic investing insights. Focuses on wealth compounding and career strategy.', link: 'https://www.youtube.com/@AkshatShrivastava', linkType: 'YouTube', rating: 4.8 },
-  { id: 'sm3', name: 'Pranjal Kamra', expertise: 'Value Investing', domain: 'Finance', initials: 'PK', bio: 'Finology founder, focus on ethical investing and fundamental company analysis.', link: 'https://www.youtube.com/@FinologyVentures', linkType: 'YouTube', rating: 4.9 },
-  { id: 'sm4', name: 'Ankur Warikoo', expertise: 'Mindset', domain: 'Personal Growth', initials: 'AW', bio: 'Money management & career growth mentor. Expert in financial discipline and life systems.', link: 'https://www.youtube.com/@warikoo', linkType: 'YouTube', rating: 4.7 },
-  { id: 'sm5', name: 'Labor Law Advisor', expertise: 'Tax & Laws', domain: 'Legal', initials: 'LL', bio: 'Simplified labor laws, payroll advice, and central government scheme awareness.', link: 'https://www.youtube.com/@LabourLawAdvisor', linkType: 'YouTube', rating: 4.8 },
-  { id: 'sm6', name: 'Asset Yogi', expertise: 'Real Estate', domain: 'Property', initials: 'AY', bio: 'Real estate investing & home loan masterclasses. Focuses on physical assets and long-term wealth.', link: 'https://assetyogi.com', linkType: 'Website', rating: 4.9 },
-  { id: 'sm7', name: 'Sandeep Jain', expertise: 'Market Analysis', domain: 'Trading', initials: 'SJ', bio: 'Director at Tradeswift, known for "Gems" picks and technical market trends.', link: 'https://www.youtube.com/@TradeSwift', linkType: 'YouTube', rating: 4.6 },
-  { id: 'sm8', name: 'Basant Maheshwari', expertise: 'Growth Investing', domain: 'Equity', initials: 'BM', bio: 'Identifying high-growth companies with extreme focus on management quality.', link: 'https://www.basantmaheshwariwealthadvisers.com', linkType: 'Website', rating: 4.8 },
+  { id: 'sm1', name: 'CA Rachana Ranade', expertise: 'Analysis', domain: 'Equity', initials: 'RR', bio: 'Simplifying stock markets for beginners. Known for comprehensive tutorials and market breakdowns.', link: 'https://www.youtube.com/@CARachanaRanade', linkType: 'YouTube', rating: 4.9 },
+  { id: 'sm3', name: 'Pranjal Kamra', expertise: 'Value Investing', domain: 'Finance', initials: 'PK', bio: 'Finology founder, focus on ethical investing and fundamental company analysis.', link: 'https://www.youtube.com/@pranjalkamra', linkType: 'YouTube', rating: 4.9 },
   { id: 'sm9', name: 'Parimal Ade', expertise: 'Financial Planning', domain: 'Mutual Funds', initials: 'PA', bio: 'Research-backed advice on funds, insurance, and long-term goal planning through Yadnya.', link: 'https://investyadnya.in', linkType: 'Platform', rating: 4.9 },
-  { id: 'sm10', name: 'Finance with Sharan', expertise: 'Money Hacks', domain: 'Personal Finance', initials: 'SH', bio: 'Sharan Hegde, simplifying complex finance with humor and creative storytelling.', link: 'https://www.youtube.com/@FinanceWithSharan', linkType: 'YouTube', rating: 4.8 },
-  { id: 'sm11', name: 'Neha Nagar', expertise: 'Taxation', domain: 'Business Finance', initials: 'NN', bio: 'Simplifying tax planning, startup funding, and modern investment avenues.', link: 'https://www.youtube.com/@NehaNagar', linkType: 'YouTube', rating: 4.7 },
+  { id: 'sm7', name: 'Morningstar India', expertise: 'Fund Research', domain: 'Mutual Funds', initials: 'MI', bio: 'Independent mutual fund ratings, portfolio analytics, and institutional-grade market research.', link: 'https://www.morningstar.in', linkType: 'Website', rating: 4.8 },
+  { id: 'sm8', name: 'Yadnya Investment Academy', expertise: 'Equity & MF Research', domain: 'Finance Education', initials: 'YI', bio: 'Structured financial education covering mutual funds, stock fundamentals, and personal finance.', link: 'https://www.youtube.com/@investyadnya', linkType: 'YouTube', rating: 4.8 },
   { id: 'sm12', name: 'Anant Ladha', expertise: 'Market Trends', domain: 'Analysis', initials: 'AL', bio: 'Invest Aaj For Kal founder. Daily market updates and actionable stock insights.', link: 'https://www.youtube.com/@Anantladhaofficial', linkType: 'YouTube', rating: 4.9 },
+  { id: 'sm5', name: 'Labor Law Advisor', expertise: 'Tax & Laws', domain: 'Legal', initials: 'LL', bio: 'Simplified labor laws, payroll advice, and central government scheme awareness.', link: 'https://www.youtube.com/@LabourLawAdvisor', linkType: 'YouTube', rating: 4.8 },
+  { id: 'sm11', name: 'Neha Nagar', expertise: 'Taxation', domain: 'Business Finance', initials: 'NN', bio: 'Simplifying tax planning, startup funding, and modern investment avenues.', link: 'https://www.youtube.com/@NehaNagar', linkType: 'YouTube', rating: 4.7 },
+  { id: 'sm6', name: 'Asset Yogi', expertise: 'Real Estate', domain: 'Property', initials: 'AY', bio: 'Real estate investing & home loan masterclasses. Focuses on physical assets and long-term wealth.', link: 'https://assetyogi.com', linkType: 'Website', rating: 4.9 },
+  { id: 'sm2', name: 'Akshat Shrivastava', expertise: 'Macro Strategy', domain: 'Consulting', initials: 'AS', bio: 'Macroeconomics & strategic investing insights. Focuses on wealth compounding and career strategy.', link: 'https://www.youtube.com/@AkshatShrivastava', linkType: 'YouTube', rating: 4.8 },
+  { id: 'sm4', name: 'Ankur Warikoo', expertise: 'Mindset', domain: 'Personal Growth', initials: 'AW', bio: 'Money management & career growth mentor. Expert in financial discipline and life systems.', link: 'https://www.youtube.com/@warikoo', linkType: 'YouTube', rating: 4.7 },
+  { id: 'sm10', name: 'Finance with Sharan', expertise: 'Money Hacks', domain: 'Personal Finance', initials: 'SH', bio: 'Sharan Hegde, simplifying complex finance with humor and creative storytelling.', link: 'https://www.youtube.com/@FinanceWithSharan', linkType: 'YouTube', rating: 4.8 },
   { id: 'sm13', name: 'Graham Stephan', expertise: 'Real Estate/Finance', domain: 'Global Finance', initials: 'GS', bio: 'Global perspective on wealth building, real estate, and economic cycles.', link: 'https://www.youtube.com/@GrahamStephan', linkType: 'YouTube', rating: 4.9 },
   { id: 'sm14', name: 'Mark Tilbury', expertise: 'Mindset/Wealth', domain: 'Entrepreneurship', initials: 'MT', bio: 'Self-made millionaire sharing insights on scaling businesses and investment psychology.', link: 'https://www.youtube.com/@MarkTilbury', linkType: 'YouTube', rating: 4.8 },
   { id: 'sm15', name: 'Jaspreet Singh', expertise: 'Financial Liberty', domain: 'Strategy', initials: 'JS', bio: 'Minority Mindset founder. Teaching financial education that schools skipped.', link: 'https://www.youtube.com/@MinorityMindset', linkType: 'YouTube', rating: 4.9 }
@@ -78,11 +79,11 @@ const bookingAdvisors = [
   { id: 'ba7', name: 'Feroze Azeez', firm: 'Anand Rathi Wealth', expertise: 'HNI Wealth', initials: 'FA', bio: 'Professional expertise in large-scale private wealth and HNI portfolio optimization.', link: 'https://www.anandrathiwealth.in', status: 'Available', rating: 4.7 },
   { id: 'ba8', name: 'Dev Ashish', firm: 'StableInvestor', expertise: 'Goal-Based Planning', initials: 'DA', bio: 'Specialist in goal-linked asset allocation and simplified retirement planning.', link: 'https://stableinvestor.com', status: 'Available', rating: 4.8 },
   { id: 'ba9', name: 'Monika Halan', firm: 'Financial Expert', expertise: 'Systems Design', initials: 'MH', bio: 'Author of "Let\'s Talk Money." Designing simple frameworks for personal money systems.', link: 'https://monikahalan.in', status: 'Booked', rating: 5.0 },
-  { id: 'ba10', name: 'Shilpa Wagh', firm: 'Fee-Only Planner', expertise: 'Portfolio Analysis', initials: 'SW', bio: 'Expert in mutual fund audit, tax-efficient planning, and estate management.', link: 'https://shilpawagh.com', status: 'Available', rating: 4.9 },
-  { id: 'ba11', name: 'Preeti Zende', firm: 'Apana Dhan Services', expertise: 'Wealth Solutions', initials: 'PZ', bio: 'Providing objective, conflict-free advice for long-term financial security.', link: 'https://apanadhan.com', status: 'Available', rating: 4.8 },
+  { id: 'ba10', name: 'Fee-Only India', firm: 'SEBI RIA Network', expertise: 'Fee-Only Directory', initials: 'FO', bio: 'Independent network of SEBI Registered Investment Advisers providing conflict-free, fee-only financial planning.', link: 'https://www.feeonlyindia.com', status: 'Available', rating: 4.9 },
+  { id: 'ba11', name: 'Abhishek Kumar', firm: 'SahajMoney (SEBI RIA)', expertise: 'Fee-Only Planning', initials: 'AK', bio: 'SEBI Registered Investment Adviser offering unbiased, fee-only personal finance and goal-based planning.', link: 'https://sahajmoney.com', status: 'Available', rating: 4.9 },
   { id: 'ba12', name: 'Vivek Rege', firm: 'VR Wealth Advisors', expertise: 'Retirement Specialist', initials: 'VR', bio: 'Focus on retirement planning and disciplined long-term investing principles.', link: 'https://www.vrwealth.in', status: 'Available', rating: 4.9 },
   { id: 'ba13', name: 'Tarun Birani', firm: 'TBNG Capital', expertise: 'Capital Management', initials: 'TB', bio: 'Expert in global asset allocation and risk-mitigated wealth creation.', link: 'https://tbng.co.in', status: 'Available', rating: 4.6 },
-  { id: 'ba14', name: 'Kalpesh Ashar', firm: 'Full Circle Advisors', expertise: 'Comprehensive Planning', initials: 'KA', bio: 'Addressing personal, legacy, and philanthropic financial goals through planning.', link: 'https://www.fullcircleadvisors.in', status: 'Busy', rating: 4.7 },
+  { id: 'ba14', name: 'FinBingo Wealth', firm: 'SEBI Registered Advisory', expertise: 'Comprehensive Planning', initials: 'FB', bio: 'Digital wealth advisory platform for goal-based mutual fund planning, tax optimization, and financial health checks.', link: 'https://www.finbingo.com', status: 'Available', rating: 4.7 },
   { id: 'ba15', name: 'Basavaraj Tonagatti', firm: 'BasuNivesh', expertise: 'DIY Finance Mentor', initials: 'BT', bio: 'Certified Financial Planner focusing on empowering DIY investors with tools.', link: 'https://www.basunivesh.com', status: 'Available', rating: 4.8 }
 ];
 
@@ -159,27 +160,27 @@ const Consultants = () => {
           </div>
         </div>
 
-        <Tabs defaultValue="mentors" className="space-y-6">
+        <Tabs defaultValue="advisors" className="space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
             <TabsList className="bg-black p-1 border border-white/5 rounded-xl h-auto self-start flex flex-wrap w-full sm:w-auto gap-1">
-              <TabsTrigger
-                value="mentors"
-                className="flex-1 sm:flex-none rounded-lg px-4 py-1.5 data-[state=active]:bg-zinc-900 data-[state=active]:text-[#FFB38E] data-[state=active]:border data-[state=active]:border-[#FFB38E]/30 text-slate-400 text-[11px] font-bold uppercase tracking-wider flex justify-center gap-2 transition-all border border-transparent"
-              >
-                <Youtube size={14} /> Mentors
-              </TabsTrigger>
               <TabsTrigger
                 value="advisors"
                 className="flex-1 sm:flex-none rounded-lg px-4 py-1.5 data-[state=active]:bg-zinc-900 data-[state=active]:text-[#FFB38E] data-[state=active]:border data-[state=active]:border-[#FFB38E]/30 text-slate-400 text-[11px] font-bold uppercase tracking-wider flex justify-center gap-2 transition-all border border-transparent"
               >
-                <Award size={14} /> Advisors
+                <Award size={14} /> Professional Advisors
+              </TabsTrigger>
+              <TabsTrigger
+                value="mentors"
+                className="flex-1 sm:flex-none rounded-lg px-4 py-1.5 data-[state=active]:bg-zinc-900 data-[state=active]:text-[#FFB38E] data-[state=active]:border data-[state=active]:border-[#FFB38E]/30 text-slate-400 text-[11px] font-bold uppercase tracking-wider flex justify-center gap-2 transition-all border border-transparent"
+              >
+                <Youtube size={14} /> Creators & Mentors
               </TabsTrigger>
             </TabsList>
 
             <div className="relative group w-full md:w-auto md:min-w-[280px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#FFB38E]" size={16} />
               <Input
-                placeholder="Search mentors or expertise..."
+                placeholder="Search advisors, mentors or expertise..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10 h-10 bg-black border border-white/10 rounded-full text-white placeholder:text-slate-600 focus:border-[#FFB38E]/40 focus:ring-2 focus:ring-[#FFB38E]/5 transition-all text-xs font-medium"
@@ -187,73 +188,7 @@ const Consultants = () => {
             </div>
           </div>
 
-          {/* --- TAB 1: MENTORS --- */}
-          <TabsContent value="mentors" className="mt-0 outline-none">
-            <Card className="p-4 glass-panel rounded-2xl mb-8 overflow-hidden relative group border-none">
-              <div className="flex items-center gap-4 relative z-10">
-                <div className="w-10 h-10 rounded-xl bg-black flex items-center justify-center text-[#FFB38E] border border-[#FFB38E]/10">
-                  <PlayCircle size={20} />
-                </div>
-                <div>
-                  <h3 className="font-bold text-[#F8FAFC] text-sm uppercase tracking-wide">Learn from the Best</h3>
-                  <p className="text-[#94A3B8] text-[11px] font-medium leading-tight">
-                    Trusted financial voices specializing in market analysis, tax planning, and growth psychology.
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 px-1">
-              {filteredMentors.map((leader) => (
-                <TiltCard key={leader.id} className="p-5 bg-black rounded-2xl skin-shiny-border shadow-lg flex flex-col group/card hover:border-[#FFB38E]/30 transition-colors">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="relative">
-                      <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg text-[#FFB38E] experts-ring`}>
-                        {leader.initials}
-                      </div>
-                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-slate-900 rounded-full flex items-center justify-center border border-white/10">
-                        <Youtube size={10} className="text-[#FFB38E]" />
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end">
-                      <span className="text-[9px] font-bold uppercase tracking-widest text-[#FFB38E] px-2 py-0.5 border border-[#FFB38E]/20 rounded-md">
-                        {leader.domain}
-                      </span>
-                      <div className="flex items-center gap-0.5 mt-1">
-                        <Star size={10} className="text-amber-400/80 fill-amber-400/80" />
-                        <span className="text-[10px] text-slate-500 font-bold">{leader.rating}</span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="mb-2">
-                    <h3 className="text-sm font-bold text-[#F8FAFC] leading-none mb-1 group-hover/card:text-[#FFB38E] transition-colors">{leader.name}</h3>
-                    <p className="text-[10px] text-[#FFB38E]/80 font-bold uppercase tracking-wider">{leader.expertise}</p>
-                  </div>
-
-                  <p className="text-[11px] text-[#94A3B8] mb-6 font-medium leading-relaxed flex-1 line-clamp-3">
-                    {leader.bio}
-                  </p>
-
-                  <Button
-                    className="w-full h-9 bg-black border border-[#FFB38E]/20 text-[#FFB38E] font-bold text-[11px] uppercase tracking-wider rounded-lg hover:bg-zinc-900 transition-all flex items-center justify-center gap-2"
-                    onClick={() => window.open(leader.link, '_blank')}
-                  >
-                    {leader.linkType === 'YouTube' ? <Youtube size={14} /> : <Globe size={14} />}
-                    {leader.linkType === 'YouTube' ? 'Watch' : 'Visit'}
-                  </Button>
-                </TiltCard>
-              ))}
-            </div>
-            {filteredMentors.length === 0 && (
-              <div className="text-center py-12 bg-slate-900/10 rounded-2xl border border-white/5">
-                <Search size={32} className="mx-auto text-slate-800 mb-3" />
-                <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">No mentors found.</p>
-              </div>
-            )}
-          </TabsContent>
-
-          {/* --- TAB 2: ADVISORS --- */}
+          {/* --- TAB 1: ADVISORS --- */}
           <TabsContent value="advisors" className="mt-0 outline-none">
             <Card className="p-4 glass-panel rounded-2xl mb-8 overflow-hidden relative group border-none">
               <div className="flex items-center gap-4 relative z-10">
@@ -321,6 +256,72 @@ const Consultants = () => {
               <div className="text-center py-12 bg-slate-900/10 rounded-2xl border border-white/5">
                 <Users size={32} className="mx-auto text-slate-800 mb-3" />
                 <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">No advisors found.</p>
+              </div>
+            )}
+          </TabsContent>
+
+          {/* --- TAB 2: MENTORS --- */}
+          <TabsContent value="mentors" className="mt-0 outline-none">
+            <Card className="p-4 glass-panel rounded-2xl mb-8 overflow-hidden relative group border-none">
+              <div className="flex items-center gap-4 relative z-10">
+                <div className="w-10 h-10 rounded-xl bg-black flex items-center justify-center text-[#FFB38E] border border-[#FFB38E]/10">
+                  <PlayCircle size={20} />
+                </div>
+                <div>
+                  <h3 className="font-bold text-[#F8FAFC] text-sm uppercase tracking-wide">Learn from the Best</h3>
+                  <p className="text-[#94A3B8] text-[11px] font-medium leading-tight">
+                    Trusted financial voices specializing in market analysis, tax planning, and growth psychology.
+                  </p>
+                </div>
+              </div>
+            </Card>
+
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 px-1">
+              {filteredMentors.map((leader) => (
+                <TiltCard key={leader.id} className="p-5 bg-black rounded-2xl skin-shiny-border shadow-lg flex flex-col group/card hover:border-[#FFB38E]/30 transition-colors">
+                  <div className="flex justify-between items-start mb-4">
+                    <div className="relative">
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center font-bold text-lg text-[#FFB38E] experts-ring`}>
+                        {leader.initials}
+                      </div>
+                      <div className="absolute -bottom-1 -right-1 w-5 h-5 bg-slate-900 rounded-full flex items-center justify-center border border-white/10">
+                        <Youtube size={10} className="text-[#FFB38E]" />
+                      </div>
+                    </div>
+                    <div className="flex flex-col items-end">
+                      <span className="text-[9px] font-bold uppercase tracking-widest text-[#FFB38E] px-2 py-0.5 border border-[#FFB38E]/20 rounded-md">
+                        {leader.domain}
+                      </span>
+                      <div className="flex items-center gap-0.5 mt-1">
+                        <Star size={10} className="text-amber-400/80 fill-amber-400/80" />
+                        <span className="text-[10px] text-slate-500 font-bold">{leader.rating}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mb-2">
+                    <h3 className="text-sm font-bold text-[#F8FAFC] leading-none mb-1 group-hover/card:text-[#FFB38E] transition-colors">{leader.name}</h3>
+                    <p className="text-[10px] text-[#FFB38E]/80 font-bold uppercase tracking-wider">{leader.expertise}</p>
+                  </div>
+
+                  <p className="text-[11px] text-[#94A3B8] mb-6 font-medium leading-relaxed flex-1 line-clamp-3">
+                    {leader.bio}
+                  </p>
+
+                  <Button
+                    className="w-full h-9 bg-black border border-[#FFB38E]/20 text-[#FFB38E] font-bold text-[11px] uppercase tracking-wider rounded-lg hover:bg-zinc-900 transition-all flex items-center justify-center gap-2"
+                    onClick={() => window.open(leader.link, '_blank')}
+                  >
+                    {leader.linkType === 'YouTube' ? <Youtube size={14} /> : <Globe size={14} />}
+                    {leader.linkType === 'YouTube' ? 'Watch' : 'Visit'}
+                  </Button>
+                </TiltCard>
+              ))}
+            </div>
+            {filteredMentors.length === 0 && (
+              <div className="text-center py-12 bg-slate-900/10 rounded-2xl border border-white/5">
+                <Search size={32} className="mx-auto text-slate-800 mb-3" />
+                <p className="text-slate-500 text-xs font-bold uppercase tracking-widest">No mentors found.</p>
               </div>
             )}
           </TabsContent>

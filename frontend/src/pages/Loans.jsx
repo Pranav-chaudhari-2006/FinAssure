@@ -104,7 +104,7 @@ const Loans = () => {
       disposable: income - obligations,
       foirMessage: isEligible
         ? "Great! This EMI fits well within standard bank eligibility norms (50% FOIR)."
-        : `This EMI exceeds strict bank eligibility. Banks typically allow only up to ₹${Math.floor(availableForNewEMI).toLocaleString()} more in EMIs given your current obligations.`
+        : `This EMI exceeds strict bank eligibility. Banks typically allow only up to ₹${Math.max(0, Math.floor(availableForNewEMI)).toLocaleString('en-IN')} more in EMIs given your current obligations.`
     });
   };
 

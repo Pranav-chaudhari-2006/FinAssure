@@ -358,6 +358,31 @@ console.log('[Neural Link] System Handshake:', {
   ENV: process.env.NODE_ENV
 });
 
+const getOrDeadKey = (orKey) => `finassure_or_dead_${String(orKey || '').slice(-8)}`;
+
+const isOpenRouterDead = (orKey) => {
+  if (!orKey || orKey === 'false') return true;
+  try {
+    return sessionStorage.getItem(getOrDeadKey(orKey)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const markOpenRouterDead = (orKey) => {
+  if (!orKey || orKey === 'false') return;
+  try {
+    sessionStorage.setItem(getOrDeadKey(orKey), '1');
+  } catch {
+    // Ignore storage unavailability
+  }
+};
+
+const stripThinkTags = (content) =>
+  typeof content === 'string'
+    ? content.replace(/<think>[\s\S]*?<\/think>/gi, '').trim()
+    : content;
+
 export const aiAPI = {
   compressImage: (file) => new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -395,8 +420,8 @@ export const aiAPI = {
     const OR_KEY = getSafeEnv('OPENROUTER_API_KEY');
     const GR_KEY = getSafeEnv('GROQ_API_KEY');
 
-    // Priority 1: OpenRouter
-    if (OR_KEY && OR_KEY !== 'false') {
+    // Priority 1: OpenRouter (skip immediately if this key was already marked dead in session)
+    if (OR_KEY && OR_KEY !== 'false' && !isOpenRouterDead(OR_KEY)) {
       const models = {
         general: [
           "google/gemma-4-31b-it:free",
@@ -420,19 +445,19 @@ export const aiAPI = {
       };
 
       const selectedModels = models[modelType] || models.general;
-      let lastError = null;
+      const includeResponseFormat = Boolean(responseFormat) && modelType !== 'vision' && modelType !== 'deep';
 
       for (const model of selectedModels) {
         try {
           console.log(`[Neural Core] Requesting: ${model} | Type: ${modelType}`);
+          const payload = {
+            model,
+            messages,
+            temperature: modelType === 'deep' ? 0.3 : 0.4,
+            ...(includeResponseFormat ? { response_format: responseFormat } : {})
+          };
           const response = await axios.post('https://openrouter.ai/api/v1/chat/completions',
-            {
-              model,
-              messages,
-              temperature: modelType === 'deep' ? 0.3 : 0.4,
-              // Forced JSON often causes 400 errors on OpenRouter free tier models
-              // response_format: modelType === 'vision' ? null : responseFormat
-            },
+            payload,
             {
               headers: {
                 'Authorization': `Bearer ${OR_KEY}`,
@@ -444,16 +469,19 @@ export const aiAPI = {
             }
           );
 
-          if (response.data?.choices?.[0]?.message?.content) {
+          const cleaned = stripThinkTags(response.data?.choices?.[0]?.message?.content);
+          if (cleaned) {
             console.log(`[Neural Core] SUCCESS: ${model}`);
-            return response.data.choices[0].message.content;
+            return cleaned;
           }
         } catch (error) {
-          lastError = error;
           const msg = error.response?.data?.error?.message || error.message;
           console.warn(`[Neural Core] ${model} failed:`, msg);
-          // If rate limited, try next. If key invalid (401), stop OR loop and try Groq.
-          if (error.response?.status === 401) break;
+          // If rate limited, try next. If key invalid (401), mark dead for this session and fall back to Groq.
+          if (error.response?.status === 401) {
+            markOpenRouterDead(OR_KEY);
+            break;
+          }
         }
       }
     }
@@ -463,17 +491,19 @@ export const aiAPI = {
       const groqModels = modelType === 'vision'
         ? ["qwen/qwen3.8-27b"]
         : ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+      const includeResponseFormat = Boolean(responseFormat) && modelType !== 'vision' && modelType !== 'deep';
 
       for (const groqModel of groqModels) {
         try {
           console.log(`[Neural Core] Falling back to Groq Engine (${groqModel})...`);
+          const payload = {
+            model: groqModel,
+            messages,
+            temperature: modelType === 'deep' ? 0.2 : 0.5,
+            ...(includeResponseFormat ? { response_format: responseFormat } : {})
+          };
           const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
-            {
-              model: groqModel,
-              messages,
-              temperature: modelType === 'deep' ? 0.2 : 0.5,
-              response_format: (modelType === 'vision' || modelType === 'deep') ? null : responseFormat
-            },
+            payload,
             {
               headers: {
                 'Authorization': `Bearer ${GR_KEY}`,
@@ -482,7 +512,8 @@ export const aiAPI = {
               timeout: 60000
             }
           );
-          if (response.data?.choices?.[0]?.message?.content) return response.data.choices[0].message.content;
+          const cleaned = stripThinkTags(response.data?.choices?.[0]?.message?.content);
+          if (cleaned) return cleaned;
         } catch (e) {
           console.error(`[Neural Core] Groq Fallback (${groqModel}) failed:`, e.message);
           if (e.response?.status === 401) break;
@@ -498,11 +529,17 @@ export const aiAPI = {
       const GR_KEY = getSafeEnv('GROQ_API_KEY');
 
       if (!OR_KEY && !GR_KEY) return false;
-      if (OR_KEY && OR_KEY !== 'false') {
-        const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
-          headers: { 'Authorization': `Bearer ${OR_KEY}` }
-        });
-        if (response.data) return true;
+      if (OR_KEY && OR_KEY !== 'false' && !isOpenRouterDead(OR_KEY)) {
+        try {
+          const response = await axios.get('https://openrouter.ai/api/v1/auth/key', {
+            headers: { 'Authorization': `Bearer ${OR_KEY}` }
+          });
+          if (response.data) return true;
+        } catch (err) {
+          if (err.response?.status === 401) {
+            markOpenRouterDead(OR_KEY);
+          }
+        }
       }
       return !!GR_KEY;
     } catch (e) {
@@ -1509,7 +1546,7 @@ export const financialDataAPI = {
                 title,
                 description,
                 source: item.stock_name ? `TRADIENT • ${item.stock_name}` : 'TRADIENT INDIA',
-                url: item.url || item.news_object?.url || `https://www.google.com/search?q=${encodeURIComponent(title)}`,
+                url: item.url || item.news_object?.url || null,
                 time: new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 image: item.image_url || `https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&q=80&w=400&h=300`,
                 priority: 2
@@ -1576,7 +1613,7 @@ export const financialDataAPI = {
                 url: item.url,
                 time: new Date(item.datetime * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
                 image: item.image || `https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?auto=format&fit=crop&q=80&w=400&h=300`,
-                priority: 2
+                priority: 1
               }));
             }
             return [];
@@ -1595,8 +1632,8 @@ export const financialDataAPI = {
         ];
       }
 
-      // Sort by priority then unpredictability for a fresh mix
-      return allNews.sort((a, b) => a.priority - b.priority || Math.random() - 0.5).slice(0, 15);
+      // Deterministic sort by source priority so articles with direct publisher URLs appear first
+      return allNews.sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99)).slice(0, 15);
     } catch (e) {
       console.error("[Neural News] Critical aggregation failure:", e.message);
       return [];

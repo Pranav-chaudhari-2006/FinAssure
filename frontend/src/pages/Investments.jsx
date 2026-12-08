@@ -293,14 +293,14 @@ const Investments = () => {
     const P = parseFloat(sipCalculator.monthlyInvestment);
     const y = parseFloat(sipCalculator.timePeriod);
     const r_annual = parseFloat(sipCalculator.expectedReturn) / 100;
-    if (!P || !y || !r_annual) {
-      toast({ title: 'Incomplete Data', description: 'Please fill all parameters.' });
+    if (!isFinite(P) || P <= 0 || !isFinite(y) || y <= 0 || !isFinite(r_annual) || r_annual < 0) {
+      toast({ title: 'Invalid Parameters', description: 'Please enter a positive investment and duration, and a non-negative expected return.' });
       return;
     }
     const i = r_annual / 12;
     const n = y * 12;
-    const maturityValue = P * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
     const totalInvested = P * n;
+    const maturityValue = i === 0 ? totalInvested : P * ((Math.pow(1 + i, n) - 1) / i) * (1 + i);
     setSipResult({ totalValue: maturityValue.toFixed(2), invested: totalInvested.toFixed(2), returns: (maturityValue - totalInvested).toFixed(2) });
   };
 

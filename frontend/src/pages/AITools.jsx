@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Bot, Send, Brain, Cpu, HeartPulse } from 'lucide-react';
+import { Bot, Send, Brain, Cpu, HeartPulse, RotateCcw } from 'lucide-react';
 import { Card } from '../components/ui/card';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
@@ -90,10 +90,26 @@ const PulseRate = ({ isFlat }) => {
   );
 };
 
+const CHAT_STORAGE_KEY = 'finassure_ai_chat';
+const INITIAL_CHAT_MESSAGES = [
+  { role: 'assistant', content: 'Ask a Finance Related query to me..' }
+];
+
 const AITools = () => {
-  const [budgetChat, setBudgetChat] = useState([
-    { role: 'assistant', content: 'Ask a Finance Related query to me..' }
-  ]);
+  const [budgetChat, setBudgetChat] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem(CHAT_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed;
+        }
+      }
+    } catch {
+      // Ignore sessionStorage parse errors
+    }
+    return INITIAL_CHAT_MESSAGES;
+  });
   const [budgetInput, setBudgetInput] = useState('');
   const [budgetLoading, setBudgetLoading] = useState(false);
   const [isFlat, setIsFlat] = useState(false);
@@ -106,6 +122,15 @@ const AITools = () => {
       timersRef.current.forEach(clearTimeout);
     };
   }, []);
+
+  // Persist chat history across in-app navigation within the session
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(budgetChat));
+    } catch {
+      // Ignore sessionStorage write errors
+    }
+  }, [budgetChat]);
 
   // Ensure page starts at top on mount
   useEffect(() => {
@@ -162,12 +187,25 @@ const AITools = () => {
     fetchContext();
   }, []);
 
+  const handleClearChat = () => {
+    timersRef.current.forEach(clearTimeout);
+    timersRef.current = [];
+    setBudgetLoading(false);
+    setIsFlat(false);
+    setBudgetChat(INITIAL_CHAT_MESSAGES);
+    try {
+      sessionStorage.removeItem(CHAT_STORAGE_KEY);
+    } catch {
+      // Ignore sessionStorage errors
+    }
+  };
+
   const handleBudgetChat = async (e) => {
     e.preventDefault();
     if (!budgetInput.trim()) return;
 
     const userMessage = budgetInput;
-    setBudgetChat([...budgetChat, { role: 'user', content: userMessage }]);
+    setBudgetChat(prev => [...prev, { role: 'user', content: userMessage }]);
     setBudgetInput('');
     setBudgetLoading(true);
     setIsFlat(false);
@@ -179,7 +217,7 @@ const AITools = () => {
         throw new Error('Empty AI response');
       }
 
-      // Artificial delay to show 'flatline' effect before answering
+      // Brief delay to show 'flatline' effect before answering
       const t1 = setTimeout(() => {
         setIsFlat(true);
         const t2 = setTimeout(() => {
@@ -187,9 +225,9 @@ const AITools = () => {
           setBudgetChat(prev => [...prev, { role: 'assistant', content: cleanAnswer }]);
           setBudgetLoading(false);
           setIsFlat(false);
-        }, 800);
+        }, 150);
         timersRef.current.push(t2);
-      }, 1500);
+      }, 250);
       timersRef.current.push(t1);
 
     } catch (error) {
@@ -237,11 +275,25 @@ const AITools = () => {
                     <p className="text-[10px] md:text-[12px] font-black text-rose-400/80 mt-1.5 md:mt-2 uppercase tracking-[0.2em]">Institutional Knowledge Base</p>
                   </div>
                 </div>
-                <div className="flex items-center gap-3 bg-rose-500/10 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-rose-500/20">
-                  <span className={`w-2 h-2 rounded-full animate-ping ${status === 'active' ? 'bg-emerald-400' : status === 'offline' ? 'bg-rose-500' : 'bg-amber-400'}`}></span>
-                  <span className="text-[10px] font-black text-rose-300 uppercase tracking-widest text-glow-pink">
-                    {status === 'active' ? 'Interface: Active' : status === 'offline' ? 'Neural Sync Failure' : 'Initializing...'}
-                  </span>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleClearChat}
+                    disabled={budgetLoading}
+                    title="Clear conversation"
+                    className="h-8 px-3 rounded-xl bg-white/[0.04] hover:bg-rose-500/15 text-rose-300 hover:text-white border border-rose-500/20 text-[10px] font-black uppercase tracking-widest transition-all gap-1.5"
+                  >
+                    <RotateCcw size={12} />
+                    Clear
+                  </Button>
+                  <div className="flex items-center gap-3 bg-rose-500/10 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-rose-500/20">
+                    <span className={`w-2 h-2 rounded-full animate-ping ${status === 'active' ? 'bg-emerald-400' : status === 'offline' ? 'bg-rose-500' : 'bg-amber-400'}`}></span>
+                    <span className="text-[10px] font-black text-rose-300 uppercase tracking-widest text-glow-pink">
+                      {status === 'active' ? 'Interface: Active' : status === 'offline' ? 'Neural Sync Failure' : 'Initializing...'}
+                    </span>
+                  </div>
                 </div>
               </div>
 
