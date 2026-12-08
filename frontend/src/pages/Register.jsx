@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 // Components
 import { Button } from '../components/ui/button';
@@ -97,6 +97,15 @@ const Register = () => {
 
   // Gamified Interaction State
   const [tiltStyles, setTiltStyles] = useState({});
+  const redirectTimerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (redirectTimerRef.current) {
+        clearTimeout(redirectTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (isAuthenticated) navigate('/dashboard');
@@ -154,27 +163,43 @@ const Register = () => {
       // 2. Create Profile Entry
       if (data.user) {
         try {
-          await supabase.from('profiles').upsert({
+          const { error: profileError } = await supabase.from('profiles').upsert({
             id: data.user.id,
             name: formData.fullName,
             email: formData.email,
             updated_at: new Date()
           });
+          if (profileError) {
+            console.error("Profile creation warning", profileError);
+          }
         } catch (profileError) {
           console.error("Profile creation warning", profileError);
         }
       }
 
-      toast({
-        title: 'Account Created!',
-        description: 'Welcome to FinAssure Pro. Redirecting...'
-      });
+      if (data.session) {
+        toast({
+          title: 'Account Created!',
+          description: 'Welcome to FinAssure Pro. Redirecting...'
+        });
 
-      // Small delay for UX
-      setTimeout(() => {
-        sessionStorage.setItem('justLoggedIn', 'true');
-        navigate('/dashboard');
-      }, 1000);
+        // Small delay for UX
+        if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = setTimeout(() => {
+          sessionStorage.setItem('justLoggedIn', 'true');
+          navigate('/dashboard');
+        }, 1000);
+      } else {
+        toast({
+          title: 'Check Your Email',
+          description: 'Account created! Please confirm your email before signing in.'
+        });
+
+        if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
+        redirectTimerRef.current = setTimeout(() => {
+          navigate('/login');
+        }, 1500);
+      }
 
     } catch (error) {
       console.error('Registration error:', error);

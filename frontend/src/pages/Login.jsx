@@ -125,9 +125,14 @@ const Login = () => {
         password: formData.password,
       });
       if (error) throw error;
-      localStorage.setItem('token', data.session.access_token);
+      if (data.session?.access_token) {
+        localStorage.setItem('token', data.session.access_token);
+      } else {
+        localStorage.removeItem('token');
+      }
       localStorage.setItem('finassure_user', JSON.stringify(data.user));
       sessionStorage.removeItem('hasShownReminders');
+      sessionStorage.removeItem('hasShownRemindersThisSession');
       sessionStorage.setItem('justLoggedIn', 'true');
       toast({ title: 'Login Successful', description: 'Welcome back to FinAssure!' });
       navigate('/dashboard');

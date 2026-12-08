@@ -50,9 +50,17 @@ const Reminders = () => {
 
   const handleAddReminder = async (e) => {
     e.preventDefault();
+    if (!newReminder.title.trim()) {
+      toast({ title: 'Missing Title', description: 'Please enter a reminder identifier.', variant: 'destructive' });
+      return;
+    }
+    if (!newReminder.dueDate) {
+      toast({ title: 'Missing Deadline', description: 'Please select a due date.', variant: 'destructive' });
+      return;
+    }
     try {
       const payload = {
-        title: newReminder.title,
+        title: newReminder.title.trim(),
         amount: parseFloat(newReminder.amount) || 0,
         due_date: newReminder.dueDate,
         type: newReminder.type,
@@ -65,7 +73,7 @@ const Reminders = () => {
       setNewReminder({ title: '', dueDate: '', amount: '', type: 'Bill', priority: 'Medium' });
       fetchReminders();
     } catch (error) {
-      toast({ title: 'Save Failure', description: 'Encryption error. Refresh and retry.' });
+      toast({ title: 'Save Failure', description: 'Encryption error. Refresh and retry.', variant: 'destructive' });
     }
   };
 
@@ -92,6 +100,15 @@ const Reminders = () => {
   };
 
   const handleEnableNotifications = async () => {
+    if (typeof window === 'undefined' || !('Notification' in window)) {
+      toast({
+        title: 'Not Supported',
+        description: 'Browser notifications are not supported on this device.',
+        variant: 'destructive'
+      });
+      return;
+    }
+
     if (Notification.permission === 'denied') {
       toast({
         title: 'Neural Link Blocked',
@@ -111,9 +128,13 @@ const Reminders = () => {
   };
 
   const isOverdue = (dueDate) => {
+    if (!dueDate) return false;
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    const due = new Date(dueDate);
+    const due = typeof dueDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dueDate)
+      ? new Date(`${dueDate}T00:00:00`)
+      : new Date(dueDate);
+    if (isNaN(due.getTime())) return false;
     due.setHours(0, 0, 0, 0);
     return due < today;
   };
@@ -223,7 +244,7 @@ const Reminders = () => {
                     Set New Reminder
                   </Button>
                 </DialogTrigger>
-                <DialogContent className="sm:max-w-md bg-black border-white/10 text-white p-8 rounded-[2rem] shadow-[0_0_50px_rgba(0,0,0,1)] perspective-1000">
+                <DialogContent className="w-[95vw] sm:max-w-md max-h-[90vh] overflow-y-auto bg-black border-white/10 text-white p-5 sm:p-8 rounded-[2rem] shadow-[0_0_50px_rgba(0,0,0,1)] perspective-1000">
                   <DialogHeader>
                     <DialogTitle className="text-2xl font-black font-jakarta tracking-tight">ENCODE REMINDER</DialogTitle>
                   </DialogHeader>
@@ -238,7 +259,7 @@ const Reminders = () => {
                         required
                       />
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94A3B8]">Category</Label>
                         <Select value={newReminder.type} onValueChange={(v) => setNewReminder({ ...newReminder, type: v })}>
@@ -268,7 +289,7 @@ const Reminders = () => {
                         </Select>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label className="text-[10px] font-black uppercase tracking-[0.2em] text-[#94A3B8]">Deadline</Label>
                         <Popover>
@@ -280,15 +301,17 @@ const Reminders = () => {
                                 !newReminder.dueDate && "text-muted-foreground"
                               )}
                             >
-                              <Calendar className="mr-2 h-4 w-4" />
-                              {newReminder.dueDate && !isNaN(new Date(newReminder.dueDate)) ? format(new Date(newReminder.dueDate), "PPP") : <span>Pick a date</span>}
+                              <Calendar className="mr-2 h-4 w-4 shrink-0" />
+                              {newReminder.dueDate && !isNaN(new Date(`${newReminder.dueDate}T00:00:00`).getTime())
+                                ? format(new Date(`${newReminder.dueDate}T00:00:00`), "PPP")
+                                : <span>Pick a date</span>}
                             </Button>
                           </PopoverTrigger>
                           <PopoverContent className="w-auto p-0 bg-black border-white/10" align="start">
                             <CalendarComponent
                               mode="single"
-                              selected={newReminder.dueDate ? new Date(newReminder.dueDate) : undefined}
-                              onSelect={(date) => setNewReminder({ ...newReminder, dueDate: date?.toISOString().split('T')[0] || '' })}
+                              selected={newReminder.dueDate && !isNaN(new Date(`${newReminder.dueDate}T00:00:00`).getTime()) ? new Date(`${newReminder.dueDate}T00:00:00`) : undefined}
+                              onSelect={(date) => setNewReminder({ ...newReminder, dueDate: date ? format(date, 'yyyy-MM-dd') : '' })}
                               initialFocus
                               className="bg-black text-white"
                             />
@@ -316,29 +339,31 @@ const Reminders = () => {
           </div>
 
           <Tabs defaultValue="ongoing" className="w-full" onValueChange={setActiveTab}>
-            <TabsList className="bg-black border border-white/10 p-1 rounded-xl h-12 w-full max-w-xl mx-auto mb-10 overflow-x-auto custom-scrollbar">
+            <TabsList className="flex bg-black border border-white/10 p-1 rounded-xl h-12 w-full max-w-xl mx-auto mb-10 overflow-x-auto custom-scrollbar">
               <TabsTrigger
                 value="ongoing"
-                className="flex-1 rounded-lg data-[state=active]:bg-slate-800/60 data-[state=active]:text-white text-slate-400 font-bold text-[10px] uppercase tracking-widest transition-all h-full"
+                className="flex-1 min-w-fit px-3 rounded-lg data-[state=active]:bg-slate-800/60 data-[state=active]:text-white text-slate-400 font-bold text-[10px] uppercase tracking-widest transition-all h-full"
               >
                 Ongoing <TabBadge count={ongoingReminders.length} type="ongoing" />
               </TabsTrigger>
               <TabsTrigger
                 value="missed"
-                className="flex-1 rounded-lg data-[state=active]:bg-red-900/40 data-[state=active]:text-red-400 text-slate-400 font-bold text-[10px] uppercase tracking-widest transition-all h-full"
+                className="flex-1 min-w-fit px-3 rounded-lg data-[state=active]:bg-red-900/40 data-[state=active]:text-red-400 text-slate-400 font-bold text-[10px] uppercase tracking-widest transition-all h-full"
               >
                 Missed <TabBadge count={missedReminders.length} type="missed" />
               </TabsTrigger>
               <TabsTrigger
                 value="completed"
-                className="flex-1 rounded-lg data-[state=active]:bg-emerald-900/40 data-[state=active]:text-emerald-400 text-slate-400 font-bold text-[10px] uppercase tracking-widest transition-all h-full"
+                className="flex-1 min-w-fit px-3 rounded-lg data-[state=active]:bg-emerald-900/40 data-[state=active]:text-emerald-400 text-slate-400 font-bold text-[10px] uppercase tracking-widest transition-all h-full"
               >
                 Completed <TabBadge count={completedReminders.length} type="completed" />
               </TabsTrigger>
             </TabsList>
 
             <TabsContent value="ongoing" className="outline-none">
-              {ongoingReminders.length === 0 ? (
+              {loading ? (
+                <LoadingState />
+              ) : ongoingReminders.length === 0 ? (
                 <EmptyState icon={<CheckCircle size={40} className="text-slate-800" />} title="All Clear" desc="No upcoming tasks detected in neural queue." />
               ) : (
                 <div className="grid gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -348,7 +373,9 @@ const Reminders = () => {
             </TabsContent>
 
             <TabsContent value="missed" className="outline-none">
-              {missedReminders.length === 0 ? (
+              {loading ? (
+                <LoadingState />
+              ) : missedReminders.length === 0 ? (
                 <EmptyState icon={<AlertCircle size={40} className="text-slate-800" />} title="Zero Delays" desc="No missed reminders in this sector." />
               ) : (
                 <div className="grid gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -358,7 +385,9 @@ const Reminders = () => {
             </TabsContent>
 
             <TabsContent value="completed" className="outline-none">
-              {completedReminders.length === 0 ? (
+              {loading ? (
+                <LoadingState />
+              ) : completedReminders.length === 0 ? (
                 <EmptyState icon={<Award size={40} className="text-slate-800" />} title="Empty History" desc="Launch tasks to fill your archives." />
               ) : (
                 <div className="grid gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -375,8 +404,17 @@ const Reminders = () => {
 
 // --- SUB-COMPONENTS ---
 
+const LoadingState = () => (
+  <div className="py-16 sm:py-20 px-6 glass-tile rounded-[2rem] sm:rounded-[3rem] text-center border border-white/5 space-y-4 max-w-xl mx-auto">
+    <div className="w-16 h-16 bg-slate-900/50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/5">
+      <Clock size={32} className="text-slate-400 animate-spin" />
+    </div>
+    <h3 className="text-sm font-black text-slate-300 uppercase tracking-[0.3em] animate-pulse">Synchronizing Queue...</h3>
+  </div>
+);
+
 const EmptyState = ({ icon, title, desc }) => (
-  <div className="py-20 glass-tile rounded-[3rem] text-center border-dashed border-white/5 space-y-4 max-w-xl mx-auto">
+  <div className="py-16 sm:py-20 px-6 glass-tile rounded-[2rem] sm:rounded-[3rem] text-center border-dashed border-white/5 space-y-4 max-w-xl mx-auto">
     <div className="w-16 h-16 bg-slate-900/50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-white/5">
       {icon}
     </div>

@@ -35,6 +35,13 @@ const Income = () => {
         from: startOfMonth(new Date()),
         to: endOfMonth(new Date()),
     });
+    const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false));
+
+    useEffect(() => {
+        const handleResize = () => setIsMobile(window.innerWidth < 640);
+        window.addEventListener('resize', handleResize);
+        return () => window.removeEventListener('resize', handleResize);
+    }, []);
 
     const [newIncome, setNewIncome] = useState({
         source: '',
@@ -146,8 +153,11 @@ const Income = () => {
     };
 
     // Filter Logic
-    const filteredIncomes = incomes.filter(inc => {
+    const filteredIncomes = (incomes || []).filter(inc => {
+        if (!inc?.date) return false;
+        if (!dateRange?.from) return true;
         const d = parseISO(inc.date);
+        if (isNaN(d.getTime())) return false;
         return isWithinInterval(d, { start: dateRange.from, end: dateRange.to || dateRange.from });
     });
 
@@ -160,7 +170,7 @@ const Income = () => {
 
     return (
         <DashboardLayout>
-            <div className="p-4 md:p-8 max-w-6xl mx-auto animate-in fade-in duration-500 min-h-screen bg-black">
+            <div className="p-4 md:p-8 max-w-6xl mx-auto animate-in fade-in duration-500 min-h-screen bg-black overflow-x-hidden">
                 <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
                     <div>
                         <div className="flex items-center gap-4 mb-2">
@@ -172,20 +182,20 @@ const Income = () => {
                                 <span className="text-[8px] font-black uppercase tracking-[0.3em] text-emerald-400">FinAssure Liquidity Index</span>
                             </div>
                         </div>
-                        <h1 className="text-2xl md:text-3xl font-black text-white tracking-tighter capitalize ml-12">Income Pulse</h1>
-                        <p className="text-slate-400 ml-12 text-sm font-medium tracking-tight">"Orchestrate your cash flow systems with precision."</p>
+                        <h1 className="text-2xl md:text-3xl font-black text-white tracking-tighter capitalize ml-0 md:ml-12">Income Pulse</h1>
+                        <p className="text-slate-400 ml-0 md:ml-12 text-sm font-medium tracking-tight">"Orchestrate your cash flow systems with precision."</p>
                     </div>
-                    <div className="flex gap-2 w-full md:w-auto">
+                    <div className="flex flex-wrap sm:flex-nowrap gap-2 w-full md:w-auto">
                         <Button
                             onClick={() => setIsRecurringDialogOpen(true)}
-                            className="flex-1 md:flex-none bg-black hover:bg-white hover:text-black border border-white/10 text-white font-bold h-12 px-6 rounded-xl transition-all flex items-center justify-center gap-2"
+                            className="flex-1 md:flex-none bg-black hover:bg-white hover:text-black border border-white/10 text-white font-bold h-12 px-4 sm:px-6 rounded-xl transition-all flex items-center justify-center gap-2"
                         >
                             <RefreshCw size={18} />
                             Automation
                         </Button>
                         <Button
                             onClick={() => setShowModal(true)}
-                            className="flex-3 md:flex-none bg-emerald-600 hover:bg-emerald-500 text-white font-black h-12 px-8 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.1)] hover:shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
+                            className="flex-1 md:flex-none bg-emerald-600 hover:bg-emerald-500 text-white font-black h-12 px-5 sm:px-8 rounded-xl shadow-[0_0_20px_rgba(16,185,129,0.1)] hover:shadow-emerald-500/20 transition-all flex items-center justify-center gap-2"
                         >
                             <Plus size={20} />
                             Record Income
@@ -234,14 +244,14 @@ const Income = () => {
                                     </div>
                                 </Button>
                             </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0 bg-black border-white/10" align="end">
+                            <PopoverContent className="w-auto max-w-[95vw] overflow-x-auto p-0 bg-black border-white/10" align="end">
                                 <Calendar
                                     initialFocus
                                     mode="range"
                                     defaultMonth={dateRange?.from}
                                     selected={dateRange}
                                     onSelect={setDateRange}
-                                    numberOfMonths={2}
+                                    numberOfMonths={isMobile ? 1 : 2}
                                     className="bg-black text-white"
                                 />
                             </PopoverContent>
@@ -287,7 +297,7 @@ const Income = () => {
                                             <td className="px-6 py-5 text-xs text-slate-400 font-medium">{inc.description || '-'}</td>
                                             <td className="px-6 py-5 text-right text-sm font-black text-emerald-400">+₹{Number(inc.amount).toLocaleString('en-IN')}</td>
                                             <td className="px-6 py-5 text-center">
-                                                <button onClick={() => handleDelete(inc.id)} className="p-2 text-slate-700 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all opacity-0 group-hover:opacity-100">
+                                                <button onClick={() => handleDelete(inc.id)} className="p-2 text-slate-400 md:text-slate-700 hover:text-rose-500 hover:bg-rose-500/10 rounded-lg transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100">
                                                     <Trash2 size={16} />
                                                 </button>
                                             </td>
@@ -302,12 +312,12 @@ const Income = () => {
                 {/* Add Modal */}
                 {showModal && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xl animate-in fade-in transition-all">
-                        <div className="bg-black border border-white/10 rounded-[2rem] w-full max-w-md shadow-2xl overflow-hidden">
-                            <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+                        <div className="bg-black border border-white/10 rounded-[2rem] w-[95vw] max-w-md max-h-[90vh] overflow-y-auto shadow-2xl">
+                            <div className="p-5 sm:p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
                                 <h3 className="text-xl font-black text-white tracking-tighter italic">Record entry</h3>
                                 <button onClick={() => setShowModal(false)} className="text-slate-500 hover:text-white transition-colors">✕</button>
                             </div>
-                            <form onSubmit={handleAddIncome} className="p-8 space-y-5">
+                            <form onSubmit={handleAddIncome} className="p-5 sm:p-8 space-y-5">
                                 <div className="space-y-2">
                                     <label className="text-[11px] font-black text-slate-400 tracking-widest ml-1 uppercase italic">Transfer date</label>
                                     <input
@@ -375,7 +385,7 @@ const Income = () => {
 
                 {/* Recurring Rules Dialog */}
                 <Dialog open={isRecurringDialogOpen} onOpenChange={setIsRecurringDialogOpen}>
-                    <DialogContent className="bg-black border-white/10 text-white max-w-2xl rounded-3xl">
+                    <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto bg-black border-white/10 text-white rounded-3xl p-5 sm:p-8">
                         <DialogHeader className="flex flex-row items-center justify-between border-b border-white/5 pb-4">
                             <DialogTitle className="text-xl font-black tracking-tighter italic">Income automation</DialogTitle>
                         </DialogHeader>

@@ -138,7 +138,7 @@ const DashboardLayout = ({ children }) => {
   };
 
   return (
-    <div className="flex h-screen bg-slate-950 overflow-hidden">
+    <div className="flex h-dvh bg-slate-950 overflow-hidden">
       {/* Desktop Sidebar - High z-index to stay above content */}
       <aside className="hidden md:flex w-64 flex-col shrink-0 z-[50]">
         <SidebarContent user={user} navItems={navItems} handleLogout={handleLogout} />
@@ -147,7 +147,7 @@ const DashboardLayout = ({ children }) => {
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden relative w-full">
         {/* Mobile Header */}
-        <header className="md:hidden flex items-center justify-between p-4 bg-[#020617] border-b border-white/5 z-10 sticky top-0">
+        <header className="md:hidden flex items-center justify-between p-4 bg-[#020617] border-b border-white/5 z-30 sticky top-0">
           <div className="flex items-center gap-3">
             <div className="relative">
               <div className="absolute inset-0 bg-gradient-to-br from-purple-600/20 to-purple-900/20 rounded-full blur-sm"></div>
@@ -171,7 +171,7 @@ const DashboardLayout = ({ children }) => {
                   <span className="sr-only">Toggle menu</span>
                 </Button>
               </SheetTrigger>
-              <SheetContent side="left" className="p-0 w-64 border-r border-white/5 bg-[#020617]">
+              <SheetContent side="left" className="p-0 pt-8 w-64 border-r border-white/5 bg-[#020617]">
                 <SidebarContent user={user} navItems={navItems} handleLogout={handleLogout} setOpen={setOpen} />
               </SheetContent>
             </Sheet>
@@ -179,7 +179,7 @@ const DashboardLayout = ({ children }) => {
         </header>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto p-0 relative bg-slate-950">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-0 relative bg-slate-950">
           {location.pathname === '/dashboard' && (
             <div className="hidden md:block absolute top-6 right-8 z-10 pointer-events-none opacity-80 hover:opacity-100 transition-opacity">
               <div className="relative">

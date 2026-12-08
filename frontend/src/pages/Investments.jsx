@@ -71,22 +71,28 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(255,255,25
 
 // === MANUAL TOP BANKS FD DATA ===
 const FIXED_DEPOSITS = [
-  { id: 1, bankName: 'HDFC Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.hdfc.bank.in/fixed-deposit/fd-interest-rate' },
-  { id: 2, bankName: 'ICICI Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.icici.bank.in/personal-banking/deposits/fixed-deposit' },
-  { id: 3, bankName: 'SBI', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://sbi.bank.in/web/personal-banking/investments-deposits/deposits/fixed-deposit' },
-  { id: 4, bankName: 'Axis Bank', interestRate: 6.45, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.axis.bank.in/deposits/fixed-deposits' },
-  { id: 5, bankName: 'Kotak Mahindra', interestRate: 6.70, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.kotak.bank.in/en/personal-banking/deposits.html' },
-  { id: 6, bankName: 'IndusInd Bank', interestRate: 6.90, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.indusind.bank.in/in/en/personal/deposits/fixed-deposit.html?utm_source=website&utm_medium=header_nav&utm_campaign=accounts_deposits-fixed_deposit' },
+  { id: 1, bankName: 'HDFC Bank', interestRate: 6.60, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.hdfc.bank.in/fixed-deposit/fd-interest-rate' },
+  { id: 2, bankName: 'ICICI Bank', interestRate: 6.60, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.icici.bank.in/personal-banking/deposits/fixed-deposit' },
+  { id: 3, bankName: 'SBI', interestRate: 6.40, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://sbi.bank.in/web/personal-banking/investments-deposits/deposits/fixed-deposit' },
+  { id: 4, bankName: 'Axis Bank', interestRate: 6.60, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.axis.bank.in/deposits/fixed-deposits' },
+  { id: 5, bankName: 'Kotak Mahindra Bank', interestRate: 6.80, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.kotak.bank.in/en/personal-banking/deposits.html' },
+  { id: 6, bankName: 'IndusInd Bank', interestRate: 7.00, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.indusind.bank.in/in/en/personal/deposits/fixed-deposit.html?utm_source=website&utm_medium=header_nav&utm_campaign=accounts_deposits-fixed_deposit' },
   { id: 7, bankName: 'IDFC First Bank', interestRate: 7.00, tenure: '2 - 3 Years', minAmount: '₹10,000', link: 'https://www.idfcfirst.bank.in/personal-banking/deposits/fixed-deposit' },
-  { id: 8, bankName: 'Canara Bank', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://www.canarabank.bank.in/fixed-deposit' },
-  { id: 9, bankName: 'Bank of Baroda', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://bankofbaroda.bank.in/personal-banking/accounts/term-deposit' },
-  { id: 10, bankName: 'Union Bank of India', interestRate: 6.25, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.unionbankofindia.bank.in/en/details/fixed-deposit-receipt-fdr' },
+  { id: 8, bankName: 'PNB', interestRate: 6.50, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://www.pnbindia.in/fixed-deposit.html' },
+  { id: 9, bankName: 'Canara Bank', interestRate: 6.50, tenure: '2 - 3 Years', minAmount: '₹1,000', link: 'https://www.canarabank.bank.in/fixed-deposit' },
+  { id: 10, bankName: 'Bank of Baroda', interestRate: 6.50, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://bankofbaroda.bank.in/personal-banking/accounts/term-deposit' },
+  { id: 11, bankName: 'Union Bank of India', interestRate: 6.40, tenure: '2 - 3 Years', minAmount: '₹5,000', link: 'https://www.unionbankofindia.bank.in/en/details/fixed-deposit-receipt-fdr' },
 ];
 
 const Investments = () => {
   const [trackedFunds, setTrackedFunds] = useState(() => {
-    const saved = localStorage.getItem('tracked_mf_funds');
-    return saved ? JSON.parse(saved) : [];
+    try {
+      const saved = localStorage.getItem('tracked_mf_funds');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   });
   const [loading, setLoading] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -118,10 +124,11 @@ const Investments = () => {
         if (!startTime) startTime = currentTime;
         const progress = Math.min((currentTime - startTime) / duration, 1);
         const ease = 1 - Math.pow(1 - progress, 5); // Smooth Quintic Ease
-        const actualPercent = ((parseFloat(sipResult.returns) / parseFloat(sipResult.invested)) * 100);
+        const investedNum = parseFloat(sipResult.invested) || 0;
+        const actualPercent = investedNum > 0 ? ((parseFloat(sipResult.returns) / investedNum) * 100) : 0;
         setAnimatedSipResult({
           totalValue: (parseFloat(sipResult.totalValue) * ease).toFixed(0),
-          invested: (parseFloat(sipResult.invested) * ease).toFixed(0),
+          invested: (investedNum * ease).toFixed(0),
           returns: (parseFloat(sipResult.returns) * ease).toFixed(0),
           percentCompounded: (progress * actualPercent).toFixed(1)
         });
@@ -153,13 +160,13 @@ const Investments = () => {
   });
 
   // Dynamic Exchange Rate
-  const [usdInr, setUsdInr] = useState(86.4);
+  const [usdInr, setUsdInr] = useState(87.5);
 
   useEffect(() => {
     const fetchMarketData = async () => {
       try {
         // Fetch Exchange Rate first or use default
-        const rate = await financialDataAPI.getExchangeRate().catch(() => 86.4);
+        const rate = await financialDataAPI.getExchangeRate().catch(() => 87.5);
         setUsdInr(rate);
 
         // Fetch Prices (Independent try-catches for robustness)
@@ -239,12 +246,10 @@ const Investments = () => {
     const loadInitialFunds = async () => {
       setLoadingDiscover(true);
       const codes = [
-        '120503', '125497', '122639', '119551', '120594', '118989', '120716', '100119',
-        '120828', '118671', '120464', '120505', '119598', '120152', '118834', '119770',
-        '120165', '118814', '119564', '120146', '118825', '119615', '120155', '118778',
-        '119830', '120224', '118845', '119630', '118698', '148962', '120441', '100033',
-        '149062', '149162', '149262', '149362', '149462', '149562', '149662', '149762',
-        '149862', '149962', '150062', '150162', '150262', '150362', '150462', '150562'
+        '122639', '120503', '125497', '118989', '120828', '118778', '120586', '118825',
+        '120716', '118955', '135800', '119835', '120505', '148945', '147622', '119779',
+        '120594', '119598', '118834', '119564', '100119', '119551', '119770', '120155',
+        '100033'
       ];
       try {
         const fundPromises = codes.map(code => financialDataAPI.getMFDetails(code).catch(() => null));
@@ -306,10 +311,16 @@ const Investments = () => {
   };
 
   const handlePortfolioSubmit = async () => {
+    const qty = parseFloat(portfolioForm.quantity);
+    const buyPrice = parseFloat(portfolioForm.buyPrice);
+    if (!qty || qty <= 0 || !isFinite(qty) || !buyPrice || buyPrice <= 0 || !isFinite(buyPrice)) {
+      toast({ title: 'Invalid Input', description: 'Please enter positive values for units and NAV.' });
+      return;
+    }
     try {
       await portfolioAPI.addAsset({
         asset_type: 'Mutual Fund', asset_name: selectedForPortfolio.schemeName, ticker: selectedForPortfolio.schemeCode,
-        quantity: parseFloat(portfolioForm.quantity), buy_price: parseFloat(portfolioForm.buyPrice), current_price: selectedForPortfolio.currentNav,
+        quantity: qty, buy_price: buyPrice, current_price: selectedForPortfolio.currentNav,
         buy_date: portfolioForm.buyDate, description: selectedForPortfolio.fundHouse
       });
       toast({ title: 'Portfolio Synced', description: 'Asset induction successful.' });
@@ -330,23 +341,26 @@ const Investments = () => {
     setSearching(false);
   };
 
-  const renderMiniChart = (data, colorStart, colorEnd, currency = '₹', conversion = 1) => (
-    <div className="h-20 w-full mt-4">
-      <ResponsiveContainer width="100%" height="100%">
-        <AreaChart data={data}>
-          <defs>
-            <linearGradient id={`grad-${colorStart}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={colorStart} stopOpacity={0.3} />
-              <stop offset="95%" stopColor={colorEnd} stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <YAxis hide domain={['auto', 'auto']} />
-          <Area type="monotone" dataKey="val" stroke={colorStart} strokeWidth={2} fill={`url(#grad-${colorStart})`} dot={false} isAnimationActive={true} />
-          <Tooltip content={<CustomTooltip color={colorStart} currency={currency} conversion={conversion} />} />
-        </AreaChart>
-      </ResponsiveContainer>
-    </div>
-  );
+  const renderMiniChart = (data, colorStart, colorEnd, currency = '₹', conversion = 1) => {
+    const gradId = `grad-${colorStart.replace('#', '')}`;
+    return (
+      <div className="h-20 w-full mt-4">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data}>
+            <defs>
+              <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="5%" stopColor={colorStart} stopOpacity={0.3} />
+                <stop offset="95%" stopColor={colorEnd} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <YAxis hide domain={['auto', 'auto']} />
+            <Area type="monotone" dataKey="val" stroke={colorStart} strokeWidth={2} fill={`url(#${gradId})`} dot={false} isAnimationActive={true} />
+            <Tooltip content={<CustomTooltip color={colorStart} currency={currency} conversion={conversion} />} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    );
+  };
 
   const CustomTooltip = ({ active, payload, color, currency, conversion }) => {
     if (active && payload && payload.length) {
@@ -380,12 +394,12 @@ const Investments = () => {
         </div>
 
         <Tabs defaultValue="mutual-funds" className="space-y-10">
-          <TabsList className="bg-white/5 backdrop-blur-2xl p-1.5 border border-white/10 rounded-xl flex w-fit">
+          <TabsList className="bg-white/5 backdrop-blur-2xl p-1.5 border border-white/10 rounded-xl flex flex-wrap w-full sm:w-fit h-auto gap-1">
             {['mutual-funds', 'fixed-deposits', 'calculator', 'markets'].map(tab => (
               <TabsTrigger
                 key={tab}
                 value={tab}
-                className="data-[state=active]:bg-white/10 data-[state=active]:text-white rounded-lg text-slate-500 px-6 py-2 text-[11px] font-black uppercase tracking-widest transition-all"
+                className="flex-1 sm:flex-none data-[state=active]:bg-white/10 data-[state=active]:text-white rounded-lg text-slate-500 px-3 sm:px-6 py-2 text-[10px] sm:text-[11px] font-black uppercase tracking-widest transition-all"
               >
                 {tab === 'calculator' ? 'SIP Calculator' : tab.replace('-', ' ')}
               </TabsTrigger>
@@ -403,8 +417,8 @@ const Investments = () => {
                     <p className="text-slate-500 text-[10px] font-black uppercase tracking-[0.2em] mt-0.5">Real-time Asset Surveillance</p>
                   </div>
                 </div>
-                <Button onClick={() => setShowAddModal(true)} className="bg-white/5 hover:bg-white/10 text-white/50 hover:text-white border border-white/10 rounded-xl px-5 h-11 text-[9px] font-black uppercase tracking-[0.1em] shadow-xl flex items-center gap-2 transition-all">
-                  <Search size={14} className="opacity-50" />
+                <Button onClick={() => setShowAddModal(true)} className="w-full md:w-auto bg-white/5 hover:bg-white/10 text-white/50 hover:text-white border border-white/10 rounded-xl px-5 h-auto min-h-11 py-2.5 text-[9px] font-black uppercase tracking-[0.1em] shadow-xl flex items-center justify-center gap-2 transition-all whitespace-normal text-center">
+                  <Search size={14} className="opacity-50 shrink-0" />
                   Search for more mutual funds / Add via scheme code
                 </Button>
               </div>
@@ -454,7 +468,17 @@ const Investments = () => {
                   <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/10 group-focus-within:border-cyan-500/50 transition-all shadow-xl items-center">
                     <Search size={16} className="ml-3 text-white/30" />
                     <Input placeholder="Axis, HDFC, Quant..." value={discoverSearch} onChange={(e) => setDiscoverSearch(e.target.value)} className="bg-transparent border-0 text-xs h-10 focus:ring-0 text-white/60 placeholder:text-white/20 flex-1" />
-                    <Button onClick={async () => { setLoadingDiscover(true); const data = await financialDataAPI.searchMF(discoverSearch); if (data) setDiscoverFunds(data.slice(0, 30)); setLoadingDiscover(false); }} className="h-10 w-10 bg-cyan-600 rounded-xl p-0 hover:bg-cyan-500 shadow-lg shadow-cyan-900/20"><Search size={16} /></Button>
+                    <Button onClick={async () => {
+                      setLoadingDiscover(true);
+                      try {
+                        const data = await financialDataAPI.searchMF(discoverSearch);
+                        if (data) setDiscoverFunds(data.slice(0, 30));
+                      } catch (err) {
+                        toast({ title: 'Search Failed', description: 'Could not query mutual fund registry.' });
+                      } finally {
+                        setLoadingDiscover(false);
+                      }
+                    }} className="h-10 w-10 shrink-0 bg-cyan-600 rounded-xl p-0 hover:bg-cyan-500 shadow-lg shadow-cyan-900/20"><Search size={16} /></Button>
                   </div>
                 </div>
               </div>
@@ -495,7 +519,7 @@ const Investments = () => {
                 </div>
               </div>
 
-              <div className="p-6 rounded-[2rem] bg-white/5 border border-white/5 backdrop-blur-xl flex flex-col gap-3 min-w-[300px]">
+              <div className="p-6 rounded-[2rem] bg-white/5 border border-white/5 backdrop-blur-xl flex flex-col gap-3 w-full md:w-auto md:min-w-[300px]">
                 <div className="flex items-center gap-3">
                   <Info size={14} className="text-indigo-400" />
                   <p className="text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">Tenure: 2 - 3 Years Average</p>
@@ -561,7 +585,7 @@ const Investments = () => {
               <div className="lg:col-span-8 flex flex-col gap-6">
                 {animatedSipResult ? (
                   <>
-                    <div className="grid grid-cols-3 gap-4">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <div className="p-6 rounded-3xl bg-white/5 border border-white/10 backdrop-blur-2xl shadow-2xl group hover:border-white/20 transition-all">
                         <p className="text-[10px] font-black uppercase text-slate-500 mb-2 tracking-widest">Capital Invested</p>
                         <p className="text-2xl font-black text-white tracking-tight">₹{Number(animatedSipResult.invested).toLocaleString('en-IN')}</p>
@@ -578,7 +602,7 @@ const Investments = () => {
 
                     <div className="flex-1 bg-[#0F172A]/40 border border-white/5 rounded-[2.5rem] p-8 flex flex-col md:flex-row items-center gap-12 shadow-3xl relative overflow-hidden group">
                       <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent pointer-events-none"></div>
-                      <div className="w-[280px] h-[280px] shrink-0 relative flex items-center justify-center">
+                      <div className="w-full max-w-[260px] h-[240px] sm:w-[280px] sm:h-[280px] shrink-0 relative flex items-center justify-center">
                         <ResponsiveContainer width="100%" height="100%">
                           <PieChart>
                             <defs>
@@ -609,7 +633,7 @@ const Investments = () => {
                       <div className="flex-1 space-y-8 z-10">
                         <div className="space-y-4">
                           <h4 className="text-4xl font-black text-white uppercase tracking-tighter leading-none">Wealth <br /> Composition</h4>
-                          <p className="text-slate-400 text-sm font-bold uppercase tracking-[0.1em] leading-relaxed max-w-sm">The compounded yield has generated <span className="text-amber-500">{((parseFloat(animatedSipResult.returns) / parseFloat(animatedSipResult.invested)) * 100).toFixed(1)}%</span> growth over core allocation.</p>
+                          <p className="text-slate-400 text-sm font-bold uppercase tracking-[0.1em] leading-relaxed max-w-sm">The compounded yield has generated <span className="text-amber-500">{parseFloat(animatedSipResult.invested) > 0 ? ((parseFloat(animatedSipResult.returns) / parseFloat(animatedSipResult.invested)) * 100).toFixed(1) : '0.0'}%</span> growth over core allocation.</p>
                         </div>
                         <div className="flex flex-col gap-4">
                           <div className="flex items-center gap-4 bg-white/10 p-4 rounded-2xl border border-white/20 w-fit backdrop-blur-xl group-hover:scale-105 transition-transform shadow-xl hover:bg-white/20 group/invest cursor-pointer">
@@ -635,31 +659,33 @@ const Investments = () => {
 
           {/* === MARKETS === */}
           <TabsContent value="markets" className="space-y-12">
-            <div className="flex gap-2 p-1.5 bg-white/5 border border-white/10 rounded-xl w-fit shadow-2xl animate-in fade-in slide-in-from-left-6 duration-1000">
-              <button onClick={() => setMarketCategory('commodities')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'commodities' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Indices & Commodities</button>
-              <button onClick={() => setMarketCategory('currencies')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'currencies' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Currency Exchange Rates</button>
-              <button onClick={() => setMarketCategory('crypto')} className={`px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'crypto' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Cryptocurrencies</button>
+            <div className="flex flex-wrap gap-2 p-1.5 bg-white/5 border border-white/10 rounded-xl w-full sm:w-fit shadow-2xl animate-in fade-in slide-in-from-left-6 duration-1000">
+              <button onClick={() => setMarketCategory('commodities')} className={`flex-1 sm:flex-none px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'commodities' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Indices & Commodities</button>
+              <button onClick={() => setMarketCategory('currencies')} className={`flex-1 sm:flex-none px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'currencies' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Currency Exchange Rates</button>
+              <button onClick={() => setMarketCategory('crypto')} className={`flex-1 sm:flex-none px-4 sm:px-6 py-2 rounded-lg text-[10px] font-black tracking-widest uppercase transition-all ${marketCategory === 'crypto' ? 'bg-white/10 text-white shadow-lg' : 'text-slate-500'}`}>Cryptocurrencies</button>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {marketCategory === 'commodities' ? (
                 <>
                   {[
-                    { id: 'gold', title: 'Institutional Gold', price: marketData.gold?.price * usdInr, history: marketData.history.gold, color: COLORS.gold, icon: <TrendingUp />, change: marketData.gold?.change || 0, currency: '₹' },
-                    { id: 'silver', title: 'Industrial Silver', price: marketData.silver?.price * usdInr, history: marketData.history.silver, color: COLORS.silver, icon: <TrendingUp />, change: marketData.silver?.change || 0, currency: '₹' },
-                    { id: 'crude', title: 'Global Crude WTI', price: marketData.crude_oil?.price * usdInr, history: marketData.history.crude, color: COLORS.oil, icon: <TrendingDown />, change: marketData.crude_oil?.change || 0, currency: '₹' },
-                    { id: 'gas', title: 'Natural Gas Henry', price: marketData.natural_gas?.price * usdInr, history: marketData.history.gas, color: COLORS.gas, icon: <Zap />, change: marketData.natural_gas?.change || 0, currency: '₹' },
-                    { id: 'btc', title: 'Bitcoin Protocol', price: marketData.btc?.price, history: marketData.history.btc, color: COLORS.btc, icon: <Sparkles />, change: marketData.btc?.change || 0, currency: '$', inr: true },
-                    { id: 'eth', title: 'Ethereum Virtual Machine', price: marketData.eth?.price, history: marketData.history.eth, color: COLORS.eth, icon: <PieChartIcon />, change: marketData.eth?.change || 0, currency: '$', inr: true }
+                    { id: 'gold', title: 'Institutional Gold', price: marketData.gold?.price > 0 ? marketData.gold.price * usdInr : null, history: marketData.history.gold, color: COLORS.gold, icon: <TrendingUp />, change: marketData.gold?.change || 0, currency: '₹' },
+                    { id: 'silver', title: 'Industrial Silver', price: marketData.silver?.price > 0 ? marketData.silver.price * usdInr : null, history: marketData.history.silver, color: COLORS.silver, icon: <TrendingUp />, change: marketData.silver?.change || 0, currency: '₹' },
+                    { id: 'crude', title: 'Global Crude WTI', price: marketData.crude_oil?.price > 0 ? marketData.crude_oil.price * usdInr : null, history: marketData.history.crude, color: COLORS.oil, icon: <TrendingDown />, change: marketData.crude_oil?.change || 0, currency: '₹' },
+                    { id: 'gas', title: 'Natural Gas Henry', price: marketData.natural_gas?.price > 0 ? marketData.natural_gas.price * usdInr : null, history: marketData.history.gas, color: COLORS.gas, icon: <Zap />, change: marketData.natural_gas?.change || 0, currency: '₹' },
+                    { id: 'btc', title: 'Bitcoin Protocol', price: marketData.btc?.price > 0 ? marketData.btc.price : null, history: marketData.history.btc, color: COLORS.btc, icon: <Sparkles />, change: marketData.btc?.change || 0, currency: '$', inr: true },
+                    { id: 'eth', title: 'Ethereum Virtual Machine', price: marketData.eth?.price > 0 ? marketData.eth.price : null, history: marketData.history.eth, color: COLORS.eth, icon: <PieChartIcon />, change: marketData.eth?.change || 0, currency: '$', inr: true }
                   ].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).map((item) => (
-                    <TiltCard key={item.id} className="bg-slate-900/60 border border-slate-800 rounded-3xl p-8 h-[340px] shadow-3xl">
+                    <TiltCard key={item.id} className="bg-slate-900/60 border border-slate-800 rounded-3xl p-5 sm:p-8 min-h-[300px] sm:h-[340px] shadow-3xl">
                       <div className="flex justify-between items-center mb-4">
                         <div>
                           <h3 className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: item.color.stop1 }}>{item.title}</h3>
                           <div className="text-2xl font-black text-white mt-1">
-                            {item.currency}{item.price?.toLocaleString()}
+                            {item.price != null && !isNaN(item.price) && item.price > 0
+                              ? `${item.currency}${item.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                              : '--'}
                           </div>
-                          {item.inr && (
+                          {item.inr && item.price != null && !isNaN(item.price) && item.price > 0 && (
                             <div className="text-[10px] font-black text-slate-500/60 mt-0.5 tracking-wider italic">
                               ₹{(item.price * usdInr).toLocaleString(undefined, { maximumFractionDigits: 0 })}
                             </div>
@@ -770,7 +796,9 @@ const Investments = () => {
                           <p className="text-[9px] font-black text-slate-500 uppercase tracking-[0.4em] mb-1.5">
                             {curr.baseName || (curr.symbol.slice(0, 3) + " • " + curr.symbol.slice(3))}
                           </p>
-                          <h4 className="text-2xl font-black text-white tracking-widest leading-none">₹{curr.price?.toFixed(2)}</h4>
+                          <h4 className="text-2xl font-black text-white tracking-widest leading-none">
+                            {curr.price != null && !isNaN(curr.price) ? `₹${Number(curr.price).toFixed(2)}` : '--'}
+                          </h4>
                         </div>
                         <div className="flex flex-col items-end gap-1">
                           <div className={`flex items-center gap-2 px-2 py-1 rounded-lg shadow-2xl transition-all duration-500 ${curr.trend === 'up' ? 'bg-emerald-500/10 text-emerald-400 shadow-emerald-500/20' :
@@ -835,30 +863,32 @@ const Investments = () => {
 
         {showAddModal && (
           <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-3xl p-4 animate-in fade-in zoom-in-95 duration-500">
-            <TiltCard className="bg-[#020617] border border-white/10 p-10 rounded-[3rem] w-full max-w-2xl relative shadow-6xl">
-              <button onClick={() => setShowAddModal(false)} className="absolute top-8 right-8 text-slate-500 hover:text-white transition-all hover:scale-110"><X size={24} /></button>
-              <h3 className="text-2xl font-black text-white mb-2 uppercase tracking-tight">Systematic Asset Query</h3>
-              <p className="text-slate-500 text-[10px] font-black uppercase mb-10 tracking-[0.2em]">Institutional Registry Interface</p>
+            <TiltCard className="bg-[#020617] border border-white/10 p-5 sm:p-10 rounded-3xl sm:rounded-[3rem] w-full max-w-2xl max-h-[90vh] overflow-y-auto relative shadow-6xl">
+              <button onClick={() => setShowAddModal(false)} className="absolute top-5 right-5 sm:top-8 sm:right-8 text-slate-500 hover:text-white transition-all hover:scale-110"><X size={24} /></button>
+              <h3 className="text-xl sm:text-2xl font-black text-white mb-2 uppercase tracking-tight pr-8">Systematic Asset Query</h3>
+              <p className="text-slate-500 text-[10px] font-black uppercase mb-6 sm:mb-10 tracking-[0.2em]">Institutional Registry Interface</p>
 
-              <div className="space-y-8">
-                <div className="relative group">
-                  <div className="absolute left-6 top-1/2 -translate-y-1/2 text-white/20 group-focus-within:text-cyan-500 transition-colors">
-                    <Search size={20} />
+              <div className="space-y-6 sm:space-y-8">
+                <div className="relative group flex flex-col sm:block gap-2">
+                  <div className="relative flex-1">
+                    <div className="absolute left-4 sm:left-6 top-1/2 -translate-y-1/2 text-white/20 group-focus-within:text-cyan-500 transition-colors">
+                      <Search size={20} />
+                    </div>
+                    <Input
+                      className="bg-black/50 border-white/5 text-white h-14 sm:h-16 rounded-2xl sm:rounded-[1.5rem] pl-12 sm:pl-16 pr-4 sm:pr-32 text-base sm:text-lg font-black focus:ring-cyan-500 shadow-inner placeholder:text-white/10"
+                      placeholder="Search by name or Scheme ID"
+                      value={searchCode}
+                      onChange={(e) => setSearchCode(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleGlobalSearch()}
+                    />
                   </div>
-                  <Input
-                    className="bg-black/50 border-white/5 text-white h-16 rounded-[1.5rem] pl-16 pr-24 text-lg font-black focus:ring-cyan-500 shadow-inner placeholder:text-white/10"
-                    placeholder="Search by name or Enter Scheme ID"
-                    value={searchCode}
-                    onChange={(e) => setSearchCode(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && handleGlobalSearch()}
-                  />
 
-                  {/* SEARCH BUTTON INSIDE BAR */}
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2">
+                  {/* SEARCH BUTTON INSIDE BAR ON DESKTOP, STACKED ON MOBILE */}
+                  <div className="sm:absolute sm:right-3 sm:top-1/2 sm:-translate-y-1/2 flex items-center gap-2">
                     <Button
                       onClick={handleGlobalSearch}
                       disabled={searching || !searchCode}
-                      className="bg-cyan-600 hover:bg-cyan-500 text-[10px] font-black uppercase px-4 h-10 rounded-xl transition-all shadow-lg active:scale-95 flex items-center gap-2"
+                      className="w-full sm:w-auto bg-cyan-600 hover:bg-cyan-500 text-[10px] font-black uppercase px-4 h-11 sm:h-10 rounded-xl transition-all shadow-lg active:scale-95 flex items-center justify-center gap-2"
                     >
                       {searching ? <RefreshCw className="animate-spin" size={14} /> : <Search size={14} />}
                       Registry

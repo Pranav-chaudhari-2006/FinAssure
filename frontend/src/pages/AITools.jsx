@@ -98,6 +98,14 @@ const AITools = () => {
   const [budgetLoading, setBudgetLoading] = useState(false);
   const [isFlat, setIsFlat] = useState(false);
   const [status, setStatus] = useState('checking'); // 'active', 'offline', 'checking'
+  const timersRef = useRef([]);
+
+  // Clean up any pending animation timers on unmount
+  useEffect(() => {
+    return () => {
+      timersRef.current.forEach(clearTimeout);
+    };
+  }, []);
 
   // Ensure page starts at top on mount
   useEffect(() => {
@@ -137,15 +145,15 @@ const AITools = () => {
           incomeAPI.getIncome().catch(e => [])
         ]);
 
-        const networth = portfolio.reduce((sum, item) => sum + (Number(item.quantity) * Number(item.current_price || item.buy_price)), 0);
-        const monthlyExpenses = expenses.reduce((sum, item) => sum + Number(item.amount), 0);
-        const monthlyIncome = incomes.reduce((sum, item) => sum + Number(item.amount), 0);
+        const networth = (portfolio || []).reduce((sum, item) => sum + (Number(item.quantity) * Number(item.current_price || item.buy_price)), 0);
+        const monthlyExpenses = (expenses || []).reduce((sum, item) => sum + Number(item.amount), 0);
+        const monthlyIncome = (incomes || []).reduce((sum, item) => sum + Number(item.amount), 0);
 
         setFinancialContext({
           networth: `₹${networth.toLocaleString('en-IN')}`,
           monthlyExpenses: `₹${monthlyExpenses.toLocaleString('en-IN')}`,
           monthlyIncome: `₹${monthlyIncome.toLocaleString('en-IN')}`,
-          expenseSummary: expenses.slice(0, 5).map(e => `${e.category}: ₹${e.amount}`).join(", ")
+          expenseSummary: (expenses || []).slice(0, 5).map(e => `${e.category}: ₹${e.amount}`).join(", ")
         });
       } catch (e) {
         console.warn("[AI Tools] Failed to fetch context for advisor");
@@ -166,21 +174,28 @@ const AITools = () => {
 
     try {
       const response = await aiAPI.getFinancialAdvice(userMessage, financialContext);
+      const answerText = response?.answer;
+      if (!answerText) {
+        throw new Error('Empty AI response');
+      }
 
       // Artificial delay to show 'flatline' effect before answering
-      setTimeout(() => {
+      const t1 = setTimeout(() => {
         setIsFlat(true);
-        setTimeout(() => {
-          const cleanAnswer = response.answer.replace(/\*\*/g, '');
+        const t2 = setTimeout(() => {
+          const cleanAnswer = String(answerText).replace(/\*\*/g, '');
           setBudgetChat(prev => [...prev, { role: 'assistant', content: cleanAnswer }]);
           setBudgetLoading(false);
           setIsFlat(false);
         }, 800);
+        timersRef.current.push(t2);
       }, 1500);
+      timersRef.current.push(t1);
 
     } catch (error) {
       setBudgetChat(prev => [...prev, { role: 'assistant', content: "Interface sync failed. Please attempt a manual reconnect." }]);
       setBudgetLoading(false);
+      setIsFlat(false);
     }
   };
 
@@ -207,22 +222,22 @@ const AITools = () => {
             {/* Animated Glow Border */}
             <div className="absolute -inset-[1px] bg-gradient-to-r from-rose-500/0 via-rose-500/40 to-rose-500/0 rounded-[2.5rem] opacity-70 group-hover/chatbot:opacity-100 transition-opacity blur-[2px] animate-shimmer-border"></div>
 
-            <Card className="p-0 h-[600px] md:h-[750px] flex flex-col bg-[#0B1120]/90 backdrop-blur-3xl border-rose-500/10 rounded-[1.5rem] md:rounded-[2.5rem] shadow-[0_0_60px_rgba(251,113,133,0.1)] relative overflow-hidden z-10 transition-all duration-500">
+            <Card className="p-0 h-[calc(100dvh-230px)] min-h-[420px] max-h-[750px] flex flex-col bg-[#0B1120]/90 backdrop-blur-3xl border-rose-500/10 rounded-[1.5rem] md:rounded-[2.5rem] shadow-[0_0_60px_rgba(251,113,133,0.1)] relative overflow-hidden z-10 transition-all duration-500">
               {/* Top Pink Gradient Effect */}
               <div className="absolute top-0 left-0 w-full h-[180px] bg-gradient-to-b from-rose-500/[0.08] to-transparent pointer-events-none"></div>
 
               {/* Chat Header */}
-              <div className="p-6 md:p-10 border-b border-rose-500/10 flex flex-col md:flex-row items-center justify-between gap-6 relative z-10">
-                <div className="flex items-center space-x-6">
-                  <div className="w-12 h-12 md:w-16 md:h-16 bg-gradient-to-br from-rose-400 to-rose-600 rounded-[1rem] md:rounded-[1.5rem] flex items-center justify-center text-white shadow-[0_0_30px_rgba(251,113,133,0.3)] animate-pulse border-t border-white/20">
-                    <Bot size={28} className="md:w-8 md:h-8" />
+              <div className="p-4 sm:p-6 md:p-10 border-b border-rose-500/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-6 relative z-10">
+                <div className="flex items-center space-x-4 md:space-x-6">
+                  <div className="w-11 h-11 md:w-16 md:h-16 bg-gradient-to-br from-rose-400 to-rose-600 rounded-[1rem] md:rounded-[1.5rem] flex items-center justify-center text-white shadow-[0_0_30px_rgba(251,113,133,0.3)] animate-pulse border-t border-white/20 shrink-0">
+                    <Bot size={24} className="md:w-8 md:h-8" />
                   </div>
                   <div>
-                    <h2 className="text-xl md:text-2xl font-black text-white uppercase tracking-tight leading-none text-glow-pink">AI Neural Advisor</h2>
-                    <p className="text-[10px] md:text-[12px] font-black text-rose-400/80 mt-2 uppercase tracking-[0.2em]">Institutional Knowledge Base</p>
+                    <h2 className="text-lg sm:text-xl md:text-2xl font-black text-white uppercase tracking-tight leading-none text-glow-pink">AI Neural Advisor</h2>
+                    <p className="text-[10px] md:text-[12px] font-black text-rose-400/80 mt-1.5 md:mt-2 uppercase tracking-[0.2em]">Institutional Knowledge Base</p>
                   </div>
                 </div>
-                <div className="hidden md:flex items-center gap-3 bg-rose-500/10 px-4 py-2 rounded-xl border border-rose-500/20">
+                <div className="flex items-center gap-3 bg-rose-500/10 px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border border-rose-500/20">
                   <span className={`w-2 h-2 rounded-full animate-ping ${status === 'active' ? 'bg-emerald-400' : status === 'offline' ? 'bg-rose-500' : 'bg-amber-400'}`}></span>
                   <span className="text-[10px] font-black text-rose-300 uppercase tracking-widest text-glow-pink">
                     {status === 'active' ? 'Interface: Active' : status === 'offline' ? 'Neural Sync Failure' : 'Initializing...'}
@@ -273,28 +288,28 @@ const AITools = () => {
               </div>
 
               {/* Input Area */}
-              <div className="p-8 bg-[#0B1120]/80 backdrop-blur-3xl border-t border-rose-500/10 relative">
-                <form onSubmit={handleBudgetChat} className="flex gap-4 items-center max-w-5xl mx-auto">
+              <div className="p-3 sm:p-6 bg-[#0B1120]/80 backdrop-blur-3xl border-t border-rose-500/10 relative">
+                <form onSubmit={handleBudgetChat} className="flex gap-2 sm:gap-4 items-center max-w-5xl mx-auto">
                   <div className="relative flex-1 group">
                     <Input
                       placeholder="Ask finance related Query..."
                       value={budgetInput}
                       onChange={(e) => setBudgetInput(e.target.value)}
-                      className="w-full h-16 bg-white/[0.03] border-white/10 focus:border-rose-400/40 focus:ring-rose-400/10 text-white text-sm px-8 rounded-2xl transition-all shadow-inner placeholder:text-[#94A3B8]/30"
+                      className="w-full h-11 sm:h-16 bg-white/[0.03] border-white/10 focus:border-rose-400/40 focus:ring-rose-400/10 text-white text-sm px-4 sm:px-8 rounded-2xl transition-all shadow-inner placeholder:text-[#94A3B8]/30"
                     />
-                    <div className="absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 transition-opacity">
+                    <div className="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 transition-opacity">
                       <span className="text-[10px] text-rose-400 font-extrabold tracking-widest uppercase text-glow-pink">Stream: Active</span>
                     </div>
                   </div>
                   <Button
                     type="submit"
                     disabled={budgetLoading || !budgetInput.trim()}
-                    className={`h-16 w-16 rounded-2xl transition-all border-t border-white/10 ${budgetInput.trim()
+                    className={`h-11 w-11 sm:h-16 sm:w-16 shrink-0 rounded-2xl transition-all border-t border-white/10 ${budgetInput.trim()
                       ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-[0_10px_25px_-5px_rgba(251,113,133,0.4)] scale-100 active:scale-95'
                       : 'bg-white/5 text-slate-500 scale-95 opacity-50'
                       }`}
                   >
-                    <Send size={24} className={budgetInput.trim() ? 'animate-pulse' : ''} />
+                    <Send size={20} className={`sm:w-6 sm:h-6 ${budgetInput.trim() ? 'animate-pulse' : ''}`} />
                   </Button>
                 </form>
               </div>

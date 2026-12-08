@@ -147,6 +147,7 @@ const Dashboard = () => {
 
     const [showReminderPopup, setShowReminderPopup] = useState(false);
     const [upcomingReminders, setUpcomingReminders] = useState([]);
+    const isSyncingRef = useRef(false);
 
     useEffect(() => {
         const fetchDashboardData = async () => {
@@ -216,26 +217,32 @@ const Dashboard = () => {
                 // Background price sync if stale (10 mins)
                 const lastSync = sessionStorage.getItem('lastPortfolioUpdate');
                 const TEN_MINS = 10 * 60 * 1000;
-                if (portfolio?.length > 0 && (!lastSync || (Date.now() - Number(lastSync) > TEN_MINS))) {
+                if (!isSyncingRef.current && portfolio?.length > 0 && (!lastSync || (Date.now() - Number(lastSync) > TEN_MINS))) {
                     console.log("[Dashboard] Portfolio stale, triggering background sync...");
+                    isSyncingRef.current = true;
+                    sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
                     // We don't await this to keep dashboard load fast
                     const syncPrices = async () => {
-                        for (const item of portfolio) {
-                            if (['Stocks', 'Mutual Fund', 'Crypto'].includes(item.asset_type) && item.ticker) {
-                                try {
-                                    let priceData;
-                                    if (item.asset_type === 'Stocks') priceData = await financialDataAPI.getStockPrice(item.ticker);
-                                    else if (item.asset_type === 'Mutual Fund') priceData = await financialDataAPI.getMFNAV(item.ticker);
-                                    else if (item.asset_type === 'Crypto') priceData = await financialDataAPI.getCryptoPrice(item.ticker);
+                        try {
+                            for (const item of portfolio) {
+                                if (['Stocks', 'Mutual Fund', 'Crypto'].includes(item.asset_type) && item.ticker) {
+                                    try {
+                                        let priceData;
+                                        if (item.asset_type === 'Stocks') priceData = await financialDataAPI.getStockPrice(item.ticker);
+                                        else if (item.asset_type === 'Mutual Fund') priceData = await financialDataAPI.getMFNAV(item.ticker);
+                                        else if (item.asset_type === 'Crypto') priceData = await financialDataAPI.getCryptoPrice(item.ticker);
 
-                                    if (priceData?.price) {
-                                        await portfolioAPI.updatePricesBulk([{ id: item.id, current_price: priceData.price }]);
-                                    }
-                                } catch (e) { console.warn(`Sync failed for ${item.ticker}`); }
+                                        if (priceData?.price) {
+                                            await portfolioAPI.updatePricesBulk([{ id: item.id, current_price: priceData.price }]);
+                                        }
+                                    } catch (e) { console.warn(`Sync failed for ${item.ticker}`); }
+                                }
                             }
+                            sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
+                            invalidateCache('portfolio'); // Refresh dashboard with new prices
+                        } finally {
+                            isSyncingRef.current = false;
                         }
-                        sessionStorage.setItem('lastPortfolioUpdate', Date.now().toString());
-                        invalidateCache('portfolio'); // Refresh dashboard with new prices
                     };
                     syncPrices();
                 }
@@ -349,9 +356,9 @@ const Dashboard = () => {
     // --- CHART LOGIC (Area Chart) ---
     const processChartData = () => {
         const months = [];
+        const baseNow = new Date();
         for (let i = 5; i >= 0; i--) {
-            const d = new Date();
-            d.setMonth(d.getMonth() - i);
+            const d = new Date(baseNow.getFullYear(), baseNow.getMonth() - i, 1);
             months.push({
                 monthIndex: d.getMonth(),
                 year: d.getFullYear(),
@@ -362,14 +369,18 @@ const Dashboard = () => {
         }
 
         (incomes || []).forEach(inc => {
+            if (!inc?.date) return;
             const d = new Date(inc.date);
+            if (isNaN(d.getTime())) return;
             const mIdx = d.getMonth(); const y = d.getFullYear();
             const monthData = months.find(m => m.monthIndex === mIdx && m.year === y);
             if (monthData) monthData.Income += Number(inc.amount);
         });
 
         (expenses || []).forEach(exp => {
+            if (!exp?.date) return;
             const d = new Date(exp.date);
+            if (isNaN(d.getTime())) return;
             const mIdx = d.getMonth(); const y = d.getFullYear();
             const monthData = months.find(m => m.monthIndex === mIdx && m.year === y);
             if (monthData) monthData.Expense += Number(exp.amount);
@@ -393,7 +404,7 @@ const Dashboard = () => {
                     }}
                 >
                     <div
-                        className="flaming-emerald relative overflow-hidden rounded-[2.5rem] border-2 p-8 shadow-2xl w-full max-w-md animate-in zoom-in-95 duration-300 pointer-events-auto"
+                        className="flaming-emerald relative overflow-x-hidden overflow-y-auto max-h-[90vh] rounded-[2.5rem] border-2 p-6 sm:p-8 shadow-2xl w-full max-w-md animate-in zoom-in-95 duration-300 pointer-events-auto"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-emerald-500/10 to-transparent opacity-50"></div>
@@ -460,7 +471,7 @@ const Dashboard = () => {
             <DashboardLayout>
                 {showIncomeModal && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
-                        <div className="glass-card rounded-2xl max-w-sm w-full p-6 border border-emerald-500/30">
+                        <div className="glass-card rounded-2xl max-w-sm w-full max-h-[90vh] overflow-y-auto p-6 border border-emerald-500/30">
                             <div className="flex justify-between items-center mb-6">
                                 <h3 className="text-xl font-bold text-white">Add Income</h3>
                                 <button onClick={() => setShowIncomeModal(false)}><X size={20} className="text-gray-400" /></button>
@@ -475,7 +486,7 @@ const Dashboard = () => {
                     </div>
                 )}
 
-                <div className="p-6 md:p-8">
+                <div className="p-4 sm:p-6 md:p-8 overflow-x-hidden">
                     {/* Header Title - Updated to Match Theme - Strict Parity */}
                     <div className="mb-8 flex flex-col items-start animate-in fade-in slide-in-from-left-6 duration-1000 w-full">
                         <div className="mb-3 flex items-center gap-2 bg-orange-500/10 px-2 py-0.5 rounded-full border border-orange-500/20">
@@ -551,7 +562,7 @@ const Dashboard = () => {
 
                         <div className="h-[250px] md:h-[350px] w-full">
                             <ResponsiveContainer width="100%" height="100%">
-                                <AreaChart data={chartData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+                                <AreaChart data={chartData} margin={{ top: 10, right: 12, left: 0, bottom: 5 }}>
                                     <defs>
                                         <linearGradient id="colorIncome" x1="0" y1="0" x2="0" y2="1">
                                             <stop offset="5%" stopColor="#10B981" stopOpacity={0.3} />
@@ -571,9 +582,10 @@ const Dashboard = () => {
                                         dy={10}
                                     />
                                     <YAxis
+                                        width={45}
                                         axisLine={false}
                                         tickLine={false}
-                                        tick={{ fill: '#94A3B8', fontSize: 12 }}
+                                        tick={{ fill: '#94A3B8', fontSize: 11 }}
                                         tickFormatter={(value) => `₹${value / 1000}k`}
                                     />
                                     <Tooltip
@@ -710,6 +722,7 @@ const TiltCard = ({ children, className, glowColor, ...props }) => {
 // --- Updated Flashcard Component ---
 const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, details }) => {
     const [isHovered, setIsHovered] = useState(false);
+    const [showDetails, setShowDetails] = useState(false);
     const [animatedValue, setAnimatedValue] = useState(0);
 
     // Odometer Animation for Health Score
@@ -784,26 +797,45 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, det
             glowColor={style.glowColor}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onClick={() => {
+                if (theme === 'purple' && details) {
+                    setShowDetails(prev => !prev);
+                }
+            }}
             className={`
                 relative p-5 rounded-2xl ${style.bgClass} 
                 backdrop-blur-xl
                 flex flex-col justify-between overflow-hidden
                 ${delay} animate-slide-down shadow-lg
-                cursor-default min-h-[160px]
+                ${theme === 'purple' && details ? 'cursor-pointer' : 'cursor-default'} min-h-[160px]
             `}
         >
-            {/* Real-time Calculation Floating Window - manifested on cursor hover */}
+            {/* Real-time Calculation Floating Window - manifested on cursor hover or tap */}
             {theme === 'purple' && details && (
                 <div className={`
                     absolute inset-0 z-50 p-5
-                    bg-black/95 backdrop-blur-3xl
+                    bg-black/95 backdrop-blur-3xl overflow-y-auto
                     transition-all duration-500 ease-in-out
                     flex flex-col justify-center
-                    ${isHovered ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
+                    ${(isHovered || showDetails) ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none'}
                 `}>
-                    <div className="flex items-center gap-2 mb-3">
-                        <div className="h-2 w-2 rounded-full bg-purple-500 animate-pulse shadow-[0_0_10px_#A855F7]" />
-                        <p className="text-[9px] font-black text-purple-400 uppercase tracking-[0.2em] italic">Health Insight Engine</p>
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                        <div className="flex items-center gap-2">
+                            <div className="h-2 w-2 rounded-full bg-purple-500 animate-pulse shadow-[0_0_10px_#A855F7]" />
+                            <p className="text-[9px] font-black text-purple-400 uppercase tracking-[0.2em] italic">Health Insight Engine</p>
+                        </div>
+                        <button
+                            type="button"
+                            aria-label="Close health insights"
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                setShowDetails(false);
+                                setIsHovered(false);
+                            }}
+                            className="md:hidden p-1 rounded-full text-slate-400 hover:text-white hover:bg-white/10"
+                        >
+                            <X size={14} />
+                        </button>
                     </div>
                     <div className="space-y-2">
                         {details.map((detail, idx) => (
@@ -846,18 +878,32 @@ const StatCard = ({ title, value, icon, theme, trend, trendUp, delay, onAdd, det
                             ) : value}
                         </h3>
 
-                        {theme === 'green' ? (
-                            <Link to="/income" className={`h-6 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[8px] uppercase font-black tracking-widest`}>
-                                History
-                            </Link>
-                        ) : onAdd && (
-                            <button
-                                onClick={(e) => { e.stopPropagation(); onAdd(); }}
-                                className={`w-6 h-6 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95`}
-                            >
-                                <Plus size={12} />
-                            </button>
-                        )}
+                        <div className="flex items-center gap-1.5">
+                            {theme === 'green' && (
+                                <Link
+                                    to="/income"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className={`h-6 px-3 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95 text-[8px] uppercase font-black tracking-widest`}
+                                >
+                                    History
+                                </Link>
+                            )}
+                            {onAdd && (
+                                <button
+                                    type="button"
+                                    aria-label={`Add ${title}`}
+                                    onClick={(e) => { e.stopPropagation(); onAdd(); }}
+                                    className={`w-6 h-6 rounded-full border border-white/10 flex items-center justify-center ${style.iconColor} hover:bg-white/10 transition-all active:scale-95`}
+                                >
+                                    <Plus size={12} />
+                                </button>
+                            )}
+                            {theme === 'purple' && details && (
+                                <span className="md:hidden text-[8px] font-black uppercase tracking-widest text-purple-300/80 border border-purple-500/30 rounded-full px-2 py-0.5">
+                                    Tap
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>

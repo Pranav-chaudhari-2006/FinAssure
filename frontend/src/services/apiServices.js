@@ -90,7 +90,8 @@ export const portfolioAPI = {
     return data;
   },
   addAsset: async (assetData) => {
-    const user = (await supabase.auth.getUser()).data.user;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
     const { data, error } = await supabase.from('portfolio_assets').insert([{ ...assetData, user_id: user.id }]).select();
     if (error) throw error;
     return data[0];
@@ -114,8 +115,13 @@ export const portfolioAPI = {
     return updated[0];
   },
   updatePricesBulk: async (updates) => {
-    const promises = updates.map(u => supabase.from('portfolio_assets').update({ current_price: u.current_price }).eq('id', u.id));
-    await Promise.all(promises);
+    if (!Array.isArray(updates) || updates.length === 0) return { success: true };
+    const results = await Promise.all(
+      updates.map(u => supabase.from('portfolio_assets').update({ current_price: u.current_price }).eq('id', u.id))
+    );
+    const failed = results.find(r => r.error);
+    if (failed?.error) throw failed.error;
+    return { success: true };
   },
   deleteAsset: async (assetId) => {
     const { error } = await supabase.from('portfolio_assets').delete().eq('id', assetId);
@@ -135,10 +141,10 @@ export const portfolioAPI = {
   },
   recordHistory: async (snapshot) => {
     try {
-      const user = (await supabase.auth.getUser()).data.user;
-      if (!user) return;
-      await supabase.from('portfolio_history').insert([{ ...snapshot, user_id: user.id }]);
-      return { success: true };
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return { success: false };
+      const { error } = await supabase.from('portfolio_history').insert([{ ...snapshot, user_id: user.id }]);
+      return { success: !error };
     } catch (e) {
       return { success: false };
     }
@@ -147,7 +153,8 @@ export const portfolioAPI = {
 
 export const investmentAPI = {
   createInvestment: async (data) => {
-    const user = (await supabase.auth.getUser()).data.user;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
     const { data: newInv, error } = await supabase.from('investments').insert([{ ...data, user_id: user.id }]).select();
     if (error) throw error;
     return newInv[0];
@@ -176,7 +183,8 @@ export const investmentAPI = {
 
 export const loanAPI = {
   createLoan: async (data) => {
-    const user = (await supabase.auth.getUser()).data.user;
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
     const { data: newLoan, error } = await supabase.from('loans').insert([{ ...data, user_id: user.id }]).select();
     if (error) throw error;
     return newLoan[0];
@@ -235,6 +243,8 @@ export const reminderAPI = {
   }
 };
 
+let isProcessingRecurring = false;
+
 export const recurringAPI = {
   createRecurring: async (data) => {
     const user = (await supabase.auth.getUser()).data.user;
@@ -257,39 +267,81 @@ export const recurringAPI = {
     if (error) throw error;
   },
   processDueRecurring: async () => {
-    const user = (await supabase.auth.getUser()).data.user;
-    if (!user) return;
-    const { data: rules } = await supabase.from('recurring_expenses').select('*');
-    if (!rules) return;
-    const today = new Date();
-    for (const rule of rules) {
-      if (!rule.is_active) continue;
-      const lastRun = rule.last_generated_date ? new Date(rule.last_generated_date) : new Date(rule.start_date);
-      let nextRun = new Date(lastRun);
-      if (rule.frequency === 'daily') nextRun.setDate(lastRun.getDate() + 1);
-      else if (rule.frequency === 'weekly') nextRun.setDate(lastRun.getDate() + 7);
-      else if (rule.frequency === 'monthly') nextRun.setMonth(lastRun.getMonth() + 1);
-
-      if (nextRun <= today) {
-        if (rule.type === 'income') {
-          await incomeAPI.addIncome({
-            source: rule.description,
-            amount: rule.amount,
-            date: nextRun.toISOString().split('T')[0],
-            description: 'Automated Recurring Income',
-            type: 'income'
-          });
-        } else {
-          await expenseAPI.addExpense({
-            description: rule.description,
-            amount: rule.amount,
-            category: rule.category,
-            date: nextRun.toISOString().split('T')[0],
-            source: 'Recurring'
-          });
-        }
-        await supabase.from('recurring_expenses').update({ last_generated_date: nextRun.toISOString() }).eq('id', rule.id);
+    if (isProcessingRecurring) return;
+    isProcessingRecurring = true;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      const { data: rules, error: fetchError } = await supabase.from('recurring_expenses').select('*');
+      if (fetchError) {
+        console.warn("Fetch due recurring failed:", fetchError);
+        return;
       }
+      if (!rules) return;
+      const today = new Date();
+      for (const rule of rules) {
+        if (!rule.is_active) continue;
+        const baseDateStr = rule.last_generated_date || rule.start_date;
+        if (!baseDateStr) continue;
+        const lastRun = new Date(baseDateStr);
+        if (isNaN(lastRun.getTime())) continue;
+
+        const nextRun = new Date(lastRun);
+        if (rule.frequency === 'daily') nextRun.setDate(lastRun.getDate() + 1);
+        else if (rule.frequency === 'weekly') nextRun.setDate(lastRun.getDate() + 7);
+        else if (rule.frequency === 'monthly') nextRun.setMonth(lastRun.getMonth() + 1);
+        else continue;
+
+        if (isNaN(nextRun.getTime())) continue;
+
+        if (rule.duration_months != null && Number(rule.duration_months) > 0) {
+          const startDate = new Date(rule.start_date);
+          if (!isNaN(startDate.getTime())) {
+            const elapsedMonths =
+              (nextRun.getFullYear() - startDate.getFullYear()) * 12 +
+              (nextRun.getMonth() - startDate.getMonth());
+            if (elapsedMonths >= Number(rule.duration_months)) {
+              const { error: deactivateError } = await supabase
+                .from('recurring_expenses')
+                .update({ is_active: false })
+                .eq('id', rule.id);
+              if (deactivateError) {
+                console.error("Failed to deactivate recurring rule:", deactivateError);
+              }
+              continue;
+            }
+          }
+        }
+
+        if (nextRun <= today) {
+          if (rule.type === 'income') {
+            await incomeAPI.addIncome({
+              source: rule.description,
+              amount: rule.amount,
+              date: nextRun.toISOString().split('T')[0],
+              description: 'Automated Recurring Income',
+              type: 'income'
+            });
+          } else {
+            await expenseAPI.addExpense({
+              description: rule.description,
+              amount: rule.amount,
+              category: rule.category,
+              date: nextRun.toISOString().split('T')[0],
+              source: 'Recurring'
+            });
+          }
+          const { error: updateError } = await supabase
+            .from('recurring_expenses')
+            .update({ last_generated_date: nextRun.toISOString() })
+            .eq('id', rule.id);
+          if (updateError) {
+            console.error("Failed to update recurring rule:", updateError);
+          }
+        }
+      }
+    } finally {
+      isProcessingRecurring = false;
     }
   }
 };
@@ -510,13 +562,17 @@ export const aiAPI = {
       ? reminders.map(r => `${r.title}: ₹${r.amount} (Due: ${r.due_date}, Priority: ${r.priority})`).join(", ")
       : "No pending financial reminders.";
 
+    const totalIncome = (incomes || []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
+    const totalExpense = (expenses || []).reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const savingsRate = totalIncome > 0 ? (((totalIncome - totalExpense) / totalIncome) * 100).toFixed(1) : '0';
+
     const statusSummary = `
       - User Detailed Incomes: ${incomeSummary}
       - User Detailed Assets/Portfolio: ${portfolioSummary}
       - User Obligations/Reminders: ${reminderSummary}
-      - Monthly Savings Rate Estimate: ${incomes.length > 0 ? (((incomes.reduce((s, i) => s + Number(i.amount), 0) - expenses.reduce((s, e) => s + Number(e.amount), 0)) / incomes.reduce((s, i) => s + Number(i.amount), 0)) * 100).toFixed(1) : '0'}%
-      - Total Monthly Incomes: ₹${incomes.reduce((s, i) => s + Number(i.amount), 0).toLocaleString()}
-      - Total Monthly Expenses: ₹${expenses.reduce((s, e) => s + Number(e.amount), 0).toLocaleString()}
+      - Monthly Savings Rate Estimate: ${savingsRate}%
+      - Total Monthly Incomes: ₹${totalIncome.toLocaleString()}
+      - Total Monthly Expenses: ₹${totalExpense.toLocaleString()}
     `;
 
     const messages = [
@@ -627,13 +683,14 @@ export const aiAPI = {
       ];
 
       let verifiedExtracted = rawExtracted;
+      let layer2Output = '';
       try {
-        const layer2Output = await aiAPI.callOpenRouter(layer2Messages, 'vision');
+        layer2Output = await aiAPI.callOpenRouter(layer2Messages, 'vision');
         verifiedExtracted = JSON.parse(layer2Output.replace(/```json/g, '').replace(/```/g, '').trim());
       } catch (e) {
         console.warn("[Neural Scan] Layer 2 failed or parse failed, falling back to Layer 1 result.", e.message);
         // Fallback to regex if it was just a parse error
-        const match = (e.message?.match(/\{[\s\S]*\}/)) || [];
+        const match = (layer2Output?.match(/\{[\s\S]*\}/)) || [];
         if (match[0]) {
           try { verifiedExtracted = JSON.parse(match[0]); } catch (e2) { verifiedExtracted = rawExtracted; }
         } else {
@@ -655,12 +712,13 @@ export const aiAPI = {
       ];
 
       let result = verifiedExtracted;
+      let layer3Output = '';
       try {
-        const layer3Output = await aiAPI.callOpenRouter(layer3Messages, 'general');
+        layer3Output = await aiAPI.callOpenRouter(layer3Messages, 'general');
         result = JSON.parse(layer3Output.replace(/```json/g, '').replace(/```/g, '').trim());
       } catch (e) {
         console.warn("[Neural Scan] Layer 3 failed or parse failed, using verified results.", e.message);
-        const match = (e.message?.match(/\{[\s\S]*\}/)) || [];
+        const match = (layer3Output?.match(/\{[\s\S]*\}/)) || [];
         if (match[0]) {
           try { result = JSON.parse(match[0]); } catch (e2) { result = verifiedExtracted; }
         } else {
@@ -668,15 +726,23 @@ export const aiAPI = {
         }
       }
 
+      if (result && result.amount !== undefined && result.amount !== null) {
+        const cleanedAmount = parseFloat(String(result.amount).replace(/[^0-9.-]/g, ''));
+        result.amount = Number.isFinite(cleanedAmount) ? cleanedAmount : 0;
+      }
+
       // Auto-convert to INR if needed (re-using logic but refined)
       if (result.currency && result.currency.toUpperCase() !== 'INR') {
         try {
           const rate = await financialDataAPI.getExchangeRate();
           if (result.currency.toUpperCase() === 'USD' || result.currency === '$') {
-            result.originalAmount = result.amount;
-            result.amount = (parseFloat(result.amount) * rate).toFixed(2);
-            result.description = `${result.description} (Converted from $${result.originalAmount})`;
-            result.currency = 'INR';
+            const numericAmount = parseFloat(String(result.amount).replace(/[^0-9.-]/g, ''));
+            if (Number.isFinite(numericAmount)) {
+              result.originalAmount = numericAmount;
+              result.amount = parseFloat((numericAmount * rate).toFixed(2));
+              result.description = `${result.description} (Converted from $${result.originalAmount})`;
+              result.currency = 'INR';
+            }
           }
         } catch (e) { console.warn("Conversion error", e); }
       }
@@ -973,9 +1039,19 @@ export const financialDataAPI = {
   },
 
   getMetalsPrices: async () => {
+    const fallbackMetals = {
+      gold: { price: '2650.50', symbol: 'XAU', change: 1.2 },
+      silver: { price: '31.25', symbol: 'XAG', change: -0.8 },
+      platinum: { price: '1025.00', symbol: 'XPT', change: 0.4 },
+      palladium: { price: '950.75', symbol: 'XPD', change: -1.5 },
+      copper: { price: '4.15', symbol: 'HG', change: 0.9 },
+      crude_oil: { price: '76.50', symbol: 'CL', change: -2.4 },
+      natural_gas: { price: '2.85', symbol: 'NG', change: 3.1 }
+    };
+
     try {
       // Helper for mock delta (until user upgrades to premium historical API)
-      const mockD = (p) => (Math.sin(p) * 2.5);
+      const mockD = (p) => (Math.sin(Number(p) || 0) * 2.5);
 
       // 1. Primary (Free & Live): API Ninjas Commodity Price API
       const ninjasKey = getSafeEnv('API_NINJAS_KEY');
@@ -1003,7 +1079,7 @@ export const financialDataAPI = {
           );
           const valid = results.filter(r => r && r.data && r.data.price);
           if (valid.length >= 4) {
-            const out = {};
+            const out = { ...fallbackMetals };
             valid.forEach(({ item, data }) => {
               out[item.key] = {
                 price: data.price,
@@ -1058,15 +1134,7 @@ export const financialDataAPI = {
     } catch (e) { console.error("Commodity fetch failed", e); }
 
     // Fallback Mock
-    return {
-      gold: { price: '2650.50', symbol: 'XAU', change: 1.2 },
-      silver: { price: '31.25', symbol: 'XAG', change: -0.8 },
-      platinum: { price: '1025.00', symbol: 'XPT', change: 0.4 },
-      palladium: { price: '950.75', symbol: 'XPD', change: -1.5 },
-      copper: { price: '4.15', symbol: 'HG', change: 0.9 },
-      crude_oil: { price: '76.50', symbol: 'CL', change: -2.4 },
-      natural_gas: { price: '2.85', symbol: 'NG', change: 3.1 }
-    };
+    return fallbackMetals;
   },
 
   getExchangeRate: async () => {
@@ -1317,12 +1385,13 @@ export const financialDataAPI = {
   },
   getGoldPrice: async () => {
     const data = await financialDataAPI.getMetalsPrices();
-    return { price: parseFloat(data.gold.price) };
+    return { price: parseFloat(data?.gold?.price ?? 0) || 0 };
   },
   getCryptoPrice: async (symbol) => {
+    const rawSymbol = String(symbol || '').trim();
     try {
-      if (!symbol) return { symbol: 'UNKNOWN', price: 0 };
-      const cleanSymbol = symbol.toLowerCase().trim();
+      if (!rawSymbol) return { symbol: 'UNKNOWN', price: 0 };
+      const cleanSymbol = rawSymbol.toLowerCase();
       const apiKey = getSafeEnv('COINGECKO_API_KEY');
       const baseUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${cleanSymbol}&vs_currencies=usd&include_24hr_change=true`;
       const url = apiKey && apiKey.startsWith('CG-') ? `${baseUrl}&x_cg_demo_api_key=${apiKey}` : baseUrl;
@@ -1341,11 +1410,12 @@ export const financialDataAPI = {
       }
       throw new Error(`Price not found for ${cleanSymbol}`);
     } catch (e) {
-      console.warn(`[Neural Crypto] Live sync failed for ${symbol}, utilizing secure fallback.`);
+      console.warn(`[Neural Crypto] Live sync failed for ${rawSymbol}, utilizing secure fallback.`);
       // Dynamic fallback based on common symbols
       const fallbacks = { 'bitcoin': 95840.20, 'ethereum': 2640.15, 'solana': 142.50, 'cardano': 0.45, 'ripple': 0.52 };
-      const price = fallbacks[symbol.toLowerCase()] || 0;
-      return { symbol: symbol.toUpperCase(), price: price, change: 0, source: 'Neural Fallback' };
+      const cleanLower = rawSymbol.toLowerCase();
+      const price = fallbacks[cleanLower] || 0;
+      return { symbol: rawSymbol.toUpperCase() || 'UNKNOWN', price: price, change: 0, source: 'Neural Fallback' };
     }
   },
   getTrendingCrypto: async () => {
@@ -1372,16 +1442,16 @@ export const financialDataAPI = {
   getBenchmarkRate: async () => {
     try {
       const ninjasKey = getSafeEnv('API_NINJAS_KEY');
-      if (!ninjasKey) return { benchmark: 6.50 };
+      if (!ninjasKey) return { benchmark: 6.00 };
       const response = await axios.get('https://api.api-ninjas.com/v2/interestrate?rate=central_bank_in', {
         headers: { 'X-Api-Key': ninjasKey },
         timeout: 5000
       });
       if (response.data && response.data.length > 0) {
-        return { benchmark: parseFloat(response.data[0].rate_pct) || 6.50, name: response.data[0].name };
+        return { benchmark: parseFloat(response.data[0].rate_pct) || 6.00, name: response.data[0].name };
       }
     } catch (e) { console.error("Benchmark rate error", e); }
-    return { benchmark: 6.50 };
+    return { benchmark: 6.00 };
   },
   getMortgageRates: async () => {
     try {
@@ -1549,12 +1619,15 @@ export const incomeAPI = {
     }
   },
   addIncome: async (incomeData) => {
-    const user = (await supabase.auth.getUser()).data.user;
-    const { data } = await supabase.from('incomes').insert([{ ...incomeData, user_id: user.id }]).select();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("User not authenticated");
+    const { data, error } = await supabase.from('incomes').insert([{ ...incomeData, user_id: user.id }]).select();
+    if (error) throw error;
     return data[0];
   },
   deleteIncome: async (id) => {
-    await supabase.from('incomes').delete().eq('id', id);
+    const { error } = await supabase.from('incomes').delete().eq('id', id);
+    if (error) throw error;
     return { success: true };
   }
 };

@@ -21,6 +21,7 @@ body {
     /* Remove blue tap highlight on mobile */
     overscroll-behavior-y: none;
     /* Prevent pull-to-refresh on body if not desired */
+    overflow-x: hidden;
 }
 
 code {

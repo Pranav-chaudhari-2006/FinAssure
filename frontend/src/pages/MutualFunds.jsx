@@ -6,7 +6,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { financialDataAPI } from '../services/apiServices';
 import { TrendingUp, TrendingDown, Plus, X, RefreshCw, Search, Sparkles } from 'lucide-react';
-import { toast } from 'sonner';
+import { toast } from '../hooks/use-toast';
 
 const MutualFunds = () => {
     const [trackedFunds, setTrackedFunds] = useState([]);
@@ -18,10 +18,17 @@ const MutualFunds = () => {
 
     // Load tracked funds from localStorage
     useEffect(() => {
-        const saved = localStorage.getItem('tracked_mf_funds');
-        if (saved) {
-            setTrackedFunds(JSON.parse(saved));
-            refreshAllFunds(JSON.parse(saved));
+        try {
+            const saved = localStorage.getItem('tracked_mf_funds');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                if (Array.isArray(parsed)) {
+                    setTrackedFunds(parsed);
+                    refreshAllFunds(parsed);
+                }
+            }
+        } catch (err) {
+            console.warn('Invalid tracked_mf_funds in localStorage:', err);
         }
     }, []);
 
@@ -35,7 +42,7 @@ const MutualFunds = () => {
     // Search for a mutual fund by scheme code
     const searchFund = async () => {
         if (!searchCode || !/^\d+$/.test(searchCode)) {
-            toast.error('Please enter a valid scheme code (numbers only)');
+            toast({ title: 'Invalid Code', description: 'Please enter a valid scheme code (numbers only)', variant: 'destructive' });
             return;
         }
 
@@ -44,13 +51,13 @@ const MutualFunds = () => {
             const data = await financialDataAPI.getMFDetails(searchCode);
             if (data) {
                 setSearchResult(data);
-                toast.success('Fund found!');
+                toast({ title: 'Fund Found', description: data.schemeName });
             } else {
-                toast.error('No fund found with this code');
+                toast({ title: 'Not Found', description: 'No fund found with this code', variant: 'destructive' });
                 setSearchResult(null);
             }
         } catch (err) {
-            toast.error('Error searching for fund');
+            toast({ title: 'Search Failed', description: 'Error searching for fund', variant: 'destructive' });
             setSearchResult(null);
         } finally {
             setSearching(false);
@@ -63,12 +70,12 @@ const MutualFunds = () => {
 
         const exists = trackedFunds.find(f => f.schemeCode === searchResult.schemeCode);
         if (exists) {
-            toast.error('This fund is already being tracked');
+            toast({ title: 'Already Tracked', description: 'This fund is already being tracked', variant: 'destructive' });
             return;
         }
 
         setTrackedFunds(prev => [...prev, searchResult]);
-        toast.success(`Added ${searchResult.schemeName}`);
+        toast({ title: 'Fund Added', description: `Added ${searchResult.schemeName}` });
         setShowAddModal(false);
         setSearchCode('');
         setSearchResult(null);
@@ -76,9 +83,10 @@ const MutualFunds = () => {
 
     // Remove fund from tracking
     const removeFund = (schemeCode) => {
-        setTrackedFunds(prev => prev.filter(f => f.schemeCode !== schemeCode));
-        localStorage.setItem('tracked_mf_funds', JSON.stringify(trackedFunds.filter(f => f.schemeCode !== schemeCode)));
-        toast.success('Fund removed');
+        const nextFunds = trackedFunds.filter(f => f.schemeCode !== schemeCode);
+        setTrackedFunds(nextFunds);
+        localStorage.setItem('tracked_mf_funds', JSON.stringify(nextFunds));
+        toast({ title: 'Fund Removed', description: 'Removed from tracked funds.' });
     };
 
     // Refresh NAV for all tracked funds
@@ -96,9 +104,9 @@ const MutualFunds = () => {
                 })
             );
             setTrackedFunds(updated);
-            toast.success('All funds refreshed');
+            toast({ title: 'Funds Refreshed', description: 'All mutual fund NAVs updated.' });
         } catch (err) {
-            toast.error('Error refreshing funds');
+            toast({ title: 'Refresh Failed', description: 'Error refreshing funds', variant: 'destructive' });
         } finally {
             setLoading(false);
         }
@@ -106,9 +114,9 @@ const MutualFunds = () => {
 
     return (
         <DashboardLayout>
-            <div className="p-4 md:p-8 max-w-7xl mx-auto">
+            <div className="p-4 md:p-8 max-w-7xl mx-auto overflow-x-hidden">
                 {/* Header */}
-                <div className="flex justify-between items-center mb-8">
+                <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
                     <div>
                         <div className="mb-3 flex items-center gap-2 bg-purple-500/10 px-2 py-0.5 rounded-full border border-purple-500/20 w-fit">
                             <Sparkles size={10} className="text-purple-400" />
@@ -119,7 +127,7 @@ const MutualFunds = () => {
                         </h1>
                         <p className="text-gray-500 mt-1">Track NAV updates for your favorite mutual funds</p>
                     </div>
-                    <div className="flex gap-3">
+                    <div className="flex flex-wrap gap-3 w-full sm:w-auto">
                         <Button
                             onClick={() => refreshAllFunds()}
                             disabled={loading}
@@ -141,7 +149,7 @@ const MutualFunds = () => {
 
                 {/* Fund Cards Grid */}
                 {trackedFunds.length === 0 ? (
-                    <Card className="p-12 text-center">
+                    <Card className="p-6 sm:p-12 text-center">
                         <p className="text-gray-400 text-lg">No funds tracked yet. Click "Add Fund" to get started!</p>
                     </Card>
                 ) : (
@@ -210,7 +218,7 @@ const MutualFunds = () => {
                 {/* Add Fund Modal */}
                 {showAddModal && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-                        <Card className="w-full max-w-lg">
+                        <Card className="w-full max-w-lg max-h-[90vh] overflow-y-auto">
                             <CardHeader className="border-b">
                                 <div className="flex justify-between items-center">
                                     <CardTitle>Add Mutual Fund</CardTitle>

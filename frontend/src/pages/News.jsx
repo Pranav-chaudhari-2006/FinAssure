@@ -48,20 +48,30 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(245, 158, 
   );
 };
 
+const NEWS_CACHE_TTL = 15 * 60 * 1000;
+
 const News = () => {
   const [news, setNews] = useState(() => {
-    const cached = localStorage.getItem('finassure_cached_news');
-    return cached ? JSON.parse(cached) : [];
+    try {
+      const cached = localStorage.getItem('finassure_cached_news');
+      if (!cached) return [];
+      const parsed = JSON.parse(cached);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
   });
   const [loading, setLoading] = useState(false); // Default false as we might have cache
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    // Only fetch if no cache exists
-    if (news.length === 0) {
+    const timestamp = Number(localStorage.getItem('finassure_news_timestamp') || 0);
+    const isStale = !timestamp || (Date.now() - timestamp > NEWS_CACHE_TTL);
+    const isFallbackOnly = news.length > 0 && news.every(item => item?.source === 'SYSTEM FALLBACK');
+    if (news.length === 0 || isStale || isFallbackOnly) {
       fetchNews(false);
     }
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fetchNews = async (isManual = true) => {
     try {
@@ -69,15 +79,20 @@ const News = () => {
       setError(null);
       const data = await financialDataAPI.getNews();
       if (data && data.length > 0) {
+        const isFallbackOnly = data.every(item => item?.source === 'SYSTEM FALLBACK');
         setNews(data);
-        localStorage.setItem('finassure_cached_news', JSON.stringify(data));
-        localStorage.setItem('finassure_news_timestamp', new Date().getTime());
+        if (!isFallbackOnly) {
+          localStorage.setItem('finassure_cached_news', JSON.stringify(data));
+          localStorage.setItem('finassure_news_timestamp', Date.now().toString());
+        }
 
         // Only show toast on manual sync to avoid annoying popups
         if (isManual) {
           toast({
-            title: 'Intelligence Synchronized',
-            description: `Aggregated ${data.length} high-frequency headlines.`,
+            title: isFallbackOnly ? 'Offline Fallback Active' : 'Intelligence Synchronized',
+            description: isFallbackOnly
+              ? 'Live feeds unavailable; showing fallback briefing.'
+              : `Aggregated ${data.length} high-frequency headlines.`,
             variant: "default"
           });
         }
@@ -181,14 +196,14 @@ const News = () => {
             <AlertCircle className="mx-auto text-red-400 mb-4 animate-bounce" size={48} />
             <p className="text-red-400 font-bold uppercase tracking-widest text-sm mb-2">Neural Link Lost</p>
             <p className="text-slate-500 text-xs font-medium">{error}</p>
-            <button onClick={fetchNews} className="mt-6 px-6 py-2 bg-slate-800 rounded-lg text-xs font-bold text-white hover:bg-slate-700 transition-all uppercase tracking-widest">Execute Reconnect</button>
+            <button onClick={() => fetchNews(true)} className="mt-6 px-6 py-2 bg-slate-800 rounded-lg text-xs font-bold text-white hover:bg-slate-700 transition-all uppercase tracking-widest">Execute Reconnect</button>
           </div>
         ) : (
           <div className="space-y-10 animate-in fade-in duration-1000">
             {/* Featured / TOP STORY (Hero) */}
             {breakingNews && (
               <TiltCard
-                className="group relative h-[350px] md:h-[450px] w-full rounded-[2.5rem] overflow-hidden cursor-pointer gold-shiny-border"
+                className="group relative flex flex-col justify-end min-h-[340px] h-auto md:h-[450px] w-full rounded-[2rem] md:rounded-[2.5rem] overflow-hidden cursor-pointer gold-shiny-border"
                 glowColor="rgba(255, 255, 255, 0.03)"
                 onClick={() => handleNewsClick(breakingNews.url)}
               >
@@ -201,7 +216,7 @@ const News = () => {
                 <div className="absolute inset-0 bg-gradient-to-r from-black via-transparent to-transparent opacity-60" />
 
                 {/* Content */}
-                <div className="absolute bottom-0 left-0 p-6 md:p-12 w-full md:w-4/5 z-10">
+                <div className="relative p-6 md:p-12 w-full md:w-4/5 z-10">
                   <div className="flex items-center gap-3 mb-5">
                     <span className="px-3 py-1 bg-white text-black text-[10px] font-black rounded-full uppercase tracking-[0.1em] flex items-center gap-1.5 shadow-[0_0_20px_rgba(255,255,255,0.2)]">
                       <TrendingUp size={12} strokeWidth={3} /> BREAKING
@@ -267,7 +282,7 @@ const News = () => {
                             <span className="w-1 h-1 rounded-full bg-slate-600"></span>
                             <span className="text-[12px] font-medium text-[#94A3B8]/60">{item.time}</span>
                           </div>
-                          <ExternalLink size={16} className="text-white opacity-0 group-hover:opacity-100 transition-all transform translate-x-1 group-hover:translate-x-0" />
+                          <ExternalLink size={16} className="text-white opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-all transform md:translate-x-1 md:group-hover:translate-x-0 shrink-0" />
                         </div>
 
                         <h3 className="text-lg md:text-xl font-semibold text-[#F8FAFC] leading-snug mb-3 group-hover:text-white transition-colors line-clamp-2">
@@ -280,7 +295,7 @@ const News = () => {
                       </div>
 
                       <div className="mt-6 flex items-center gap-4 pt-4 border-t border-white/5">
-                        <span className="text-white text-[14px] font-black uppercase tracking-wider flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span className="text-white text-[14px] font-black uppercase tracking-wider flex items-center gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
                           Read Full Article <ArrowRight size={14} className="group-hover:translate-x-1 transition-transform" />
                         </span>
                       </div>

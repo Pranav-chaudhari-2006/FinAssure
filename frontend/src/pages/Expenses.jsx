@@ -168,6 +168,7 @@ const Expenses = () => {
   const [modelsExhausted, setModelsExhausted] = useState(false);
 
   const fileInputRef = useRef(null);
+  const insightsAttemptedRef = useRef(false);
 
   const [newExpense, setNewExpense] = useState({
     description: '', amount: '', category: 'Food', date: new Date().toISOString().split('T')[0],
@@ -176,25 +177,36 @@ const Expenses = () => {
 
   // Effects
   useEffect(() => {
-    recurringAPI.processDueRecurring().then(() => {
-      invalidateCache('expenses');
-      refetchExpenses();
-    });
+    recurringAPI.processDueRecurring()
+      .then(() => {
+        invalidateCache('expenses');
+        refetchExpenses();
+      })
+      .catch(err => console.warn("Recurring check failed:", err));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    // Fetch suggestions if we don't have them yet
-    if (savingsSuggestions.length === 0 && !loadingSuggestions && !modelsExhausted && expenses.length > 0) {
+    // Fetch suggestions once on mount when expenses are available
+    if (
+      !insightsAttemptedRef.current &&
+      savingsSuggestions.length === 0 &&
+      !loadingSuggestions &&
+      !modelsExhausted &&
+      (expenses || []).length > 0
+    ) {
+      insightsAttemptedRef.current = true;
       console.log("[AI Insights] Triggering deep analysis...");
       setLoadingSuggestions(true);
       aiAPI.getFinancialInsights({
-        expenses,
-        incomes,
-        portfolio,
-        reminders
+        expenses: expenses || [],
+        incomes: incomes || [],
+        portfolio: portfolio || [],
+        reminders: reminders || []
       }).then(data => {
         if (data && data.length > 0) {
           setSavingsSuggestions(data);
+        } else {
+          setModelsExhausted(true);
         }
         setLoadingSuggestions(false);
       }).catch((err) => {
@@ -203,13 +215,17 @@ const Expenses = () => {
         setLoadingSuggestions(false);
       });
     }
-  }, [expenses?.length, incomes.length, portfolio.length, reminders.length, savingsSuggestions.length, loadingSuggestions, modelsExhausted]);
+  }, [expenses, incomes, portfolio, reminders, savingsSuggestions.length, loadingSuggestions, modelsExhausted]);
 
   // Handlers
   const fetchRecurring = async () => {
-    const data = await recurringAPI.getRecurring();
-    // Filter out income-type recurring rules in the Expenses view
-    setRecurringList(data?.filter(r => r.type !== 'income') || []);
+    try {
+      const data = await recurringAPI.getRecurring();
+      // Filter out income-type recurring rules in the Expenses view
+      setRecurringList(data?.filter(r => r.type !== 'income') || []);
+    } catch (e) {
+      toast({ title: "Error", description: "Failed to load recurring rules.", variant: "destructive" });
+    }
   };
 
   const handleScanClick = () => fileInputRef.current?.click();
@@ -294,13 +310,21 @@ const Expenses = () => {
   };
 
   const handleToggleRecurring = async (id, isActive) => {
-    await recurringAPI.toggleRecurring(id, isActive);
-    fetchRecurring();
+    try {
+      await recurringAPI.toggleRecurring(id, isActive);
+      await fetchRecurring();
+    } catch (e) {
+      toast({ title: "Error", description: "Failed to update recurring rule.", variant: "destructive" });
+    }
   };
 
   const handleDeleteRecurring = async (id) => {
-    await recurringAPI.deleteRecurring(id);
-    fetchRecurring();
+    try {
+      await recurringAPI.deleteRecurring(id);
+      await fetchRecurring();
+    } catch (e) {
+      toast({ title: "Error", description: "Failed to delete recurring rule.", variant: "destructive" });
+    }
   };
 
   // Calculations
@@ -309,12 +333,14 @@ const Expenses = () => {
 
   // Filtering logic
   const filteredExpenses = (expenses || []).filter(exp => {
-    const matchesSearch = exp.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      exp.category.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = (exp.description || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (exp.category || '').toLowerCase().includes(searchTerm.toLowerCase());
     const matchesCategory = filterCategory === 'all' || exp.category === filterCategory;
 
     let matchesDate = true;
-    if (dateRange.start || dateRange.end) {
+    if (!exp.date) {
+      matchesDate = false;
+    } else if (dateRange.start || dateRange.end) {
       if (dateRange.start) matchesDate = matchesDate && new Date(exp.date) >= new Date(dateRange.start);
       if (dateRange.end) matchesDate = matchesDate && new Date(exp.date) <= new Date(dateRange.end);
     } else {
@@ -342,7 +368,7 @@ const Expenses = () => {
   return (
     <DashboardLayout>
       <style>{customStyles}</style>
-      <div className="flex flex-col h-full nebula-bg text-slate-200 p-6 md:p-8 overflow-y-auto custom-scrollbar">
+      <div className="flex flex-col h-full nebula-bg text-slate-200 p-4 md:p-8 overflow-y-auto overflow-x-hidden custom-scrollbar">
 
         {/* Header Title & Primary Action */}
         <div className="mb-8 flex flex-col md:flex-row md:items-center justify-between gap-6 animate-in fade-in slide-in-from-left-6 duration-1000">
@@ -406,14 +432,14 @@ const Expenses = () => {
 
                 {showRangeFilter ? (
                   <div className="mt-4 flex flex-col gap-3 animate-in fade-in slide-in-from-top-2">
-                    <div className="flex items-center gap-3 bg-black/20 p-2 rounded-xl border border-white/5">
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 bg-black/20 p-2 rounded-xl border border-white/5">
                       <Input
                         type="date"
                         value={dateRange.start}
                         onChange={(e) => setDateRange({ ...dateRange, start: e.target.value })}
                         className="h-8 bg-slate-900/80 border-slate-700 text-[10px] w-full text-white cursor-pointer"
                       />
-                      <span className="text-slate-500 text-[8px] font-black uppercase tracking-tighter">to</span>
+                      <span className="text-slate-500 text-[8px] font-black uppercase tracking-tighter text-center">to</span>
                       <Input
                         type="date"
                         value={dateRange.end}
@@ -499,7 +525,7 @@ const Expenses = () => {
                 <div className="flex gap-2 w-full md:w-auto">
                   {/* Category Filter */}
                   <Select value={filterCategory} onValueChange={setFilterCategory}>
-                    <SelectTrigger className="bg-slate-900/80 border-slate-700 text-slate-300 rounded-full h-10 text-xs w-40">
+                    <SelectTrigger className="bg-slate-900/80 border-slate-700 text-slate-300 rounded-full h-10 text-xs w-full md:w-40">
                       <Filter size={14} className="mr-2 text-blue-400" />
                       <SelectValue placeholder="Category" />
                     </SelectTrigger>
@@ -521,22 +547,22 @@ const Expenses = () => {
                   return (
                     <div
                       key={expense.id}
-                      className="glass-strip rounded-xl p-3 md:p-4 flex items-center justify-between group stagger-item"
+                      className="glass-strip rounded-xl p-3 md:p-4 flex items-center justify-between gap-3 group stagger-item"
                       style={{ animationDelay: `${i * 50}ms` }}
                     >
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-3 md:gap-4 min-w-0 flex-1">
                         {/* Neon Icon */}
                         <div
-                          className="w-10 h-10 rounded-xl flex items-center justify-center text-lg shadow-lg"
+                          className="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-lg shadow-lg"
                           style={{ backgroundColor: `${color}15`, color: color, border: `1px solid ${color}30` }}
                         >
                           {expense.category === 'Food' ? '🍔' : expense.category === 'Transport' ? '🚕' :
                             expense.category === 'Shopping' ? '🛍️' : expense.category === 'Bills' ? '🧾' : '📦'}
                         </div>
 
-                        <div>
-                          <p className="text-white font-medium text-sm">{expense.description}</p>
-                          <div className="flex items-center gap-2 mt-1">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-white font-medium text-sm truncate">{expense.description}</p>
+                          <div className="flex items-center gap-2 mt-1 flex-wrap">
                             <span className="text-[11px] text-slate-400 font-mono tracking-wide uppercase">{new Date(expense.date).toLocaleDateString()}</span>
                             <span
                               className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-wider border ${expense.source === 'Scanned'
@@ -550,13 +576,13 @@ const Expenses = () => {
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-6">
-                        <span className="text-white font-bold text-lg tracking-tight group-hover:text-red-400 transition-colors">
+                      <div className="flex items-center gap-3 md:gap-6 shrink-0">
+                        <span className="text-white font-bold text-base md:text-lg tracking-tight group-hover:text-red-400 transition-colors">
                           -₹{Number(expense.amount).toLocaleString('en-IN')}
                         </span>
                         <button
                           onClick={() => handleDeleteExpense(expense.id)}
-                          className="w-8 h-8 rounded-full flex items-center justify-center text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all opacity-0 group-hover:opacity-100"
+                          className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 md:text-slate-600 hover:text-red-400 hover:bg-red-500/10 transition-all opacity-100 md:opacity-0 md:group-hover:opacity-100"
                         >
                           <Trash2 size={16} />
                         </button>
@@ -590,17 +616,20 @@ const Expenses = () => {
                   size="icon"
                   disabled={loadingSuggestions}
                   onClick={() => {
+                    insightsAttemptedRef.current = true;
                     setSavingsSuggestions([]);
                     setLoadingSuggestions(true);
                     setModelsExhausted(false);
                     aiAPI.getFinancialInsights({
-                      expenses,
-                      incomes,
-                      portfolio,
-                      reminders
+                      expenses: expenses || [],
+                      incomes: incomes || [],
+                      portfolio: portfolio || [],
+                      reminders: reminders || []
                     }).then(data => {
                       if (data && data.length > 0) {
                         setSavingsSuggestions(data);
+                      } else {
+                        setModelsExhausted(true);
                       }
                       setLoadingSuggestions(false);
                     }).catch(() => {
@@ -671,12 +700,12 @@ const Expenses = () => {
 
       {/* Add Dialog */}
       <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
-        <DialogContent className="bg-black border-white/10 text-white max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden p-0">
-          <div className="p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
+        <DialogContent className="w-[95vw] max-w-md max-h-[90vh] overflow-y-auto bg-black border-white/10 text-white rounded-[2rem] sm:rounded-[2.5rem] shadow-2xl p-0">
+          <div className="p-5 sm:p-8 border-b border-white/5 flex justify-between items-center bg-white/[0.02]">
             <DialogTitle className="text-xl font-black text-white tracking-tighter italic uppercase">Track Expenditure</DialogTitle>
           </div>
-          <form onSubmit={handleAddExpense} className="p-8 space-y-5">
-            <div className="grid grid-cols-2 gap-4">
+          <form onSubmit={handleAddExpense} className="p-5 sm:p-8 space-y-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
                 <label className="text-[10px] font-black text-slate-500 tracking-widest ml-1 uppercase italic">Date</label>
                 <Input type="date" value={newExpense.date} onChange={e => setNewExpense({ ...newExpense, date: e.target.value })} className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white focus:ring-blue-500/50" />
@@ -713,7 +742,7 @@ const Expenses = () => {
             </div>
 
             {newExpense.isRecurring && (
-              <div className="grid grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-300">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-in slide-in-from-top-2 duration-300">
                 <Select value={newExpense.frequency} onValueChange={v => setNewExpense({ ...newExpense, frequency: v })}>
                   <SelectTrigger className="h-12 bg-zinc-950 border-white/10 rounded-2xl text-white"><SelectValue /></SelectTrigger>
                   <SelectContent className="bg-zinc-950 border-white/10 text-white">
@@ -735,7 +764,7 @@ const Expenses = () => {
 
       {/* Recurring Dialog */}
       <Dialog open={isRecurringDialogOpen} onOpenChange={setIsRecurringDialogOpen}>
-        <DialogContent className="bg-black border-slate-800 text-white max-w-2xl">
+        <DialogContent className="w-[95vw] max-w-2xl max-h-[90vh] overflow-y-auto bg-black border-slate-800 text-white p-5 sm:p-8">
           <DialogHeader className="flex flex-row items-center justify-between border-b border-white/5 pb-4">
             <DialogTitle className="text-xl font-black uppercase tracking-tighter">Expense Automation</DialogTitle>
           </DialogHeader>

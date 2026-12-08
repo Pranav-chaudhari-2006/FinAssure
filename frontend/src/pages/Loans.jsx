@@ -67,7 +67,7 @@ const Loans = () => {
   const [filterType, setFilterType] = useState('all');
   const [interestRates, setInterestRates] = useState([]);
   const [mortgageRates, setMortgageRates] = useState(null); // Store latest mortgage rates
-  const [loanCalculator, setLoanCalculator] = useState({ amount: 1000000, tenure: 20, rate: 8.5 });
+  const [loanCalculator, setLoanCalculator] = useState({ amount: 1000000, tenure: 20, rate: 8.25 });
   const [loans, setLoans] = useState([]);
   const [filteredLoans, setFilteredLoans] = useState([]);
   const [animatedEmi, setAnimatedEmi] = useState(0);
@@ -119,7 +119,7 @@ const Loans = () => {
       // 2. Fetch Benchmark Rate for loan calculator
       const benchmarkData = await financialDataAPI.getBenchmarkRate();
       if (benchmarkData) {
-        setLoanCalculator(prev => ({ ...prev, rate: (benchmarkData.benchmark + 2.5).toFixed(2) }));
+        setLoanCalculator(prev => ({ ...prev, rate: (parseFloat(benchmarkData.benchmark || 6.00) + 2.25).toFixed(2) }));
         // Also update interest rates state for display
         setInterestRates([{ name: 'Central Bank Rate', rate_pct: benchmarkData.benchmark }]);
       }
@@ -221,17 +221,34 @@ const Loans = () => {
 
     if (liveRepoRateObj && liveRepoRateObj.rate_pct) {
       const liveRepo = parseFloat(liveRepoRateObj.rate_pct);
-      const baselineRepo = 6.50; // Baseline used when creating mock data
+      const baselineRepo = 6.00; // Baseline used when creating mock data
       const delta = liveRepo - baselineRepo;
 
-      if (delta !== 0) {
+      if (delta !== 0 && !isNaN(delta)) {
         loansList = loansList.map(loan => {
           // Don't adjust the "Real" API mortgage rates, only the Partner Bank mock data
           if (loan.id.includes('real')) return loan;
 
+          let adjustedRate = loan.interestRate;
+          if (typeof loan.interestRate === 'number') {
+            adjustedRate = parseFloat((loan.interestRate + delta).toFixed(2));
+          } else if (typeof loan.interestRate === 'string') {
+            if (loan.interestRate.includes('-')) {
+              const parts = loan.interestRate.split('-').map(p => parseFloat(p.trim()));
+              if (parts.length === 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+                adjustedRate = `${(parts[0] + delta).toFixed(2)} - ${(parts[1] + delta).toFixed(2)}`;
+              }
+            } else {
+              const parsed = parseFloat(loan.interestRate);
+              if (!isNaN(parsed)) {
+                adjustedRate = parseFloat((parsed + delta).toFixed(2));
+              }
+            }
+          }
+
           return {
             ...loan,
-            interestRate: parseFloat((loan.interestRate + delta).toFixed(2)),
+            interestRate: adjustedRate,
             isDynamic: true // Flag to show UI tooltip
           };
         });
@@ -243,7 +260,11 @@ const Loans = () => {
   }, [filterType, interestRates, mortgageRates, loans]);
 
   const sortedLoans = [...displayLoans].sort((a, b) => {
-    const getRate = (l) => typeof l.interestRate === 'number' ? l.interestRate : parseFloat(l.interestRate.split(' - ')[0]);
+    const getRate = (l) => {
+      if (typeof l.interestRate === 'number') return l.interestRate;
+      const parsed = parseFloat(String(l.interestRate).split('-')[0]);
+      return isNaN(parsed) ? 0 : parsed;
+    };
     return getRate(b) - getRate(a);
   });
 
@@ -327,9 +348,9 @@ const Loans = () => {
         </div>
 
         <Tabs defaultValue="recommendations" className="space-y-10">
-          <TabsList className="bg-white/5 backdrop-blur-2xl p-1.5 border border-white/10 rounded-xl flex w-fit">
-            <TabsTrigger value="recommendations" className="data-[state=active]:bg-[#16A34A] data-[state=active]:text-white rounded-lg text-[#94A3B8] px-6 py-2 text-[11px] font-black uppercase tracking-widest transition-all">Loan Recommendations</TabsTrigger>
-            <TabsTrigger value="smart-calculator" className="data-[state=active]:bg-[#16A34A] data-[state=active]:text-white rounded-lg text-[#94A3B8] px-6 py-2 text-[11px] font-black uppercase tracking-widest transition-all">Smart EMI Calculator</TabsTrigger>
+          <TabsList className="bg-white/5 backdrop-blur-2xl p-1.5 border border-white/10 rounded-xl flex flex-wrap w-full sm:w-fit h-auto gap-1">
+            <TabsTrigger value="recommendations" className="flex-1 sm:flex-none data-[state=active]:bg-[#16A34A] data-[state=active]:text-white rounded-lg text-[#94A3B8] px-4 sm:px-6 py-2 text-[11px] font-black uppercase tracking-widest transition-all">Loan Recommendations</TabsTrigger>
+            <TabsTrigger value="smart-calculator" className="flex-1 sm:flex-none data-[state=active]:bg-[#16A34A] data-[state=active]:text-white rounded-lg text-[#94A3B8] px-4 sm:px-6 py-2 text-[11px] font-black uppercase tracking-widest transition-all">Smart EMI Calculator</TabsTrigger>
           </TabsList>
 
           {/* Loan Recommendations Tab */}
@@ -344,14 +365,14 @@ const Loans = () => {
                   Lowest Interest Rate Portfolio
                 </div>
                 <div className="grid md:grid-cols-3 bg-[#020617]">
-                  <div className="p-10 md:col-span-2 relative">
+                  <div className="p-5 md:p-10 md:col-span-2 relative">
                     <div className="absolute top-0 right-0 p-10 opacity-[0.03] pointer-events-none text-white"><Landmark size={120} /></div>
-                    <div className="flex items-center gap-5 mb-8">
-                      <div className="h-14 w-14 bg-[#16A34A]/10 border border-[#16A34A]/20 rounded-2xl flex items-center justify-center text-[#22c55e] font-black text-2xl shadow-2xl shadow-[#16A34A]/20">
+                    <div className="flex items-center gap-4 sm:gap-5 mb-6 sm:mb-8 pt-6 sm:pt-0">
+                      <div className="h-12 w-12 sm:h-14 sm:w-14 bg-[#16A34A]/10 border border-[#16A34A]/20 rounded-2xl flex items-center justify-center text-[#22c55e] font-black text-xl sm:text-2xl shadow-2xl shadow-[#16A34A]/20 shrink-0">
                         %
                       </div>
-                      <div>
-                        <h3 className="text-3xl font-black text-[#F1F5F9] tracking-tighter uppercase">{sortedLoans[0].bankName}</h3>
+                      <div className="min-w-0">
+                        <h3 className="text-2xl sm:text-3xl font-black text-[#F1F5F9] tracking-tighter uppercase break-words">{sortedLoans[0].bankName}</h3>
                         <p className="text-[10px] font-black text-[#16A34A] uppercase tracking-[0.2em]">{sortedLoans[0].loanType}</p>
                       </div>
                     </div>
@@ -368,9 +389,9 @@ const Loans = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="p-10 bg-[#16A34A]/[0.03] flex flex-col justify-center items-center text-center border-t md:border-t-0 md:border-l border-white/5">
+                  <div className="p-5 md:p-10 bg-[#16A34A]/[0.03] flex flex-col justify-center items-center text-center border-t md:border-t-0 md:border-l border-white/5">
                     <p className="text-[10px] font-black text-[#16A34A]/60 uppercase tracking-[0.3em] mb-3">Annual Interest Profile</p>
-                    <p className="text-6xl font-black text-[#22c55e] mb-8 tracking-tighter">{sortedLoans[0].interestRate}<span className="text-2xl ml-1 opacity-60">%</span></p>
+                    <p className="text-4xl sm:text-6xl font-black text-[#22c55e] mb-8 tracking-tighter">{sortedLoans[0].interestRate}<span className="text-2xl ml-1 opacity-60">%</span></p>
                     <Button
                       className="w-full h-14 bg-gradient-to-r from-[#16A34A] to-[#84CC16] hover:from-[#22c55e] hover:to-[#a3e635] text-white font-black uppercase text-[11px] tracking-[0.2em] rounded-2xl shadow-6xl shadow-green-900/40 transition-all active:scale-95 translate-y-0 hover:-translate-y-1"
                       onClick={() => {
@@ -417,7 +438,7 @@ const Loans = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {sortedLoans.map((loan, index) => (
-                <TiltCard key={loan.id} depth={12} className="bg-slate-800/70 border border-[#16A34A]/20 rounded-[2rem] p-8 flex flex-col hover:border-[#22c55e] transition-all duration-300 relative overflow-hidden group/card shadow-[0_0_20px_rgba(34,197,94,0.05)]">
+                <TiltCard key={loan.id} depth={12} className="bg-slate-800/70 border border-[#16A34A]/20 rounded-[2rem] p-5 md:p-8 flex flex-col hover:border-[#22c55e] transition-all duration-300 relative overflow-hidden group/card shadow-[0_0_20px_rgba(34,197,94,0.05)]">
                   {index === 0 && (
                     <div className="absolute top-0 right-0 bg-gradient-to-r from-[#16A34A] to-[#84CC16] text-black text-[9px] font-black px-4 py-1.5 rounded-bl-2xl z-20 uppercase tracking-widest">
                       Institutional Pick
@@ -484,7 +505,7 @@ const Loans = () => {
             {/* 1. Calculator Inputs */}
             <div className="grid lg:grid-cols-2 gap-10 items-stretch">
               {/* 1. Calculator Inputs */}
-              <TiltCard depth={8} className="p-8 bg-[#0C0A09] rounded-[2.5rem] border border-white/5 shadow-3xl h-full flex flex-col relative overflow-hidden">
+              <TiltCard depth={8} className="p-5 md:p-8 bg-[#0C0A09] rounded-[2.5rem] border border-white/5 shadow-3xl h-full flex flex-col relative overflow-hidden">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-emerald-500/5 blur-3xl rounded-full"></div>
                 <div className="mb-10 flex items-center gap-4">
                   <div className="p-3 bg-[#16A34A]/10 rounded-2xl text-[#22c55e] border border-[#16A34A]/20 shadow-xl"><Calculator size={28} /></div>
@@ -526,7 +547,7 @@ const Loans = () => {
                       />
                     </div>
                     <p className="text-[10px] font-bold text-[#16A34A]/50 mt-2 ml-1">
-                      *Benchmark Repo Rate indexed at {(interestRates.find(r => r.name.includes('Central'))?.rate_pct || '6.50')}%.
+                      *Benchmark Repo Rate indexed at {(interestRates.find(r => r.name.includes('Central'))?.rate_pct || '6.00')}%.
                     </p>
                   </div>
 
@@ -546,7 +567,7 @@ const Loans = () => {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 pt-6 mt-4 border-t border-white/5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 mt-4 border-t border-white/5">
                     <div className="space-y-1">
                       <p className="text-[10px] font-bold text-[#94A3B8] mb-1">Absolute Input</p>
                       <Input
@@ -570,7 +591,7 @@ const Loans = () => {
               </TiltCard>
 
               {/* 2. Results & Eligibility Card */}
-              <div className="bg-[#020617] border border-white/5 rounded-[2.5rem] p-10 flex flex-col justify-between shadow-6xl relative overflow-hidden group/results animate-in fade-in duration-1000">
+              <div className="bg-[#020617] border border-white/5 rounded-[2.5rem] p-5 md:p-10 flex flex-col justify-between shadow-6xl relative overflow-hidden group/results animate-in fade-in duration-1000">
                 {(() => {
                   const P = parseFloat(loanCalculator.amount) || 0;
                   const annualRate = parseFloat(loanCalculator.rate) || 0;
@@ -597,13 +618,13 @@ const Loans = () => {
                     <div className="space-y-12 relative z-10">
                       <div className="text-center md:text-left space-y-4">
                         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-8">
-                          <div className="flex-shrink-0">
+                          <div className="flex-shrink-0 w-full md:w-auto">
                             <p className="text-[#16A34A]/70 text-[11px] font-bold mb-2">Monthly installment (Estimated)</p>
-                            <div className="p-8 bg-[#16A34A]/5 rounded-[2rem] border border-[#16A34A]/10 backdrop-blur-3xl shadow-2xl relative overflow-hidden group-hover/results:border-[#16A34A]/30 transition-all min-w-[280px]">
+                            <div className="p-5 sm:p-8 bg-[#16A34A]/5 rounded-[2rem] border border-[#16A34A]/10 backdrop-blur-3xl shadow-2xl relative overflow-hidden group-hover/results:border-[#16A34A]/30 transition-all w-full sm:min-w-[280px]">
                               <div className="absolute top-0 right-0 w-32 h-32 bg-[#16A34A]/10 blur-[60px] pointer-events-none"></div>
                               <h2 className={`font-black text-white tracking-tighter shadow-[#16A34A]/20 leading-none ${Math.round(animatedEmi).toString().length > 10 ? 'text-3xl' :
                                 Math.round(animatedEmi).toString().length > 7 ? 'text-4xl' :
-                                  'text-6xl'
+                                  'text-4xl sm:text-6xl'
                                 }`}>
                                 ₹{Math.round(animatedEmi).toLocaleString('en-IN')}
                               </h2>
@@ -611,18 +632,18 @@ const Loans = () => {
                             </div>
                           </div>
                           <div className="space-y-4 md:text-right flex-1 min-w-0">
-                            <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter leading-tight shrink-0 whitespace-nowrap">Capital Convergence</h4>
-                            <p className="text-[#94A3B8] text-[11px] font-medium leading-relaxed max-w-[240px] md:ml-auto mt-2">Cumulative debt settlement across the complete {loanCalculator.tenure}-year window.</p>
+                            <h4 className="text-xl md:text-2xl font-black text-white uppercase tracking-tighter leading-tight shrink-0">Capital Convergence</h4>
+                            <p className="text-[#94A3B8] text-[11px] font-medium leading-relaxed max-w-[240px] mx-auto md:mx-0 md:ml-auto mt-2">Cumulative debt settlement across the complete {loanCalculator.tenure}-year window.</p>
                           </div>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-6 pt-10 border-t border-white/5">
-                        <div className="bg-black/30 p-6 rounded-2xl border border-white/5 shadow-inner hover:border-[#16A34A]/20 transition-all">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-10 border-t border-white/5">
+                        <div className="bg-black/30 p-5 sm:p-6 rounded-2xl border border-white/5 shadow-inner hover:border-[#16A34A]/20 transition-all">
                           <p className="text-[#94A3B8] text-[10px] font-bold mb-2">Interest accrued</p>
                           <p className="text-2xl font-black text-rose-400 tracking-tight">₹{Math.round(totalInt).toLocaleString('en-IN')}</p>
                         </div>
-                        <div className="bg-black/30 p-6 rounded-2xl border border-white/5 shadow-inner hover:border-[#16A34A]/20 transition-all">
+                        <div className="bg-black/30 p-5 sm:p-6 rounded-2xl border border-white/5 shadow-inner hover:border-[#16A34A]/20 transition-all">
                           <p className="text-[#94A3B8] text-[10px] font-bold mb-1">Aggregate repay</p>
                           <p className="text-2xl font-black text-[#22c55e] tracking-tight">₹{Math.round(totalPay).toLocaleString('en-IN')}</p>
                         </div>
@@ -636,7 +657,7 @@ const Loans = () => {
                             </span>
                           </Button>
                         </DialogTrigger>
-                        <DialogContent className="sm:max-w-[425px] bg-[#020617] border-white/10 text-white rounded-[2rem] p-8">
+                        <DialogContent className="w-[95vw] sm:max-w-[425px] max-h-[90vh] overflow-y-auto bg-[#020617] border-white/10 text-white rounded-[2rem] p-5 sm:p-8">
                           <DialogHeader className="mb-6">
                             <DialogTitle className="text-2xl font-black uppercase tracking-tight">Asset Eligibility Scan</DialogTitle>
                             <DialogDescription className="text-[#94A3B8] text-[11px] font-medium mt-2 leading-relaxed">
@@ -693,7 +714,7 @@ const Loans = () => {
           </TabsContent>
         </Tabs>
 
-        <TiltCard depth={5} className="mt-16 p-8 rounded-[2rem] bg-white/2 border border-white/5 relative overflow-hidden group hover:border-white/10 transition-all">
+        <TiltCard depth={5} className="mt-16 p-5 md:p-8 rounded-[2rem] bg-white/2 border border-white/5 relative overflow-hidden group hover:border-white/10 transition-all">
           <div className="absolute top-0 left-0 w-1 h-full bg-[#16A34A]/50 group-hover:bg-[#22c55e] transition-colors"></div>
           <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-[#16A34A]/60 mb-3 flex items-center gap-3">
             <span className="relative flex h-3 w-3">

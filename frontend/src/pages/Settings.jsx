@@ -76,6 +76,10 @@ const Settings = () => {
     }, []);
 
     const handleCropUpload = async () => {
+        if (!user?.id) {
+            toast({ title: "Session Error", description: "Please sign in again to update your photo.", variant: "destructive" });
+            return;
+        }
         try {
             setUploading(true);
             const croppedImageBlob = await getCroppedImg(imageSrc, croppedAreaPixels);
@@ -94,10 +98,12 @@ const Settings = () => {
 
             setProfile(prev => ({ ...prev, photo_url: publicUrl }));
 
-            await supabase.from('profiles').update({
+            const { error: profileError } = await supabase.from('profiles').update({
                 avatar_url: publicUrl,
                 updated_at: new Date().toISOString()
             }).eq('id', user.id);
+
+            if (profileError) throw profileError;
 
             await refreshProfile();
             toast({ title: "Photo Updated", description: "Your profile photo has been updated." });
@@ -112,6 +118,10 @@ const Settings = () => {
 
     const handleProfileUpdate = async (e) => {
         e.preventDefault();
+        if (!user?.id) {
+            toast({ title: 'Session Error', description: 'Please sign in again.', variant: 'destructive' });
+            return;
+        }
         setLoading(true);
 
         if (profile.phone && !/^\d{10}$/.test(profile.phone)) {
@@ -159,6 +169,7 @@ const Settings = () => {
         setLoading(true);
         try {
             if (showOldPasswordField) {
+                if (!user?.email) throw new Error("User email unavailable.");
                 const { error: signInError } = await supabase.auth.signInWithPassword({
                     email: user.email,
                     password: passwordForm.oldPassword
@@ -176,19 +187,33 @@ const Settings = () => {
         }
     };
 
+    const requiresPasswordForEmail = hasPasswordSet && !isGoogleUser;
+
     const handleEmailUpdate = async (e) => {
         e.preventDefault();
-        if (!emailForm.newEmail || !emailForm.password) {
-            toast({ title: 'Missing Fields', description: 'Please enter both new email and your current password.', variant: 'destructive' });
+        if (!user?.email) {
+            toast({ title: 'Session Error', description: 'User email unavailable. Please sign in again.', variant: 'destructive' });
+            return;
+        }
+        if (!emailForm.newEmail || (requiresPasswordForEmail && !emailForm.password)) {
+            toast({
+                title: 'Missing Fields',
+                description: requiresPasswordForEmail
+                    ? 'Please enter both new email and your current password.'
+                    : 'Please enter your new email address.',
+                variant: 'destructive'
+            });
             return;
         }
         setLoading(true);
         try {
-            const { error: signInError } = await supabase.auth.signInWithPassword({
-                email: user.email,
-                password: emailForm.password
-            });
-            if (signInError) throw new Error("Authentication failed. Please check your password.");
+            if (requiresPasswordForEmail) {
+                const { error: signInError } = await supabase.auth.signInWithPassword({
+                    email: user.email,
+                    password: emailForm.password
+                });
+                if (signInError) throw new Error("Authentication failed. Please check your password.");
+            }
 
             const { error } = await supabase.auth.updateUser({ email: emailForm.newEmail });
             if (error) throw error;
@@ -203,7 +228,7 @@ const Settings = () => {
 
     return (
         <DashboardLayout>
-            <div className="p-4 md:p-6 max-w-3xl mx-auto min-h-screen bg-[#020617] font-['Inter']">
+            <div className="p-4 md:p-6 max-w-3xl mx-auto min-h-screen bg-[#020617] font-['Inter'] overflow-x-hidden">
                 <h1 className="text-xl md:text-2xl font-bold text-[#E2E8F0] mb-6 flex items-center gap-2">
                     <User className="w-6 h-6 text-blue-500" />
                     Account Settings
@@ -224,11 +249,11 @@ const Settings = () => {
                                     ) : (
                                         <User size={48} className="text-slate-700" />
                                     )}
-                                    <label htmlFor="avatar-upload" className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover/avatar:opacity-100 transition-all duration-300 cursor-pointer backdrop-blur-sm">
-                                        <Upload className="text-white transform translate-y-2 group-hover/avatar:translate-y-0 transition-transform duration-300" size={24} />
+                                    <label htmlFor="avatar-upload" className="absolute inset-0 bg-black/60 flex items-center justify-center opacity-90 md:opacity-0 md:group-hover/avatar:opacity-100 transition-all duration-300 cursor-pointer backdrop-blur-sm">
+                                        <Upload className="text-white transform translate-y-0 md:translate-y-2 md:group-hover/avatar:translate-y-0 transition-transform duration-300" size={24} />
                                     </label>
                                 </div>
-                                <div className="text-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                <div className="text-center opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300">
                                     <p className="text-[10px] text-slate-500 bg-slate-950/80 px-2.5 py-1 rounded-full border border-slate-800 backdrop-blur-md">
                                         Max 2MB
                                     </p>
@@ -297,15 +322,17 @@ const Settings = () => {
                                 Transfer your FinAssure account to a different email address. Requires verification from both emails.
                             </p>
                             <form onSubmit={handleEmailUpdate} className="space-y-5">
-                                <div className="grid md:grid-cols-2 gap-4">
+                                <div className={`grid ${requiresPasswordForEmail ? 'md:grid-cols-2' : 'grid-cols-1'} gap-4`}>
                                     <div className="space-y-1.5">
                                         <Label htmlFor="newEmail" className="text-[11px] font-medium text-[#94A3B8] ml-1 uppercase tracking-wider">New Email Address</Label>
                                         <Input id="newEmail" type="email" value={emailForm.newEmail} onChange={(e) => setEmailForm({ ...emailForm, newEmail: e.target.value })} placeholder="new-email@example.com" className="bg-slate-950 border-slate-800 text-[13px] text-white h-9" />
                                     </div>
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="confirmPassEmail" className="text-[11px] font-medium text-[#94A3B8] ml-1 uppercase tracking-wider">Confirm with Password</Label>
-                                        <Input id="confirmPassEmail" type="password" value={emailForm.password} onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })} placeholder="Your current password" className="bg-slate-950 border-slate-800 text-[13px] text-white h-9" />
-                                    </div>
+                                    {requiresPasswordForEmail && (
+                                        <div className="space-y-1.5">
+                                            <Label htmlFor="confirmPassEmail" className="text-[11px] font-medium text-[#94A3B8] ml-1 uppercase tracking-wider">Confirm with Password</Label>
+                                            <Input id="confirmPassEmail" type="password" value={emailForm.password} onChange={(e) => setEmailForm({ ...emailForm, password: e.target.value })} placeholder="Your current password" className="bg-slate-950 border-slate-800 text-[13px] text-white h-9" />
+                                        </div>
+                                    )}
                                 </div>
                                 <Button type="submit" disabled={loading} className="bg-slate-200 hover:bg-slate-300 text-slate-950 font-bold px-6 h-9 rounded-lg shadow-[0_0_10px_rgba(226,232,240,0.1)] text-xs">
                                     {loading ? <Loader2 className="mr-2 h-3.5 w-3.5 animate-spin" /> : <CheckCircle className="mr-2 h-3.5 w-3.5" />}
@@ -339,15 +366,15 @@ const Settings = () => {
             {/* Cropper Modal */}
             {isCropperOpen && (
                 <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#020617]/90 backdrop-blur-md p-4">
-                    <div className="bg-slate-900 w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl border border-white/10 flex flex-col h-[600px]">
-                        <div className="flex justify-between items-center p-6 border-b border-white/5 bg-slate-900/50">
-                            <h3 className="font-semibold text-xl text-white">Adjust Profile Photo</h3>
+                    <div className="bg-slate-900 w-full max-w-xl rounded-3xl overflow-hidden shadow-2xl border border-white/10 flex flex-col max-h-[90vh] h-[85vh] sm:h-[600px]">
+                        <div className="flex justify-between items-center p-4 sm:p-6 border-b border-white/5 bg-slate-900/50">
+                            <h3 className="font-semibold text-lg sm:text-xl text-white">Adjust Profile Photo</h3>
                             <button onClick={() => setIsCropperOpen(false)} className="p-2 hover:bg-white/5 rounded-full text-slate-400 hover:text-white transition-colors"><X size={24} /></button>
                         </div>
                         <div className="relative flex-1 bg-black">
                             <Cropper image={imageSrc} crop={crop} zoom={zoom} aspect={1} onCropChange={setCrop} onZoomChange={setZoom} onCropComplete={onCropComplete} cropShape="round" showGrid={false} />
                         </div>
-                        <div className="p-8 space-y-6 bg-slate-900 border-t border-white/5">
+                        <div className="p-4 sm:p-8 space-y-6 bg-slate-900 border-t border-white/5">
                             <Button onClick={handleCropUpload} disabled={uploading} className="w-full bg-slate-200 hover:bg-slate-300 text-slate-950 font-bold h-12 rounded-xl text-base shadow-xl">
                                 {uploading ? <Loader2 className="animate-spin mr-2" /> : <CheckCircle className="mr-2" size={20} />}
                                 Finalize & Save Photo

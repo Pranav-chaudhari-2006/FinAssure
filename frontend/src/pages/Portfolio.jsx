@@ -10,7 +10,7 @@ import { financialDataAPI, portfolioAPI } from '../services/apiServices';
 import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, ResponsiveContainer, BarChart, Bar, Cell
 } from 'recharts';
-import { toast } from 'sonner';
+import { toast } from '../hooks/use-toast';
 
 // === 3D TILT CARD COMPONENT ===
 const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(139, 92, 246, 0.1)" }) => {
@@ -202,7 +202,7 @@ const Portfolio = () => {
       }
     } catch (error) {
       console.error("Error fetching portfolio:", error);
-      toast.error("Could not load portfolio.");
+      toast({ title: "Error", description: "Could not load portfolio.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -223,8 +223,9 @@ const Portfolio = () => {
 
       // 1. Fixed Deposits (Compound Interest - Quarterly Compounding Standard)
       updatedAssets = updatedAssets.map(asset => {
-        if (asset.assetType === 'Fixed Deposit' && asset.interestRate) {
+        if (asset.assetType === 'Fixed Deposit' && asset.interestRate && asset.buyDate) {
           const startDate = new Date(asset.buyDate);
+          if (isNaN(startDate.getTime())) return asset;
           const now = new Date();
           const diffTime = Math.abs(now - startDate);
           const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
@@ -280,7 +281,9 @@ const Portfolio = () => {
               updatedAssets[idx].currentPrice = newPrice;
               updatedAssets[idx].currentValue = newPrice * updatedAssets[idx].quantity;
               updatedAssets[idx].profitLoss = updatedAssets[idx].currentValue - updatedAssets[idx].totalInvested;
-              updatedAssets[idx].profitLossPercent = (updatedAssets[idx].profitLoss / updatedAssets[idx].totalInvested) * 100;
+              updatedAssets[idx].profitLossPercent = updatedAssets[idx].totalInvested > 0
+                ? (updatedAssets[idx].profitLoss / updatedAssets[idx].totalInvested) * 100
+                : 0;
               changesMade = true;
             }
           }
@@ -298,7 +301,9 @@ const Portfolio = () => {
               updatedAssets[idx].currentPrice = newNAV;
               updatedAssets[idx].currentValue = newNAV * updatedAssets[idx].quantity;
               updatedAssets[idx].profitLoss = updatedAssets[idx].currentValue - updatedAssets[idx].totalInvested;
-              updatedAssets[idx].profitLossPercent = (updatedAssets[idx].profitLoss / updatedAssets[idx].totalInvested) * 100;
+              updatedAssets[idx].profitLossPercent = updatedAssets[idx].totalInvested > 0
+                ? (updatedAssets[idx].profitLoss / updatedAssets[idx].totalInvested) * 100
+                : 0;
               changesMade = true;
             }
           }
@@ -316,7 +321,9 @@ const Portfolio = () => {
               updatedAssets[idx].currentPrice = newPrice;
               updatedAssets[idx].currentValue = newPrice * updatedAssets[idx].quantity;
               updatedAssets[idx].profitLoss = updatedAssets[idx].currentValue - updatedAssets[idx].totalInvested;
-              updatedAssets[idx].profitLossPercent = (updatedAssets[idx].profitLoss / updatedAssets[idx].totalInvested) * 100;
+              updatedAssets[idx].profitLossPercent = updatedAssets[idx].totalInvested > 0
+                ? (updatedAssets[idx].profitLoss / updatedAssets[idx].totalInvested) * 100
+                : 0;
               changesMade = true;
             }
           }
@@ -337,7 +344,7 @@ const Portfolio = () => {
       }
     } catch (err) {
       console.error("Error updating market data:", err);
-      toast.error("Live market updates failed partially.");
+      toast({ title: "Sync Warning", description: "Live market updates failed partially.", variant: "destructive" });
     } finally {
       setUpdating(false);
     }
@@ -366,8 +373,8 @@ const Portfolio = () => {
 
       const savedAsset = await portfolioAPI.addAsset(dbPayload);
 
-      // The API should return the saved object. If not, we fallback to a random ID for UI (though this indicates DB failure)
-      if (!savedAsset && !savedAsset.id) throw new Error("Database save failed");
+      // The API should return the saved object. If not, throw to surface DB failure
+      if (!savedAsset || !savedAsset.id) throw new Error("Database save failed");
 
       const currentValue = newAsset.currentPrice * newAsset.quantity;
       const profitLoss = currentValue - newAsset.totalInvested;
@@ -389,14 +396,14 @@ const Portfolio = () => {
         // (Or just let the user click refresh. For now let's just add it.)
       }
 
-      const newTotal = totalValue + uiAsset.currentValue;
-      const newInvested = totalInvested + uiAsset.totalInvested;
+      const newTotal = netWorth + uiAsset.currentValue;
+      const newInvested = investedCapital + uiAsset.totalInvested;
       checkAndSnapshot(newTotal, newInvested);
 
-      toast.success("Asset saved securely!");
+      toast({ title: "Success", description: "Asset saved securely!" });
     } catch (e) {
       console.error("Save Asset Error:", e);
-      toast.error("Could not save asset to database.");
+      toast({ title: "Error", description: "Could not save asset to database.", variant: "destructive" });
     }
   };
 
@@ -409,11 +416,11 @@ const Portfolio = () => {
 
     try {
       await portfolioAPI.deleteAsset(id);
-      toast.success("Terminal Entry Purged.");
+      toast({ title: "Deleted", description: "Terminal Entry Purged." });
     } catch (e) {
       // Revert if failed
       setAssets(previousAssets);
-      toast.error("Neural bypass failed. Entry retained.");
+      toast({ title: "Error", description: "Neural bypass failed. Entry retained.", variant: "destructive" });
     }
   };
 
@@ -591,8 +598,8 @@ const Portfolio = () => {
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
           {/* PERFORMANCE LINE CHART */}
-          <TiltCard className="lg:col-span-2 bg-black rounded-[2.5rem] p-8 border border-purple-500/30 relative overflow-hidden group shadow-[0_0_15px_rgba(168,85,247,0.05)] transition-all duration-500">
-            <div className="flex items-center justify-between mb-6">
+          <TiltCard className="lg:col-span-2 bg-black rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-8 border border-purple-500/30 relative overflow-hidden group shadow-[0_0_15px_rgba(168,85,247,0.05)] transition-all duration-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
               <div>
                 <h3 className="text-white text-base font-black uppercase tracking-tight">Portfolio Performance</h3>
                 <p className="text-slate-400 text-[11px] font-bold uppercase tracking-widest mt-1">Growth Trajectory</p>
@@ -653,8 +660,8 @@ const Portfolio = () => {
           </TiltCard>
 
           {/* ALLOCATION BAR CHART */}
-          <TiltCard className="bg-black rounded-[2.5rem] p-8 border border-purple-500/30 shadow-[0_0_15px_rgba(168,85,247,0.05)] transition-all duration-500 flex flex-col h-full">
-            <h3 className="text-white text-base font-black uppercase tracking-tight mb-8">Asset Allocation</h3>
+          <TiltCard className="bg-black rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-8 border border-purple-500/30 shadow-[0_0_15px_rgba(168,85,247,0.05)] transition-all duration-500 flex flex-col h-full">
+            <h3 className="text-white text-base font-black uppercase tracking-tight mb-6 sm:mb-8">Asset Allocation</h3>
             <div className="h-[250px] md:h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={allocationData} layout="vertical" barSize={12}>
@@ -662,8 +669,8 @@ const Portfolio = () => {
                   <YAxis
                     dataKey="name"
                     type="category"
-                    width={100}
-                    tick={{ fontSize: 13, fontWeight: 800, fill: '#CBD5E1', textTransform: 'uppercase' }}
+                    width={80}
+                    tick={{ fontSize: 11, fontWeight: 800, fill: '#CBD5E1', textTransform: 'uppercase' }}
                     axisLine={false}
                     tickLine={false}
                   />
@@ -701,8 +708,8 @@ const Portfolio = () => {
 
         {/* === LIQUID ASSETS SECTION === */}
         {liquidAssets.length > 0 && (
-          <TiltCard className="bg-black rounded-[2.5rem] overflow-hidden border border-purple-500/30 mb-8 shadow-[0_0_15px_rgba(168,85,247,0.05)] transition-all duration-500">
-            <div className="p-8 bg-black border-b border-white/5 flex justify-between items-center backdrop-blur-md">
+          <TiltCard className="bg-black rounded-[2rem] sm:rounded-[2.5rem] overflow-hidden border border-purple-500/30 mb-8 shadow-[0_0_15px_rgba(168,85,247,0.05)] transition-all duration-500">
+            <div className="p-5 sm:p-8 bg-black border-b border-white/5 flex flex-wrap justify-between items-center gap-2 backdrop-blur-md">
               <div>
                 <div className="flex items-center gap-3">
                   <h3 className="text-2xl font-black text-white uppercase tracking-tight">Liquid Assets</h3>
@@ -767,7 +774,7 @@ const Portfolio = () => {
                       </td>
                       <td className="px-6 py-4 text-center">
                         <button onClick={() => handleRemoveAsset(asset.id)}
-                          className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-0 group-hover:opacity-100">
+                          className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100">
                           <Trash2 size={18} />
                         </button>
                       </td>
@@ -781,8 +788,8 @@ const Portfolio = () => {
 
         {/* === FIXED ASSETS SECTION === */}
         {fixedAssets.length > 0 && (
-          <TiltCard className="bg-black rounded-[2.5rem] overflow-hidden border border-purple-500/30 mb-8 shadow-[0_0_15px_rgba(168,85,247,0.05)] hover:border-purple-500/60 transition-all duration-500">
-            <div className="p-8 bg-black border-b border-white/5 backdrop-blur-md">
+          <TiltCard className="bg-black rounded-[2rem] sm:rounded-[2.5rem] overflow-hidden border border-purple-500/30 mb-8 shadow-[0_0_15px_rgba(168,85,247,0.05)] hover:border-purple-500/60 transition-all duration-500">
+            <div className="p-5 sm:p-8 bg-black border-b border-white/5 backdrop-blur-md">
               <h3 className="text-2xl font-black text-white uppercase tracking-tight">Fixed Assets</h3>
               <p className="text-[12px] text-slate-400 font-bold uppercase tracking-widest mt-2">Immovable Assets • Fixed Income • Long-term Holdings</p>
             </div>
@@ -844,7 +851,7 @@ const Portfolio = () => {
                         </td>
                         <td className="px-6 py-4 text-center">
                           <button onClick={() => handleRemoveAsset(asset.id)}
-                            className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-0 group-hover:opacity-100">
+                            className="p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-all duration-300 opacity-100 md:opacity-0 md:group-hover:opacity-100">
                             <Trash2 size={18} />
                           </button>
                         </td>
@@ -859,11 +866,11 @@ const Portfolio = () => {
 
         {/* Empty State */}
         {assets.length === 0 && (
-          <div className="glass-card rounded-[3rem] p-20 text-center border border-white/5">
-            <div className="w-24 h-24 bg-indigo-500/10 rounded-full flex items-center justify-center mx-auto mb-8 border border-indigo-500/20 shadow-[0_0_50px_rgba(99,102,241,0.1)]">
-              <Bot size={48} className="text-indigo-400 animate-pulse" />
+          <div className="glass-card rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-12 md:p-20 text-center border border-white/5">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 bg-indigo-500/10 rounded-full flex items-center justify-center mx-auto mb-6 sm:mb-8 border border-indigo-500/20 shadow-[0_0_50px_rgba(99,102,241,0.1)]">
+              <Bot size={40} className="text-indigo-400 animate-pulse sm:w-12 sm:h-12" />
             </div>
-            <h3 className="text-3xl font-black text-white mb-4 uppercase tracking-tighter">Terminal Empty</h3>
+            <h3 className="text-2xl sm:text-3xl font-black text-white mb-4 uppercase tracking-tighter">Terminal Empty</h3>
             <p className="text-slate-400 mb-10 max-w-md mx-auto font-medium leading-relaxed">Your neural portfolio is currently offline. Initialize your wealth tracking by adding your first liquid or fixed asset.</p>
             <div className="flex gap-6 justify-center">
               <AddAssetButton
@@ -901,10 +908,10 @@ const AddAssetButton = ({ onAdd, assetType, label, icon, className }) => {
 
       {isOpen && (
         <div className="fixed inset-0 z-[999] flex items-center justify-center p-4 bg-black/90 backdrop-blur-2xl animate-in fade-in duration-300">
-          <div className="bg-black rounded-[2.5rem] w-full max-w-lg shadow-[0_0_80px_rgba(139,92,246,0.15)] overflow-hidden border border-purple-500/30 relative hover-3d transition-all duration-500 group/modal">
+          <div className="bg-black rounded-[2rem] sm:rounded-[2.5rem] w-full max-w-lg max-h-[90vh] flex flex-col shadow-[0_0_80px_rgba(139,92,246,0.15)] overflow-hidden border border-purple-500/30 relative transition-all duration-500 group/modal">
             <div className="absolute inset-0 bg-gradient-to-br from-purple-500/5 to-transparent pointer-events-none group-hover/modal:opacity-100 transition-opacity"></div>
             <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-purple-500 to-transparent shadow-[0_0_15px_rgba(168,85,247,0.5)]"></div>
-            <div className="px-8 py-6 border-b border-white/5 flex justify-between items-center bg-black relative z-10 backdrop-blur-md">
+            <div className="px-5 sm:px-8 py-5 sm:py-6 border-b border-white/5 flex justify-between items-center bg-black relative z-10 backdrop-blur-md shrink-0">
               <div>
                 <h3 className="text-xl font-black text-white uppercase tracking-tight flex items-center gap-2 text-glow-purple">
                   {assetType === 'liquid' ? <Sparkles size={18} className="text-purple-400" /> : <Building2 size={18} className="text-purple-400" />}
@@ -921,7 +928,7 @@ const AddAssetButton = ({ onAdd, assetType, label, icon, className }) => {
                 <X size={18} />
               </button>
             </div>
-            <div className="p-8 max-h-[70vh] overflow-y-auto custom-scrollbar">
+            <div className="p-5 sm:p-8 overflow-y-auto custom-scrollbar">
               <AddAssetForm
                 onSubmit={(asset) => { onAdd(asset); setIsOpen(false); }}
                 availableTypes={availableTypes}
@@ -973,7 +980,7 @@ const AddAssetForm = ({ onSubmit, availableTypes, assetCategory }) => {
   const fetchCurrentPrice = async (tickerVal) => {
     // If called via onClick, tickerVal is an Event object. We only want it if it's a string.
     const symbol = (typeof tickerVal === 'string' ? tickerVal : null) || formData.ticker;
-    if (!symbol) return toast.error("Enter ticker first");
+    if (!symbol) return toast({ title: "Missing Ticker", description: "Enter ticker first", variant: "destructive" });
 
     setFetchingPrice(true);
     try {
@@ -996,9 +1003,9 @@ const AddAssetForm = ({ onSubmit, availableTypes, assetCategory }) => {
           price: price,
           currentMarketPrice: price
         }));
-        toast.success(`Current Price: ₹${price}`);
-      } else toast.error("Price fetch failed");
-    } catch (e) { toast.error("Error fetching price"); }
+        toast({ title: "Price Synced", description: `Current Price: ₹${price}` });
+      } else toast({ title: "Sync Failed", description: "Price fetch failed", variant: "destructive" });
+    } catch (e) { toast({ title: "Error", description: "Error fetching price", variant: "destructive" }); }
     finally { setFetchingPrice(false); }
   };
 
@@ -1072,7 +1079,7 @@ const AddAssetForm = ({ onSubmit, availableTypes, assetCategory }) => {
               <label className="block text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">{type === 'Mutual Fund' ? 'Scheme Integration Code' : 'Market Ticker'}</label>
               {type === 'Mutual Fund' && <a href="https://www.mfapi.in/" target="_blank" rel="noreferrer" className="text-[10px] text-blue-400 font-black hover:underline tracking-widest uppercase">MF-Directory</a>}
             </div>
-            <div className="flex gap-3">
+            <div className="flex flex-col sm:flex-row gap-3">
               <div className="flex-1 relative">
                 <input
                   className="w-full bg-black border border-white/10 rounded-2xl px-5 py-4 text-sm text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all duration-300"
@@ -1109,7 +1116,7 @@ const AddAssetForm = ({ onSubmit, availableTypes, assetCategory }) => {
                 )}
               </div>
               <button type="button" onClick={fetchCurrentPrice} disabled={fetchingPrice}
-                className="px-6 bg-blue-500/10 border border-blue-500/20 rounded-2xl text-[10px] font-black text-blue-400 hover:bg-blue-500/20 transition-all duration-300 uppercase tracking-widest">
+                className="px-6 py-3.5 sm:py-0 bg-blue-500/10 border border-blue-500/20 rounded-2xl text-[10px] font-black text-blue-400 hover:bg-blue-500/20 transition-all duration-300 uppercase tracking-widest flex items-center justify-center shrink-0">
                 {fetchingPrice ? <RefreshCw className="animate-spin" size={16} /> : 'Sync Price'}
               </button>
             </div>

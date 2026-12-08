@@ -107,7 +107,7 @@ Output format:
             },
             {
                 role: 'user',
-                content: `Extract all financial data from this receipt image. Convert any foreign currency amounts to INR using current rates (USD=83, EUR=90, GBP=105). Be precise with the total amount - this is critical for accounting.
+                content: `Extract all financial data from this receipt image. Convert any foreign currency amounts to INR using current rates (USD=87.5, EUR=92, GBP=110). Be precise with the total amount - this is critical for accounting.
 
 Image data: ${imageBase64.substring(0, 100)}...`
             }
@@ -128,7 +128,7 @@ Image data: ${imageBase64.substring(0, 100)}...`
 
         // Ensure amount is in INR
         if (data.currency !== 'INR') {
-            const rates = { USD: 83, EUR: 90, GBP: 105, AED: 23 };
+            const rates = { USD: 87.5, EUR: 92, GBP: 110, AED: 23.8 };
             const rate = rates[data.currency] || 1;
             data.amount = Math.round(data.amount * rate * 100) / 100;
             data.originalCurrency = data.currency;
@@ -267,14 +267,14 @@ export const getFDRatesAI = async () => {
             },
             {
                 role: 'user',
-                content: `Provide current Fixed Deposit interest rates for top 10 Indian banks (February 2026). Include:
+                content: `Provide current Fixed Deposit interest rates for top 10 Indian banks (December 2026). Include:
 - Bank name
 - Regular FD rate (1-year tenure) 
 - Senior citizen rate
 - Minimum deposit
 
 Return as JSON array:
-[{"bank": "SBI", "regular": 7.1, "senior": 7.6, "minDeposit": 1000}]
+[{"bank": "SBI", "regular": 6.40, "senior": 7.05, "minDeposit": 1000}]
 
 Be accurate and realistic. Use latest available rates.`
             }
@@ -287,18 +287,18 @@ Be accurate and realistic. Use latest available rates.`
             let cleaned = result.content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
             rates = JSON.parse(cleaned);
         } catch (e) {
-            // Fallback static data (accurate as of Feb 2026)
+            // Fallback static data (accurate as of Dec 2026)
             rates = [
-                { bank: "SBI", regular: 7.1, senior: 7.6, minDeposit: 1000 },
-                { bank: "HDFC Bank", regular: 7.25, senior: 7.75, minDeposit: 5000 },
-                { bank: "ICICI Bank", regular: 7.2, senior: 7.7, minDeposit: 10000 },
-                { bank: "Axis Bank", regular: 7.3, senior: 7.8, minDeposit: 5000 },
-                { bank: "Kotak Mahindra", regular: 7.2, senior: 7.7, minDeposit: 5000 },
-                { bank: "PNB", regular: 7.0, senior: 7.5, minDeposit: 1000 },
-                { bank: "Bank of Baroda", regular: 6.85, senior: 7.35, minDeposit: 1000 },
-                { bank: "Canara Bank", regular: 6.95, senior: 7.45, minDeposit: 1000 },
-                { bank: "IDFC First Bank", regular: 7.5, senior: 8.0, minDeposit: 10000 },
-                { bank: "IndusInd Bank", regular: 7.75, senior: 8.25, minDeposit: 10000 }
+                { bank: "SBI", regular: 6.40, senior: 7.05, minDeposit: 1000 },
+                { bank: "HDFC Bank", regular: 6.60, senior: 7.20, minDeposit: 5000 },
+                { bank: "ICICI Bank", regular: 6.60, senior: 7.20, minDeposit: 10000 },
+                { bank: "Axis Bank", regular: 6.60, senior: 7.35, minDeposit: 5000 },
+                { bank: "Kotak Mahindra Bank", regular: 6.80, senior: 7.55, minDeposit: 5000 },
+                { bank: "PNB", regular: 6.50, senior: 7.00, minDeposit: 1000 },
+                { bank: "Bank of Baroda", regular: 6.50, senior: 7.00, minDeposit: 1000 },
+                { bank: "Canara Bank", regular: 6.50, senior: 7.00, minDeposit: 1000 },
+                { bank: "IDFC First Bank", regular: 7.00, senior: 7.50, minDeposit: 10000 },
+                { bank: "IndusInd Bank", regular: 7.00, senior: 7.50, minDeposit: 10000 }
             ];
         }
 
@@ -308,9 +308,9 @@ Be accurate and realistic. Use latest available rates.`
         console.error('[OpenRouter] FD rates failed:', error);
         // Return static fallback
         return [
-            { bank: "SBI", regular: 7.1, senior: 7.6, minDeposit: 1000 },
-            { bank: "HDFC Bank", regular: 7.25, senior: 7.75, minDeposit: 5000 },
-            { bank: "ICICI Bank", regular: 7.2, senior: 7.7, minDeposit: 10000 }
+            { bank: "SBI", regular: 6.40, senior: 7.05, minDeposit: 1000 },
+            { bank: "HDFC Bank", regular: 6.60, senior: 7.20, minDeposit: 5000 },
+            { bank: "ICICI Bank", regular: 6.60, senior: 7.20, minDeposit: 10000 }
         ];
     }
 };

@@ -10,19 +10,19 @@ export const mockUser = {
 };
 
 export const mockExpenses = [
-  { id: '1', date: '2025-01-06', category: 'Food', amount: 450, description: 'Swiggy Order', type: 'expense', source: 'SMS' },
-  { id: '2', date: '2025-01-05', category: 'Education', amount: 2500, description: 'Online Course', type: 'expense', source: 'Manual' },
-  { id: '3', date: '2025-01-05', category: 'Transport', amount: 180, description: 'Uber Ride', type: 'expense', source: 'SMS' },
-  { id: '4', date: '2025-01-04', category: 'Entertainment', amount: 800, description: 'Movie Tickets', type: 'expense', source: 'SMS' },
-  { id: '5', date: '2025-01-03', category: 'Shopping', amount: 3200, description: 'Amazon Order', type: 'expense', source: 'SMS' },
-  { id: '6', date: '2025-01-03', category: 'Bills', amount: 1500, description: 'Electricity Bill', type: 'expense', source: 'SMS' },
-  { id: '7', date: '2025-01-02', category: 'Food', amount: 320, description: 'Restaurant', type: 'expense', source: 'Manual' },
-  { id: '8', date: '2025-01-01', category: 'Health', amount: 650, description: 'Pharmacy', type: 'expense', source: 'SMS' }
+  { id: '1', date: '2026-12-07', category: 'Food', amount: 450, description: 'Swiggy Order', type: 'expense', source: 'SMS' },
+  { id: '2', date: '2026-12-06', category: 'Education', amount: 2500, description: 'Online Course', type: 'expense', source: 'Manual' },
+  { id: '3', date: '2026-12-06', category: 'Transport', amount: 180, description: 'Uber Ride', type: 'expense', source: 'SMS' },
+  { id: '4', date: '2026-12-05', category: 'Entertainment', amount: 800, description: 'Movie Tickets', type: 'expense', source: 'SMS' },
+  { id: '5', date: '2026-12-04', category: 'Shopping', amount: 3200, description: 'Amazon Order', type: 'expense', source: 'SMS' },
+  { id: '6', date: '2026-12-04', category: 'Bills', amount: 1500, description: 'Electricity Bill', type: 'expense', source: 'SMS' },
+  { id: '7', date: '2026-12-03', category: 'Food', amount: 320, description: 'Restaurant', type: 'expense', source: 'Manual' },
+  { id: '8', date: '2026-12-02', category: 'Health', amount: 650, description: 'Pharmacy', type: 'expense', source: 'SMS' }
 ];
 
 export const mockIncome = [
-  { id: '1', date: '2025-01-01', source: 'Salary', amount: 75000, type: 'income' },
-  { id: '2', date: '2024-12-28', source: 'Freelance', amount: 15000, type: 'income' }
+  { id: '1', date: '2026-12-01', source: 'Salary', amount: 75000, type: 'income' },
+  { id: '2', date: '2026-11-28', source: 'Freelance', amount: 15000, type: 'income' }
 ];
 
 export const mockLoans = [
@@ -31,7 +31,7 @@ export const mockLoans = [
     id: 'hl1',
     bankName: 'SBI (State Bank of India)',
     loanType: 'Home Loan',
-    interestRate: 8.40,
+    interestRate: 7.95,
     tenure: '30 years',
     processingFee: '0.35%',
     maxAmount: '₹10 Crore',
@@ -42,7 +42,7 @@ export const mockLoans = [
     id: 'hl2',
     bankName: 'HDFC Bank',
     loanType: 'Home Loan',
-    interestRate: 8.50,
+    interestRate: 8.25,
     tenure: '30 years',
     processingFee: '0.5%',
     maxAmount: '₹10 Crore',
@@ -53,7 +53,7 @@ export const mockLoans = [
     id: 'hl3',
     bankName: 'ICICI Bank',
     loanType: 'Home Loan',
-    interestRate: 8.60,
+    interestRate: 8.15,
     tenure: '30 years',
     processingFee: '0.5%',
     maxAmount: '₹7.5 Crore',
@@ -64,7 +64,7 @@ export const mockLoans = [
     id: 'hl4',
     bankName: 'Axis Bank',
     loanType: 'Home Loan',
-    interestRate: 8.75,
+    interestRate: 8.40,
     tenure: '30 years',
     processingFee: '1%',
     maxAmount: '₹5 Crore',
@@ -75,7 +75,7 @@ export const mockLoans = [
     id: 'hl5',
     bankName: 'Punjab National Bank',
     loanType: 'Home Loan',
-    interestRate: 8.45,
+    interestRate: 7.65,
     tenure: '30 years',
     processingFee: '0.35%',
     maxAmount: '₹3 Crore',
@@ -86,7 +86,7 @@ export const mockLoans = [
     id: 'hl6',
     bankName: 'LIC Housing Finance',
     loanType: 'Home Loan',
-    interestRate: 8.55,
+    interestRate: 7.85,
     tenure: '30 years',
     processingFee: '0.5%',
     maxAmount: '₹10 Crore',
@@ -99,7 +99,7 @@ export const mockLoans = [
     id: 'cl1',
     bankName: 'SBI (State Bank of India)',
     loanType: 'Car Loan',
-    interestRate: 8.65,
+    interestRate: 8.75,
     tenure: '7 years',
     processingFee: 'Nil',
     maxAmount: '₹1.5 Crore',
@@ -110,7 +110,7 @@ export const mockLoans = [
     id: 'cl2',
     bankName: 'HDFC Bank',
     loanType: 'Car Loan',
-    interestRate: 8.75,
+    interestRate: 8.65,
     tenure: '7 years',
     processingFee: '0.5%',
     maxAmount: '₹75 Lakh',
@@ -121,7 +121,7 @@ export const mockLoans = [
     id: 'cl3',
     bankName: 'ICICI Bank',
     loanType: 'Car Loan',
-    interestRate: 8.80,
+    interestRate: 8.70,
     tenure: '7 years',
     processingFee: '1%',
     maxAmount: '₹50 Lakh',
@@ -132,7 +132,7 @@ export const mockLoans = [
     id: 'cl4',
     bankName: 'Bank of Baroda',
     loanType: 'Car Loan',
-    interestRate: 8.90,
+    interestRate: 8.60,
     tenure: '7 years',
     processingFee: '0.75%',
     maxAmount: '₹1 Crore',
@@ -143,7 +143,7 @@ export const mockLoans = [
     id: 'cl5',
     bankName: 'Kotak Mahindra Bank',
     loanType: 'Car Loan',
-    interestRate: 8.85,
+    interestRate: 8.75,
     tenure: '5 years',
     processingFee: '1%',
     maxAmount: '₹50 Lakh',
@@ -167,7 +167,7 @@ export const mockLoans = [
     id: 'pl2',
     bankName: 'ICICI Bank',
     loanType: 'Personal Loan',
-    interestRate: 10.75,
+    interestRate: 10.50,
     tenure: '5 years',
     processingFee: '2%',
     maxAmount: '₹50 Lakh',
@@ -178,7 +178,7 @@ export const mockLoans = [
     id: 'pl3',
     bankName: 'Axis Bank',
     loanType: 'Personal Loan',
-    interestRate: 10.49,
+    interestRate: 10.50,
     tenure: '5 years',
     processingFee: '2%',
     maxAmount: '₹40 Lakh',
@@ -200,7 +200,7 @@ export const mockLoans = [
     id: 'pl5',
     bankName: 'IDFC FIRST Bank',
     loanType: 'Personal Loan',
-    interestRate: 10.99,
+    interestRate: 9.99,
     tenure: '5 years',
     processingFee: '1.5%',
     maxAmount: '₹25 Lakh',
@@ -222,7 +222,7 @@ export const mockLoans = [
     id: 'pl7',
     bankName: 'IndusInd Bank',
     loanType: 'Personal Loan',
-    interestRate: 11.25,
+    interestRate: 10.75,
     tenure: '5 years',
     processingFee: '2.5%',
     maxAmount: '₹25 Lakh',
@@ -231,14 +231,14 @@ export const mockLoans = [
   },
   {
     id: 'pl8',
-    bankName: 'Fullerton India',
+    bankName: 'SMFG India Credit',
     loanType: 'Personal Loan',
     interestRate: 11.99,
     tenure: '5 years',
     processingFee: '3%',
     maxAmount: '₹25 Lakh',
     rating: 4.1,
-    applyLink: 'https://www.fullertonindia.com/personal-loan.aspx'
+    applyLink: 'https://customers.smfgindiacredit.com/login'
   },
 
   // --- EDUCATION LOANS (3 Banks) ---
@@ -246,7 +246,7 @@ export const mockLoans = [
     id: 'el1',
     bankName: 'SBI (State Bank of India)',
     loanType: 'Education Loan',
-    interestRate: 8.65,
+    interestRate: 8.15,
     tenure: '15 years',
     processingFee: 'Nil',
     maxAmount: '₹1.5 Crore',
@@ -255,20 +255,20 @@ export const mockLoans = [
   },
   {
     id: 'el2',
-    bankName: 'HDFC Credila',
+    bankName: 'Credila Financial Services',
     loanType: 'Education Loan',
-    interestRate: 9.00,
+    interestRate: 9.25,
     tenure: '15 years',
     processingFee: '1%',
     maxAmount: '₹1 Crore',
     rating: 4.5,
-    applyLink: 'https://www.hdfccredila.com/'
+    applyLink: 'https://www.credila.com'
   },
   {
     id: 'el3',
     bankName: 'Union Bank of India',
     loanType: 'Education Loan',
-    interestRate: 9.30,
+    interestRate: 8.85,
     tenure: '15 years',
     processingFee: 'Nil',
     maxAmount: '₹40 Lakh',
@@ -281,7 +281,7 @@ export const mockLoans = [
     id: 'bl1',
     bankName: 'HDFC Bank',
     loanType: 'Business Loan',
-    interestRate: 12.00,
+    interestRate: 11.50,
     tenure: '5 years',
     processingFee: '2%',
     maxAmount: '₹50 Lakh',
@@ -292,7 +292,7 @@ export const mockLoans = [
     id: 'bl2',
     bankName: 'ICICI Bank',
     loanType: 'Business Loan',
-    interestRate: 12.25,
+    interestRate: 11.75,
     tenure: '5 years',
     processingFee: '2%',
     maxAmount: '₹75 Lakh',
@@ -305,7 +305,7 @@ export const mockFixedDeposits = [
   {
     id: '1',
     bankName: 'SBI',
-    interestRate: 7.1,
+    interestRate: 6.40,
     tenure: '5 years',
     minAmount: '₹1,000',
     rating: 4.5,
@@ -314,7 +314,7 @@ export const mockFixedDeposits = [
   {
     id: '2',
     bankName: 'HDFC Bank',
-    interestRate: 7.0,
+    interestRate: 6.60,
     tenure: '5 years',
     minAmount: '₹5,000',
     rating: 4.4,
@@ -577,7 +577,7 @@ export const mockPortfolio = [
     ticker: 'RELIANCE.NS',
     quantity: 50,
     buyPrice: 2450,
-    buyDate: '2023-06-15',
+    buyDate: '2026-06-15',
     currentPrice: 2680,
     totalInvested: 122500,
     currentValue: 134000,
@@ -591,7 +591,7 @@ export const mockPortfolio = [
     ticker: 'AXISBLUE',
     quantity: 1000,
     buyPrice: 45,
-    buyDate: '2022-01-20',
+    buyDate: '2025-12-20',
     currentPrice: 52.3,
     totalInvested: 45000,
     currentValue: 52300,
@@ -605,35 +605,35 @@ export const mockPortfolio = [
     ticker: null,
     quantity: 1,
     buyPrice: 100000,
-    buyDate: '2021-11-01',
-    interestRate: 7.1, // % per annum
-    maturityDate: '2026-11-01',
-    currentPrice: 107100, // This will be dynamic in the component
+    buyDate: '2023-11-01',
+    interestRate: 6.40, // % per annum
+    maturityDate: '2028-11-01',
+    currentPrice: 106400, // This will be dynamic in the component
     totalInvested: 100000,
-    currentValue: 107100,
-    profitLoss: 7100,
-    profitLossPercent: 7.1
+    currentValue: 106400,
+    profitLoss: 6400,
+    profitLossPercent: 6.4
   }
 ];
 
 export const mockNews = [
   {
     id: '1',
-    title: 'RBI keeps repo rate unchanged at 6.5% for sixth consecutive time',
+    title: 'RBI keeps repo rate steady at 6.00% in December policy review',
     source: 'Economic Times',
     time: '2 hours ago',
     url: '#'
   },
   {
     id: '2',
-    title: 'Nifty hits new all-time high, crosses 22,000 mark',
+    title: 'Nifty crosses 25,800 mark on broad-based institutional buying',
     source: 'Moneycontrol',
     time: '4 hours ago',
     url: '#'
   },
   {
     id: '3',
-    title: 'Gold prices surge to ₹68,500 per 10 grams',
+    title: 'Gold prices hold firm near ₹81,500 per 10 grams amid global cues',
     source: 'Business Standard',
     time: '6 hours ago',
     url: '#'
@@ -651,7 +651,7 @@ export const mockReminders = [
   {
     id: '1',
     title: 'Credit Card Bill Payment',
-    dueDate: '2025-01-10',
+    dueDate: '2026-12-10',
     amount: 12500,
     status: 'pending',
     type: 'bill'
@@ -659,7 +659,7 @@ export const mockReminders = [
   {
     id: '2',
     title: 'SIP - Axis Bluechip Fund',
-    dueDate: '2025-01-05',
+    dueDate: '2026-12-05',
     amount: 5000,
     status: 'completed',
     type: 'investment'
@@ -667,7 +667,7 @@ export const mockReminders = [
   {
     id: '3',
     title: 'Home Loan EMI',
-    dueDate: '2025-01-15',
+    dueDate: '2026-12-15',
     amount: 28000,
     status: 'pending',
     type: 'emi'

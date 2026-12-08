@@ -24,7 +24,9 @@ export const CacheProvider = ({ children }) => {
         // Initialize from localStorage if available
         try {
             const stored = localStorage.getItem('finassure_cache');
-            return stored ? JSON.parse(stored) : {};
+            if (!stored) return {};
+            const parsed = JSON.parse(stored);
+            return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
         } catch {
             return {};
         }
@@ -33,7 +35,11 @@ export const CacheProvider = ({ children }) => {
     // Persist cache to localStorage whenever it changes
     useEffect(() => {
         try {
-            localStorage.setItem('finassure_cache', JSON.stringify(cache));
+            if (!cache || typeof cache !== 'object' || Object.keys(cache).length === 0) {
+                localStorage.removeItem('finassure_cache');
+            } else {
+                localStorage.setItem('finassure_cache', JSON.stringify(cache));
+            }
         } catch (error) {
             console.warn('Failed to persist cache:', error);
         }
@@ -41,10 +47,11 @@ export const CacheProvider = ({ children }) => {
 
     // Check if cached data is still valid
     const isCacheValid = useCallback((key) => {
+        if (!cache || typeof cache !== 'object' || !key) return false;
         const cached = cache[key];
-        if (!cached) return false;
+        if (!cached || typeof cached !== 'object') return false;
 
-        const config = CACHE_CONFIG[key.split(':')[0]]; // Get config for the data type
+        const config = CACHE_CONFIG[String(key).split(':')[0]]; // Get config for the data type
         if (!config) return false;
 
         const age = Date.now() - cached.timestamp;
@@ -53,7 +60,7 @@ export const CacheProvider = ({ children }) => {
 
     // Get data from cache
     const getCache = useCallback((key) => {
-        if (isCacheValid(key)) {
+        if (isCacheValid(key) && cache && cache[key]) {
             console.log(`[Cache HIT] ${key}`);
             return cache[key].data;
         }
@@ -65,7 +72,7 @@ export const CacheProvider = ({ children }) => {
     const setCache = useCallback((key, data) => {
         console.log(`[Cache SET] ${key}`);
         updateCache(prev => ({
-            ...prev,
+            ...(prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {}),
             [key]: {
                 data,
                 timestamp: Date.now()
@@ -77,7 +84,7 @@ export const CacheProvider = ({ children }) => {
     const clearCache = useCallback((key) => {
         console.log(`[Cache CLEAR] ${key}`);
         updateCache(prev => {
-            const newCache = { ...prev };
+            const newCache = { ...(prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {}) };
             delete newCache[key];
             return newCache;
         });
@@ -94,7 +101,7 @@ export const CacheProvider = ({ children }) => {
     const clearCacheByPattern = useCallback((pattern) => {
         console.log(`[Cache CLEAR PATTERN] ${pattern}`);
         updateCache(prev => {
-            const newCache = { ...prev };
+            const newCache = { ...(prev && typeof prev === 'object' && !Array.isArray(prev) ? prev : {}) };
             Object.keys(newCache).forEach(key => {
                 if (key.startsWith(pattern)) {
                     delete newCache[key];

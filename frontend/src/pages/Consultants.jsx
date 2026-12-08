@@ -79,7 +79,7 @@ const bookingAdvisors = [
   { id: 'ba8', name: 'Dev Ashish', firm: 'StableInvestor', expertise: 'Goal-Based Planning', initials: 'DA', bio: 'Specialist in goal-linked asset allocation and simplified retirement planning.', link: 'https://stableinvestor.com', status: 'Available', rating: 4.8 },
   { id: 'ba9', name: 'Monika Halan', firm: 'Financial Expert', expertise: 'Systems Design', initials: 'MH', bio: 'Author of "Let\'s Talk Money." Designing simple frameworks for personal money systems.', link: 'https://monikahalan.in', status: 'Booked', rating: 5.0 },
   { id: 'ba10', name: 'Shilpa Wagh', firm: 'Fee-Only Planner', expertise: 'Portfolio Analysis', initials: 'SW', bio: 'Expert in mutual fund audit, tax-efficient planning, and estate management.', link: 'https://shilpawagh.com', status: 'Available', rating: 4.9 },
-  { id: 'ba11', name: 'Preeti Zende', firm: 'Apana Dhan Services', expertise: 'Wealth Solutions', initials: 'PZ', bio: 'Providing objective, conflict-free advice for long-term financial security.', link: 'http://apanadhan.com', status: 'Available', rating: 4.8 },
+  { id: 'ba11', name: 'Preeti Zende', firm: 'Apana Dhan Services', expertise: 'Wealth Solutions', initials: 'PZ', bio: 'Providing objective, conflict-free advice for long-term financial security.', link: 'https://apanadhan.com', status: 'Available', rating: 4.8 },
   { id: 'ba12', name: 'Vivek Rege', firm: 'VR Wealth Advisors', expertise: 'Retirement Specialist', initials: 'VR', bio: 'Focus on retirement planning and disciplined long-term investing principles.', link: 'https://www.vrwealth.in', status: 'Available', rating: 4.9 },
   { id: 'ba13', name: 'Tarun Birani', firm: 'TBNG Capital', expertise: 'Capital Management', initials: 'TB', bio: 'Expert in global asset allocation and risk-mitigated wealth creation.', link: 'https://tbng.co.in', status: 'Available', rating: 4.6 },
   { id: 'ba14', name: 'Kalpesh Ashar', firm: 'Full Circle Advisors', expertise: 'Comprehensive Planning', initials: 'KA', bio: 'Addressing personal, legacy, and philanthropic financial goals through planning.', link: 'https://www.fullcircleadvisors.in', status: 'Busy', rating: 4.7 },
@@ -161,22 +161,22 @@ const Consultants = () => {
 
         <Tabs defaultValue="mentors" className="space-y-6">
           <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-4">
-            <TabsList className="bg-black p-1 border border-white/5 rounded-xl h-auto self-start">
+            <TabsList className="bg-black p-1 border border-white/5 rounded-xl h-auto self-start flex flex-wrap w-full sm:w-auto gap-1">
               <TabsTrigger
                 value="mentors"
-                className="rounded-lg px-4 py-1.5 data-[state=active]:bg-zinc-900 data-[state=active]:text-[#FFB38E] data-[state=active]:border data-[state=active]:border-[#FFB38E]/30 text-slate-400 text-[11px] font-bold uppercase tracking-wider flex gap-2 transition-all border border-transparent"
+                className="flex-1 sm:flex-none rounded-lg px-4 py-1.5 data-[state=active]:bg-zinc-900 data-[state=active]:text-[#FFB38E] data-[state=active]:border data-[state=active]:border-[#FFB38E]/30 text-slate-400 text-[11px] font-bold uppercase tracking-wider flex justify-center gap-2 transition-all border border-transparent"
               >
                 <Youtube size={14} /> Mentors
               </TabsTrigger>
               <TabsTrigger
                 value="advisors"
-                className="rounded-lg px-4 py-1.5 data-[state=active]:bg-zinc-900 data-[state=active]:text-[#FFB38E] data-[state=active]:border data-[state=active]:border-[#FFB38E]/30 text-slate-400 text-[11px] font-bold uppercase tracking-wider flex gap-2 transition-all border border-transparent"
+                className="flex-1 sm:flex-none rounded-lg px-4 py-1.5 data-[state=active]:bg-zinc-900 data-[state=active]:text-[#FFB38E] data-[state=active]:border data-[state=active]:border-[#FFB38E]/30 text-slate-400 text-[11px] font-bold uppercase tracking-wider flex justify-center gap-2 transition-all border border-transparent"
               >
                 <Award size={14} /> Advisors
               </TabsTrigger>
             </TabsList>
 
-            <div className="relative group min-w-[280px]">
+            <div className="relative group w-full md:w-auto md:min-w-[280px]">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#FFB38E]" size={16} />
               <Input
                 placeholder="Search mentors or expertise..."

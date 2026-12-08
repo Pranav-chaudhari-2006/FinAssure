@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/button';
-import { TrendingUp, Shield, Zap, PieChart, Target, BookOpen, Wallet, CreditCard, BarChart3, Lock, Globe, Mail, Github, Linkedin, Users, Swords, Rocket } from 'lucide-react';
+import { TrendingUp, Shield, Zap, PieChart, Target, BookOpen, Wallet, CreditCard, BarChart3, Lock, Globe, Mail, Github, Linkedin, Users, Swords, Rocket, X } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import Logo from '../components/Logo';
 import AppLoader from '../components/AppLoader';
@@ -64,10 +64,11 @@ const customStyles = `
     z-index: 0;
   }
 
-  /* Mobile: Disable complex transforms */
+  /* Mobile: Disable complex transforms and cursor orb */
   @media (hover: none) {
     .tilt-card { transform: none !important; }
     .tilt-content { transform: none !important; }
+    .cursor-orb { display: none !important; }
   }
 
   /* --- Magnetic Button --- */
@@ -387,7 +388,7 @@ const Landing = () => {
 
             {/* 1. Reactive Background Orb (Follows Mouse) */}
             <div
-                className="cursor-orb"
+                className="cursor-orb hidden md:block"
                 style={{ transform: `translate3d(${orbPos.x - 300}px, ${orbPos.y - 300}px, 0)` }}
             ></div>
 
@@ -518,7 +519,7 @@ const Landing = () => {
             </nav>
 
             {/* --- Hero Section --- */}
-            <section className="relative z-10 pt-32 pb-40 px-6 text-center">
+            <section className="relative z-10 pt-20 pb-24 md:pt-32 md:pb-40 px-6 text-center">
                 <div className="max-w-5xl mx-auto">
                     <div className="reveal stagger-1 inline-flex items-center gap-2 px-3 py-1 bg-purple-500/10 border border-purple-500/20 rounded-full mb-8">
                         <span className="flex h-2 w-2 relative">
@@ -528,22 +529,22 @@ const Landing = () => {
                         <span className="text-xs font-semibold text-purple-300 tracking-wide uppercase">FinAssure Platform</span>
                     </div>
 
-                    <h1 className="reveal stagger-2 text-5xl md:text-7xl font-bold text-white mb-8 tracking-tight leading-tight">
+                    <h1 className="reveal stagger-2 text-3xl sm:text-5xl md:text-7xl font-bold text-white mb-8 tracking-tight leading-tight">
                         Comprehensive <br />
                         <span className="bg-gradient-to-r from-purple-400 via-blue-400 to-emerald-400 bg-clip-text text-transparent drop-shadow-[0_0_30px_rgba(139,92,246,0.3)]">
                             Financial Assurance.
                         </span>
                     </h1>
 
-                    <p className="reveal stagger-3 text-lg text-slate-400 max-w-2xl mx-auto mb-12">
+                    <p className="reveal stagger-3 text-base sm:text-lg text-slate-400 max-w-2xl mx-auto mb-12">
                         Your unified platform for holistic wealth management. Track expenses, monitor investments, manage loans, and access AI-driven insights in a secure, professional dashboard.
                     </p>
 
                     <div className="reveal stagger-4 flex justify-center mt-8">
                         <MagneticButton>
                             <Link to="/register">
-                                <Button size="lg" className="h-16 px-12 bg-gradient-to-r from-purple-900 via-purple-950 to-black hover:from-purple-800 hover:to-slate-950 text-white text-lg font-bold rounded-full shadow-[0_0_40px_rgba(126,34,206,0.5)] border border-purple-500/20 transition-all transform hover:scale-105 uppercase tracking-widest">
-                                    Peep Into Our Creation <TrendingUp className="ml-2" size={20} />
+                                <Button size="lg" className="h-14 sm:h-16 px-6 sm:px-12 bg-gradient-to-r from-purple-900 via-purple-950 to-black hover:from-purple-800 hover:to-slate-950 text-white text-sm sm:text-lg font-bold rounded-full shadow-[0_0_40px_rgba(126,34,206,0.5)] border border-purple-500/20 transition-all transform hover:scale-105 uppercase tracking-widest">
+                                    Peep Into Our Creation <TrendingUp className="ml-2 shrink-0" size={20} />
                                 </Button>
                             </Link>
                         </MagneticButton>
@@ -598,8 +599,8 @@ const Landing = () => {
                                 <div className="hidden sm:flex shrink-0 w-10 h-10 bg-[#020617] border border-purple-500/40 rounded-full items-center justify-center relative z-20 group-hover:scale-110 group-hover:border-purple-400 transition-all shadow-lg">
                                     <Swords size={16} className="text-purple-400" />
                                 </div>
-                                <div className="text-left flex-1 pl-4 sm:pl-0">
-                                    <div className="flex items-center justify-between gap-4">
+                                <div className="text-left flex-1 pl-2 sm:pl-0 min-w-0">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
                                         <h3 className="text-base md:text-lg font-semibold text-white group-hover:text-purple-200 transition-colors">Pranav Sanjay Chaudhari</h3>
                                         <div className="flex items-center gap-2">
                                             <a href="mailto:pranavchaudhari2006@gmail.com" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all border border-white/5" title="Email">
@@ -621,8 +622,8 @@ const Landing = () => {
                                 <div className="hidden sm:flex shrink-0 w-10 h-10 bg-[#020617] border border-purple-500/40 rounded-full items-center justify-center relative z-20 group-hover:scale-110 group-hover:border-purple-400 transition-all shadow-lg">
                                     <Swords size={16} className="text-purple-400" />
                                 </div>
-                                <div className="text-left flex-1 pl-4 sm:pl-0">
-                                    <div className="flex items-center justify-between gap-4">
+                                <div className="text-left flex-1 pl-2 sm:pl-0 min-w-0">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
                                         <h3 className="text-base md:text-lg font-semibold text-white group-hover:text-purple-200 transition-colors">Aahil Sayed</h3>
                                         <div className="flex items-center gap-2">
                                             <a href="mailto:aahil.sayed24@pccoepune.org" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all border border-white/5" title="Email">
@@ -644,8 +645,8 @@ const Landing = () => {
                                 <div className="hidden sm:flex shrink-0 w-10 h-10 bg-[#020617] border border-purple-500/40 rounded-full items-center justify-center relative z-20 group-hover:scale-110 group-hover:border-purple-400 transition-all shadow-lg">
                                     <Swords size={16} className="text-purple-400" />
                                 </div>
-                                <div className="text-left flex-1 pl-4 sm:pl-0">
-                                    <div className="flex items-center justify-between gap-4">
+                                <div className="text-left flex-1 pl-2 sm:pl-0 min-w-0">
+                                    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
                                         <h3 className="text-base md:text-lg font-semibold text-white group-hover:text-purple-200 transition-colors">Gaurav Jaypatre</h3>
                                         <div className="flex items-center gap-2">
                                             <a href="mailto:gaurav.jaypatre24@pccoepune.org" className="w-7 h-7 rounded-full bg-white/5 flex items-center justify-center text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all border border-white/5" title="Email">
