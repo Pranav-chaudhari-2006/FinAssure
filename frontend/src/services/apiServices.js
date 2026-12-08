@@ -410,30 +410,33 @@ export const aiAPI = {
 
     // Priority 2: Groq Fallback (High Reliability)
     if (GR_KEY && GR_KEY !== 'false') {
-      try {
-        console.log("[Neural Core] Falling back to Groq Engine...");
-        const groqModel = modelType === 'vision'
-          ? "qwen/qwen3.8-27b"
-          : "llama-3.3-70b-versatile";
+      const groqModels = modelType === 'vision'
+        ? ["qwen/qwen3.8-27b"]
+        : ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"];
 
-        const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
-          {
-            model: groqModel,
-            messages,
-            temperature: modelType === 'deep' ? 0.2 : 0.5,
-            response_format: (modelType === 'vision' || modelType === 'deep') ? null : responseFormat
-          },
-          {
-            headers: {
-              'Authorization': `Bearer ${GR_KEY}`,
-              'Content-Type': 'application/json'
+      for (const groqModel of groqModels) {
+        try {
+          console.log(`[Neural Core] Falling back to Groq Engine (${groqModel})...`);
+          const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
+            {
+              model: groqModel,
+              messages,
+              temperature: modelType === 'deep' ? 0.2 : 0.5,
+              response_format: (modelType === 'vision' || modelType === 'deep') ? null : responseFormat
             },
-            timeout: 60000
-          }
-        );
-        if (response.data?.choices?.[0]?.message?.content) return response.data.choices[0].message.content;
-      } catch (e) {
-        console.error("[Neural Core] Groq Fallback failed:", e.message);
+            {
+              headers: {
+                'Authorization': `Bearer ${GR_KEY}`,
+                'Content-Type': 'application/json'
+              },
+              timeout: 60000
+            }
+          );
+          if (response.data?.choices?.[0]?.message?.content) return response.data.choices[0].message.content;
+        } catch (e) {
+          console.error(`[Neural Core] Groq Fallback (${groqModel}) failed:`, e.message);
+          if (e.response?.status === 401) break;
+        }
       }
     }
 
@@ -972,8 +975,10 @@ export const financialDataAPI = {
   getHistoricalCrypto: async (id) => {
     try {
       const apiKey = getSafeEnv('COINGECKO_API_KEY');
+      const baseUrl = `https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=1`;
+      const url = apiKey && apiKey.startsWith('CG-') ? `${baseUrl}&x_cg_demo_api_key=${apiKey}` : baseUrl;
       // Using 1 day range for intraday granularity as requested by user
-      const res = await axios.get(`https://api.coingecko.com/api/v3/coins/${id}/market_chart?vs_currency=usd&days=1&x_cg_demo_api_key=${apiKey}`);
+      const res = await axios.get(url);
       if (res.data && res.data.prices) {
         return res.data.prices.map(p => ({ time: p[0], val: p[1] }));
       }
@@ -1179,9 +1184,11 @@ export const financialDataAPI = {
       if (!symbol) return { symbol: 'UNKNOWN', price: 0 };
       const cleanSymbol = symbol.toLowerCase().trim();
       const apiKey = getSafeEnv('COINGECKO_API_KEY');
+      const baseUrl = `https://api.coingecko.com/api/v3/simple/price?ids=${cleanSymbol}&vs_currencies=usd&include_24hr_change=true`;
+      const url = apiKey && apiKey.startsWith('CG-') ? `${baseUrl}&x_cg_demo_api_key=${apiKey}` : baseUrl;
 
       console.log(`[Neural Crypto] Syncing live price for: ${cleanSymbol}`);
-      const response = await axios.get(`https://api.coingecko.com/api/v3/simple/price?ids=${cleanSymbol}&vs_currencies=usd&include_24hr_change=true&x_cg_demo_api_key=${apiKey}`, { timeout: 8000 });
+      const response = await axios.get(url, { timeout: 8000 });
 
       if (response.data && response.data[cleanSymbol]) {
         const data = response.data[cleanSymbol];
@@ -1204,7 +1211,9 @@ export const financialDataAPI = {
   getTrendingCrypto: async () => {
     try {
       const apiKey = getSafeEnv('COINGECKO_API_KEY');
-      const res = await axios.get(`https://api.coingecko.com/api/v3/search/trending?x_cg_demo_api_key=${apiKey}`, { timeout: 8000 });
+      const baseUrl = `https://api.coingecko.com/api/v3/search/trending`;
+      const url = apiKey && apiKey.startsWith('CG-') ? `${baseUrl}?x_cg_demo_api_key=${apiKey}` : baseUrl;
+      const res = await axios.get(url, { timeout: 8000 });
       if (res.data && res.data.coins) {
         return res.data.coins.slice(0, 10).map(c => ({
           id: c.item.id,
