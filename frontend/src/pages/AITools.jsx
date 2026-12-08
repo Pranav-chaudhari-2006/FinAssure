@@ -58,17 +58,17 @@ const TiltCard = ({ children, className, depth = 5, glowColor = "rgba(251, 113, 
 };
 
 // === TYPEWRITER EFFECT ===
-const TypewriterText = ({ text, speed = 10 }) => {
+const TypewriterText = ({ text, speed = 12, chunk = 12 }) => {
   const [displayedText, setDisplayedText] = useState("");
   useEffect(() => {
     let i = 0;
     const interval = setInterval(() => {
-      setDisplayedText(text.slice(0, i + 1));
-      i++;
+      i = Math.min(text.length, i + chunk);
+      setDisplayedText(text.slice(0, i));
       if (i >= text.length) clearInterval(interval);
     }, speed);
     return () => clearInterval(interval);
-  }, [text, speed]);
+  }, [text, speed, chunk]);
   return <span>{displayedText}</span>;
 };
 
@@ -260,12 +260,12 @@ const AITools = () => {
             {/* Animated Glow Border */}
             <div className="absolute -inset-[1px] bg-gradient-to-r from-rose-500/0 via-rose-500/40 to-rose-500/0 rounded-[2.5rem] opacity-70 group-hover/chatbot:opacity-100 transition-opacity blur-[2px] animate-shimmer-border"></div>
 
-            <Card className="p-0 h-[calc(100dvh-230px)] min-h-[420px] max-h-[750px] flex flex-col bg-[#0B1120]/90 backdrop-blur-3xl border-rose-500/10 rounded-[1.5rem] md:rounded-[2.5rem] shadow-[0_0_60px_rgba(251,113,133,0.1)] relative overflow-hidden z-10 transition-all duration-500">
+            <Card className="p-0 h-[600px] md:h-[750px] flex flex-col bg-[#0B1120]/90 backdrop-blur-3xl border-rose-500/10 rounded-[1.5rem] md:rounded-[2.5rem] shadow-[0_0_60px_rgba(251,113,133,0.1)] relative overflow-hidden z-10 transition-all duration-500">
               {/* Top Pink Gradient Effect */}
               <div className="absolute top-0 left-0 w-full h-[180px] bg-gradient-to-b from-rose-500/[0.08] to-transparent pointer-events-none"></div>
 
               {/* Chat Header */}
-              <div className="p-4 sm:p-6 md:p-10 border-b border-rose-500/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-6 relative z-10">
+              <div className="p-5 sm:p-8 md:p-10 border-b border-rose-500/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 md:gap-6 relative z-10">
                 <div className="flex items-center space-x-4 md:space-x-6">
                   <div className="w-11 h-11 md:w-16 md:h-16 bg-gradient-to-br from-rose-400 to-rose-600 rounded-[1rem] md:rounded-[1.5rem] flex items-center justify-center text-white shadow-[0_0_30px_rgba(251,113,133,0.3)] animate-pulse border-t border-white/20 shrink-0">
                     <Bot size={24} className="md:w-8 md:h-8" />
@@ -340,14 +340,14 @@ const AITools = () => {
               </div>
 
               {/* Input Area */}
-              <div className="p-3 sm:p-6 bg-[#0B1120]/80 backdrop-blur-3xl border-t border-rose-500/10 relative">
-                <form onSubmit={handleBudgetChat} className="flex gap-2 sm:gap-4 items-center max-w-5xl mx-auto">
+              <div className="p-4 sm:p-6 md:p-8 bg-[#0B1120]/80 backdrop-blur-3xl border-t border-rose-500/10 relative">
+                <form onSubmit={handleBudgetChat} className="flex gap-3 sm:gap-4 items-center max-w-5xl mx-auto">
                   <div className="relative flex-1 group">
                     <Input
                       placeholder="Ask finance related Query..."
                       value={budgetInput}
                       onChange={(e) => setBudgetInput(e.target.value)}
-                      className="w-full h-11 sm:h-16 bg-white/[0.03] border-white/10 focus:border-rose-400/40 focus:ring-rose-400/10 text-white text-sm px-4 sm:px-8 rounded-2xl transition-all shadow-inner placeholder:text-[#94A3B8]/30"
+                      className="w-full h-12 sm:h-16 bg-white/[0.03] border-white/10 focus:border-rose-400/40 focus:ring-rose-400/10 text-white text-sm px-5 sm:px-8 rounded-2xl transition-all shadow-inner placeholder:text-[#94A3B8]/30"
                     />
                     <div className="hidden sm:block absolute right-4 top-1/2 -translate-y-1/2 opacity-0 group-focus-within:opacity-100 transition-opacity">
                       <span className="text-[10px] text-rose-400 font-extrabold tracking-widest uppercase text-glow-pink">Stream: Active</span>
@@ -356,7 +356,7 @@ const AITools = () => {
                   <Button
                     type="submit"
                     disabled={budgetLoading || !budgetInput.trim()}
-                    className={`h-11 w-11 sm:h-16 sm:w-16 shrink-0 rounded-2xl transition-all border-t border-white/10 ${budgetInput.trim()
+                    className={`h-12 w-12 sm:h-16 sm:w-16 shrink-0 rounded-2xl transition-all border-t border-white/10 ${budgetInput.trim()
                       ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-[0_10px_25px_-5px_rgba(251,113,133,0.4)] scale-100 active:scale-95'
                       : 'bg-white/5 text-slate-500 scale-95 opacity-50'
                       }`}

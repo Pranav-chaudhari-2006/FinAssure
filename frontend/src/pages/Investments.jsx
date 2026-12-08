@@ -169,14 +169,16 @@ const Investments = () => {
         const rate = await financialDataAPI.getExchangeRate().catch(() => 87.5);
         setUsdInr(rate);
 
-        // Fetch Prices (Independent try-catches for robustness)
+        // Fetch Prices in parallel (Independent catches for robustness)
         const fetchPrices = async () => {
           try {
-            const metals = await financialDataAPI.getMetalsPrices();
-            const btc = await financialDataAPI.getCryptoPrice('bitcoin');
-            const eth = await financialDataAPI.getCryptoPrice('ethereum');
-            const trending = await financialDataAPI.getTrendingCrypto();
-            const currenciesResult = await financialDataAPI.getCurrencyPairs();
+            const [metals, btc, eth, trending, currenciesResult] = await Promise.all([
+              financialDataAPI.getMetalsPrices(),
+              financialDataAPI.getCryptoPrice('bitcoin'),
+              financialDataAPI.getCryptoPrice('ethereum'),
+              financialDataAPI.getTrendingCrypto(),
+              financialDataAPI.getCurrencyPairs()
+            ]);
 
             setMarketData(prev => {
               const updatedCurrencies = currenciesResult.map(curr => {

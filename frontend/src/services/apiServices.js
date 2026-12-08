@@ -419,9 +419,45 @@ export const aiAPI = {
   callOpenRouter: async (messages, modelType = 'general', responseFormat = null) => {
     const OR_KEY = getSafeEnv('OPENROUTER_API_KEY');
     const GR_KEY = getSafeEnv('GROQ_API_KEY');
+    const includeResponseFormat = Boolean(responseFormat) && modelType !== 'vision' && modelType !== 'deep';
 
-    // Priority 1: OpenRouter (skip immediately if this key was already marked dead in session)
-    if (OR_KEY && OR_KEY !== 'false' && !isOpenRouterDead(OR_KEY)) {
+    const tryGroq = async () => {
+      if (!GR_KEY || GR_KEY === 'false') return null;
+      const groqModels = modelType === 'vision'
+        ? ["qwen/qwen3.8-27b"]
+        : ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"];
+
+      for (const groqModel of groqModels) {
+        try {
+          console.log(`[Neural Core] Requesting Groq (${groqModel})...`);
+          const payload = {
+            model: groqModel,
+            messages,
+            temperature: modelType === 'deep' ? 0.2 : 0.5,
+            ...(includeResponseFormat ? { response_format: responseFormat } : {})
+          };
+          const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
+            payload,
+            {
+              headers: {
+                'Authorization': `Bearer ${GR_KEY}`,
+                'Content-Type': 'application/json'
+              },
+              timeout: 30000
+            }
+          );
+          const cleaned = stripThinkTags(response.data?.choices?.[0]?.message?.content);
+          if (cleaned) return cleaned;
+        } catch (e) {
+          console.error(`[Neural Core] Groq (${groqModel}) failed:`, e.message);
+          if (e.response?.status === 401) break;
+        }
+      }
+      return null;
+    };
+
+    const tryOpenRouter = async () => {
+      if (!OR_KEY || OR_KEY === 'false' || isOpenRouterDead(OR_KEY)) return null;
       const models = {
         general: [
           "google/gemma-4-31b-it:free",
@@ -445,7 +481,6 @@ export const aiAPI = {
       };
 
       const selectedModels = models[modelType] || models.general;
-      const includeResponseFormat = Boolean(responseFormat) && modelType !== 'vision' && modelType !== 'deep';
 
       for (const model of selectedModels) {
         try {
@@ -465,7 +500,7 @@ export const aiAPI = {
                 'HTTP-Referer': 'https://finassure.app',
                 'X-Title': 'FinAssure'
               },
-              timeout: 90000 // Increased to 90s for vision/heavy loads
+              timeout: modelType === 'vision' ? 45000 : 15000
             }
           );
 
@@ -477,49 +512,24 @@ export const aiAPI = {
         } catch (error) {
           const msg = error.response?.data?.error?.message || error.message;
           console.warn(`[Neural Core] ${model} failed:`, msg);
-          // If rate limited, try next. If key invalid (401), mark dead for this session and fall back to Groq.
           if (error.response?.status === 401) {
             markOpenRouterDead(OR_KEY);
             break;
           }
         }
       }
-    }
+      return null;
+    };
 
-    // Priority 2: Groq Fallback (High Reliability)
-    if (GR_KEY && GR_KEY !== 'false') {
-      const groqModels = modelType === 'vision'
-        ? ["qwen/qwen3.8-27b"]
-        : ["qwen/qwen3.8-27b", "openai/gpt-oss-120b", "openai/gpt-oss-20b"];
-      const includeResponseFormat = Boolean(responseFormat) && modelType !== 'vision' && modelType !== 'deep';
+    // For general text chat, try Groq first (sub-second latency), then OpenRouter; for vision/deep try OpenRouter first, then Groq
+    const primaryFn = modelType === 'general' && GR_KEY ? tryGroq : tryOpenRouter;
+    const secondaryFn = modelType === 'general' && GR_KEY ? tryOpenRouter : tryGroq;
 
-      for (const groqModel of groqModels) {
-        try {
-          console.log(`[Neural Core] Falling back to Groq Engine (${groqModel})...`);
-          const payload = {
-            model: groqModel,
-            messages,
-            temperature: modelType === 'deep' ? 0.2 : 0.5,
-            ...(includeResponseFormat ? { response_format: responseFormat } : {})
-          };
-          const response = await axios.post('https://api.groq.com/openai/v1/chat/completions',
-            payload,
-            {
-              headers: {
-                'Authorization': `Bearer ${GR_KEY}`,
-                'Content-Type': 'application/json'
-              },
-              timeout: 60000
-            }
-          );
-          const cleaned = stripThinkTags(response.data?.choices?.[0]?.message?.content);
-          if (cleaned) return cleaned;
-        } catch (e) {
-          console.error(`[Neural Core] Groq Fallback (${groqModel}) failed:`, e.message);
-          if (e.response?.status === 401) break;
-        }
-      }
-    }
+    const primaryRes = await primaryFn();
+    if (primaryRes) return primaryRes;
+
+    const secondaryRes = await secondaryFn();
+    if (secondaryRes) return secondaryRes;
 
     throw new Error("Neural Sync Failure: AI engines disconnected. Please verify your OpenRouter or Groq keys and REDEPLOY on Vercel.");
   },
