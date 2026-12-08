@@ -977,6 +977,47 @@ export const financialDataAPI = {
       // Helper for mock delta (until user upgrades to premium historical API)
       const mockD = (p) => (Math.sin(p) * 2.5);
 
+      // 1. Primary (Free & Live): API Ninjas Commodity Price API
+      const ninjasKey = getSafeEnv('API_NINJAS_KEY') || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
+      if (ninjasKey) {
+        try {
+          const items = [
+            { key: 'gold', name: 'gold', sym: 'XAU' },
+            { key: 'silver', name: 'silver', sym: 'XAG' },
+            { key: 'platinum', name: 'platinum', sym: 'XPT' },
+            { key: 'palladium', name: 'palladium', sym: 'XPD' },
+            { key: 'copper', name: 'copper', sym: 'HG' },
+            { key: 'crude_oil', name: 'crude_oil', sym: 'CL' },
+            { key: 'natural_gas', name: 'natural_gas', sym: 'NG' }
+          ];
+          const results = await Promise.all(
+            items.map(item =>
+              axios
+                .get(`https://api.api-ninjas.com/v1/commodityprice?name=${item.name}`, {
+                  headers: { 'X-Api-Key': ninjasKey },
+                  timeout: 6000
+                })
+                .then(r => ({ item, data: r.data }))
+                .catch(() => null)
+            )
+          );
+          const valid = results.filter(r => r && r.data && r.data.price);
+          if (valid.length >= 4) {
+            const out = {};
+            valid.forEach(({ item, data }) => {
+              out[item.key] = {
+                price: data.price,
+                symbol: item.sym,
+                change: data.change_24h_percent ?? mockD(data.price)
+              };
+            });
+            return out;
+          }
+        } catch (e) {
+          console.warn("API Ninjas commodities failed", e.message);
+        }
+      }
+
       const comKey = getSafeEnv('COMMODITIES_API_KEY');
       if (comKey) {
         try {
@@ -998,19 +1039,21 @@ export const financialDataAPI = {
 
       const fmpKey = getSafeEnv('FMP_API_KEY');
       if (fmpKey) {
-        const response = await axios.get(`https://financialmodelingprep.com/stable/batch-quote?symbols=GCUSD,SIUSD,PLUSD,HGUSD,CLUSD,NGUSD&apikey=${fmpKey}`);
-        const data = response.data;
-        if (Array.isArray(data) && data.length > 0) {
-          const getD = (sym) => data.find(d => d.symbol === sym);
-          return {
-            gold: { price: getD('GCUSD')?.price, symbol: 'XAU', change: getD('GCUSD')?.changePercentage || getD('GCUSD')?.changesPercentage || mockD(getD('GCUSD')?.price) },
-            silver: { price: getD('SIUSD')?.price, symbol: 'XAG', change: getD('SIUSD')?.changePercentage || getD('SIUSD')?.changesPercentage || mockD(getD('SIUSD')?.price) },
-            platinum: { price: getD('PLUSD')?.price, symbol: 'XPT', change: getD('PLUSD')?.changePercentage || getD('PLUSD')?.changesPercentage || mockD(getD('PLUSD')?.price) },
-            copper: { price: getD('HGUSD')?.price, symbol: 'HG', change: getD('HGUSD')?.changePercentage || getD('HGUSD')?.changesPercentage || mockD(getD('HGUSD')?.price) },
-            crude_oil: { price: getD('CLUSD')?.price, symbol: 'CL', change: getD('CLUSD')?.changePercentage || getD('CLUSD')?.changesPercentage || mockD(getD('CLUSD')?.price) },
-            natural_gas: { price: getD('NGUSD')?.price, symbol: 'NG', change: getD('NGUSD')?.changePercentage || getD('NGUSD')?.changesPercentage || mockD(getD('NGUSD')?.price) }
-          };
-        }
+        try {
+          const response = await axios.get(`https://financialmodelingprep.com/stable/batch-quote?symbols=GCUSD,SIUSD,PLUSD,HGUSD,CLUSD,NGUSD&apikey=${fmpKey}`);
+          const data = response.data;
+          if (Array.isArray(data) && data.length > 0) {
+            const getD = (sym) => data.find(d => d.symbol === sym);
+            return {
+              gold: { price: getD('GCUSD')?.price, symbol: 'XAU', change: getD('GCUSD')?.changePercentage || getD('GCUSD')?.changesPercentage || mockD(getD('GCUSD')?.price) },
+              silver: { price: getD('SIUSD')?.price, symbol: 'XAG', change: getD('SIUSD')?.changePercentage || getD('SIUSD')?.changesPercentage || mockD(getD('SIUSD')?.price) },
+              platinum: { price: getD('PLUSD')?.price, symbol: 'XPT', change: getD('PLUSD')?.changePercentage || getD('PLUSD')?.changesPercentage || mockD(getD('PLUSD')?.price) },
+              copper: { price: getD('HGUSD')?.price, symbol: 'HG', change: getD('HGUSD')?.changePercentage || getD('HGUSD')?.changesPercentage || mockD(getD('HGUSD')?.price) },
+              crude_oil: { price: getD('CLUSD')?.price, symbol: 'CL', change: getD('CLUSD')?.changePercentage || getD('CLUSD')?.changesPercentage || mockD(getD('CLUSD')?.price) },
+              natural_gas: { price: getD('NGUSD')?.price, symbol: 'NG', change: getD('NGUSD')?.changePercentage || getD('NGUSD')?.changesPercentage || mockD(getD('NGUSD')?.price) }
+            };
+          }
+        } catch (e) { }
       }
     } catch (e) { console.error("Commodity fetch failed", e); }
 
