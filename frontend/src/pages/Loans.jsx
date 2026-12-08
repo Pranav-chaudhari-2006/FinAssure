@@ -170,50 +170,9 @@ const Loans = () => {
     requestAnimationFrame(animate);
   }, [loanCalculator]);
 
-  // Determine loans to display: Dynamic Loans based on RBI rate
+  // Determine loans to display: Dynamic Indian Bank Loans based on RBI repo rate
   const displayLoans = React.useMemo(() => {
     let loansList = [...loans];
-
-    // If we have real mortgage rates, synthesize loan objects
-    if (mortgageRates) {
-      const realLoans = [];
-
-      if (mortgageRates['30-year_fixed_rate']) {
-        realLoans.push({
-          id: 'real-30y',
-          bankName: 'Market Mortgage (US Avg)',
-          loanType: 'Home Loan (30Y Fixed)',
-          interestRate: mortgageRates['30-year_fixed_rate'],
-          rating: 5,
-          details: 'Based on current market averages'
-        });
-      }
-      if (mortgageRates['15-year_fixed_rate']) {
-        realLoans.push({
-          id: 'real-15y',
-          bankName: 'Market Mortgage (US Avg)',
-          loanType: 'Home Loan (15Y Fixed)',
-          interestRate: mortgageRates['15-year_fixed_rate'],
-          rating: 4.5,
-          details: 'Based on current market averages'
-        });
-      }
-      if (mortgageRates['5-year_arm']) {
-        realLoans.push({
-          id: 'real-5y',
-          bankName: 'Market Mortgage (US Avg)',
-          loanType: 'Home Loan (5Y ARM)',
-          interestRate: mortgageRates['5-year_arm'],
-          rating: 4.0,
-          details: 'Adjustable Rate Mortgage'
-        });
-      }
-
-      // Prioritize real loans if they exist
-      if (realLoans.length > 0) {
-        loansList = [...realLoans, ...loansList];
-      }
-    }
 
     // --- SMART RATE ADJUSTMENT ENGINE ---
     // Make the mock bank rates "live" by indexing them to the Real Repo Rate.
@@ -320,7 +279,7 @@ const Loans = () => {
                   <>
                     {mortgageRates['30-year_fixed_rate'] && (
                       <div className="bg-black/40 px-3 py-2 rounded-lg border border-white/5 shadow-inner group hover:border-[#16A34A]/30 transition-all flex flex-col justify-center">
-                        <p className="text-[8px] text-[#94A3B8] uppercase font-black tracking-widest mb-1 truncate">30Y Fixed</p>
+                        <p className="text-[8px] text-[#94A3B8] uppercase font-black tracking-widest mb-1 truncate">US 30Y Fixed</p>
                         <div className="flex items-baseline gap-1">
                           <p className="text-lg font-black text-[#22c55e]">{mortgageRates['30-year_fixed_rate']}%</p>
                           <p className="text-[7px] text-[#16A34A]/50 font-bold uppercase">Mkt</p>
@@ -329,7 +288,7 @@ const Loans = () => {
                     )}
                     {mortgageRates['15-year_fixed_rate'] && (
                       <div className="bg-black/40 px-3 py-2 rounded-lg border border-white/5 shadow-inner group hover:border-emerald-500/30 transition-all flex flex-col justify-center">
-                        <p className="text-[8px] text-[#94A3B8] uppercase font-black tracking-widest mb-1 truncate">15Y Fixed</p>
+                        <p className="text-[8px] text-[#94A3B8] uppercase font-black tracking-widest mb-1 truncate">US 15Y Fixed</p>
                         <div className="flex items-baseline gap-1">
                           <p className="text-lg font-black text-emerald-400">{mortgageRates['15-year_fixed_rate']}%</p>
                           <p className="text-[7px] text-emerald-500/50 font-bold uppercase">Mkt</p>

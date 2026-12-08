@@ -669,21 +669,24 @@ const Investments = () => {
               {marketCategory === 'commodities' ? (
                 <>
                   {[
-                    { id: 'gold', title: 'Institutional Gold', price: marketData.gold?.price > 0 ? marketData.gold.price * usdInr : null, history: marketData.history.gold, color: COLORS.gold, icon: <TrendingUp />, change: marketData.gold?.change || 0, currency: '₹' },
-                    { id: 'silver', title: 'Industrial Silver', price: marketData.silver?.price > 0 ? marketData.silver.price * usdInr : null, history: marketData.history.silver, color: COLORS.silver, icon: <TrendingUp />, change: marketData.silver?.change || 0, currency: '₹' },
-                    { id: 'crude', title: 'Global Crude WTI', price: marketData.crude_oil?.price > 0 ? marketData.crude_oil.price * usdInr : null, history: marketData.history.crude, color: COLORS.oil, icon: <TrendingDown />, change: marketData.crude_oil?.change || 0, currency: '₹' },
-                    { id: 'gas', title: 'Natural Gas Henry', price: marketData.natural_gas?.price > 0 ? marketData.natural_gas.price * usdInr : null, history: marketData.history.gas, color: COLORS.gas, icon: <Zap />, change: marketData.natural_gas?.change || 0, currency: '₹' },
-                    { id: 'btc', title: 'Bitcoin Protocol', price: marketData.btc?.price > 0 ? marketData.btc.price : null, history: marketData.history.btc, color: COLORS.btc, icon: <Sparkles />, change: marketData.btc?.change || 0, currency: '$', inr: true },
-                    { id: 'eth', title: 'Ethereum Virtual Machine', price: marketData.eth?.price > 0 ? marketData.eth.price : null, history: marketData.history.eth, color: COLORS.eth, icon: <PieChartIcon />, change: marketData.eth?.change || 0, currency: '$', inr: true }
+                    { id: 'gold', title: 'Institutional Gold', unit: 'per troy oz', price: marketData.gold?.price > 0 ? marketData.gold.price * usdInr : null, history: marketData.history.gold, color: COLORS.gold, icon: <TrendingUp />, change: marketData.gold?.change || 0, currency: '₹' },
+                    { id: 'silver', title: 'Industrial Silver', unit: 'per troy oz', price: marketData.silver?.price > 0 ? marketData.silver.price * usdInr : null, history: marketData.history.silver, color: COLORS.silver, icon: <TrendingUp />, change: marketData.silver?.change || 0, currency: '₹' },
+                    { id: 'crude', title: 'Global Crude WTI', unit: 'per barrel', price: marketData.crude_oil?.price > 0 ? marketData.crude_oil.price * usdInr : null, history: marketData.history.crude, color: COLORS.oil, icon: <TrendingDown />, change: marketData.crude_oil?.change || 0, currency: '₹' },
+                    { id: 'gas', title: 'Natural Gas Henry', unit: 'per MMBtu', price: marketData.natural_gas?.price > 0 ? marketData.natural_gas.price * usdInr : null, history: marketData.history.gas, color: COLORS.gas, icon: <Zap />, change: marketData.natural_gas?.change || 0, currency: '₹' },
+                    { id: 'btc', title: 'Bitcoin Protocol', unit: 'spot USD', price: marketData.btc?.price > 0 ? marketData.btc.price : null, history: marketData.history.btc, color: COLORS.btc, icon: <Sparkles />, change: marketData.btc?.change || 0, currency: '$', inr: true },
+                    { id: 'eth', title: 'Ethereum Virtual Machine', unit: 'spot USD', price: marketData.eth?.price > 0 ? marketData.eth.price : null, history: marketData.history.eth, color: COLORS.eth, icon: <PieChartIcon />, change: marketData.eth?.change || 0, currency: '$', inr: true }
                   ].sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).map((item) => (
                     <TiltCard key={item.id} className="bg-slate-900/60 border border-slate-800 rounded-3xl p-5 sm:p-8 min-h-[300px] sm:h-[340px] shadow-3xl">
                       <div className="flex justify-between items-center mb-4">
                         <div>
                           <h3 className="text-[10px] font-black uppercase tracking-[0.3em]" style={{ color: item.color.stop1 }}>{item.title}</h3>
-                          <div className="text-2xl font-black text-white mt-1">
-                            {item.price != null && !isNaN(item.price) && item.price > 0
-                              ? `${item.currency}${item.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
-                              : '--'}
+                          <div className="text-2xl font-black text-white mt-1 flex items-baseline gap-2 flex-wrap">
+                            <span>
+                              {item.price != null && !isNaN(item.price) && item.price > 0
+                                ? `${item.currency}${item.price.toLocaleString(undefined, { maximumFractionDigits: 2 })}`
+                                : '--'}
+                            </span>
+                            {item.unit && <span className="text-[10px] font-bold text-slate-400 lowercase tracking-normal">{item.unit}</span>}
                           </div>
                           {item.inr && item.price != null && !isNaN(item.price) && item.price > 0 && (
                             <div className="text-[10px] font-black text-slate-500/60 mt-0.5 tracking-wider italic">

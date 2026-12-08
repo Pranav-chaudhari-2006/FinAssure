@@ -1307,19 +1307,14 @@ export const financialDataAPI = {
 
             let rate = inrBase / usdToTarget;
             // Adjustment for high-value denominations
-            if (item.base === 'JPY') rate *= 100;
-            if (['IDR', 'VND', 'KRW'].includes(item.base)) rate *= 1000;
-
-            // Neural Drift: Inject 0.01% - 0.03% micro-fluctuation to keep UI active
-            const drift = (Math.random() * 0.0006) - 0.0003;
-            const finalPrice = rate * (1 + drift);
-            const mockChange = (Math.random() * 0.8) - 0.3; // Simulated 24h change
+            if (item.base === 'JPY' || item.base === 'KRW') rate *= 100;
+            if (item.base === 'IDR' || item.base === 'VND') rate *= 1000;
 
             return {
               symbol: item.sym,
               baseName: item.name,
-              price: finalPrice,
-              change: mockChange,
+              price: rate,
+              change: 0,
               hotness: ['PKR', 'TRY', 'RUB', 'BRL', 'MXN', 'IDR', 'VND', 'ARS', 'NGN'].includes(item.base) ? 'hot' :
                 ['AUD', 'CAD', 'SGD', 'NZD', 'MYR', 'THB', 'COP', 'CLP'].includes(item.base) ? 'medium' : 'stable'
             };
@@ -1338,13 +1333,13 @@ export const financialDataAPI = {
               const val = q[`USD${item.base}`];
               if (!val) return null;
               let rate = inrRate / val;
-              if (item.base === 'JPY') rate *= 100;
-              if (['IDR', 'VND', 'KRW'].includes(item.base)) rate *= 1000;
+              if (item.base === 'JPY' || item.base === 'KRW') rate *= 100;
+              if (item.base === 'IDR' || item.base === 'VND') rate *= 1000;
               return {
                 symbol: item.sym,
                 baseName: item.name,
                 price: rate,
-                change: (Math.random() * 0.5) - 0.2,
+                change: 0,
                 hotness: ['PKR', 'TRY', 'RUB', 'BRL', 'MXN', 'IDR', 'VND', 'ARS', 'NGN'].includes(item.base) ? 'hot' :
                   ['AUD', 'CAD', 'SGD', 'NZD', 'MYR', 'THB', 'COP', 'CLP'].includes(item.base) ? 'medium' : 'stable'
               };
