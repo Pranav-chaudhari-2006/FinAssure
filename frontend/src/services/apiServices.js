@@ -295,10 +295,8 @@ export const recurringAPI = {
 };
 
 const getSafeEnv = (key) => {
-  const primary = (process.env[key] || process.env[`REACT_APP_${key}`] || "").trim();
-  if (primary && primary !== 'false' && primary !== 'undefined') return primary;
-  const secondary = (process.env[key + '_G'] || process.env[`REACT_APP_${key}_G`] || "").trim();
-  return secondary;
+  const val = (process.env[key] || process.env[`REACT_APP_${key}`] || "").trim();
+  return (val && val !== 'false' && val !== 'undefined') ? val : "";
 };
 
 // Diagnostic: Log which keys are visible (censored)
@@ -746,31 +744,6 @@ export const financialDataAPI = {
     const cleanQuery = (query || '').trim();
     if (!cleanQuery) return [];
 
-    // 1. Primary: Twelve Data (Tradient search endpoint /v1/api/market/search returns 404)
-    const twelveKey = getSafeEnv('TWELVEDATA_API_KEY');
-    if (twelveKey) {
-      try {
-        console.log(`[Stock Search] Querying Twelve Data for: ${cleanQuery}`);
-        const res = await axios.get(
-          `https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(cleanQuery)}&apikey=${twelveKey}`,
-          { timeout: 8000 }
-        );
-        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
-          return res.data.data
-            .filter(s => s.instrument_type === 'Common Stock')
-            .slice(0, 10)
-            .map(s => ({
-              symbol: s.symbol,
-              name: s.instrument_name,
-              exchange: s.exchange
-            }));
-        }
-      } catch (e) {
-        console.warn("[Stock Search] Twelve Data failed:", e.message);
-      }
-    }
-
-    // 2. Fallback: Curated popular NSE/Global tickers (Tradient price endpoint resolves their live prices)
     const popularStocks = [
       { symbol: 'RELIANCE', name: 'Reliance Industries Ltd', exchange: 'NSE' },
       { symbol: 'TCS', name: 'Tata Consultancy Services Ltd', exchange: 'NSE' },
@@ -797,9 +770,66 @@ export const financialDataAPI = {
       { symbol: 'ZOMATO', name: 'Zomato Ltd', exchange: 'NSE' }
     ];
     const qLower = cleanQuery.toLowerCase();
-    return popularStocks.filter(
+    const nseMatches = popularStocks.filter(
       s => s.symbol.toLowerCase().includes(qLower) || s.name.toLowerCase().includes(qLower)
-    ).slice(0, 10);
+    );
+
+    let remoteMatches = [];
+    // 1. Twelve Data (Tradient search endpoint /v1/api/market/search returns 404)
+    const twelveKey = getSafeEnv('TWELVEDATA_API_KEY');
+    if (twelveKey) {
+      try {
+        const res = await axios.get(
+          `https://api.twelvedata.com/symbol_search?symbol=${encodeURIComponent(cleanQuery)}&apikey=${twelveKey}`,
+          { timeout: 6000 }
+        );
+        if (res.data?.data && Array.isArray(res.data.data) && res.data.data.length > 0) {
+          remoteMatches = res.data.data
+            .filter(s => s.instrument_type === 'Common Stock')
+            .slice(0, 10)
+            .map(s => ({
+              symbol: s.symbol,
+              name: s.instrument_name,
+              exchange: s.exchange
+            }));
+        }
+      } catch (e) {
+        console.warn("[Stock Search] Twelve Data failed:", e.message);
+      }
+    }
+
+    // 2. Finnhub Stock Search fallback (uses NEWS_API_KEY_2)
+    if (remoteMatches.length === 0) {
+      const finnhubKey = getSafeEnv('NEWS_API_KEY_2');
+      if (finnhubKey) {
+        try {
+          const res = await axios.get(
+            `https://finnhub.io/api/v1/search?q=${encodeURIComponent(cleanQuery)}&token=${finnhubKey}`,
+            { timeout: 6000 }
+          );
+          if (Array.isArray(res.data?.result) && res.data.result.length > 0) {
+            remoteMatches = res.data.result
+              .filter(s => s.type === 'Common Stock')
+              .slice(0, 10)
+              .map(s => ({
+                symbol: s.symbol,
+                name: s.description || s.displaySymbol || s.symbol,
+                exchange: 'US/Global'
+              }));
+          }
+        } catch (e) {
+          console.warn("[Stock Search] Finnhub failed:", e.message);
+        }
+      }
+    }
+
+    const seen = new Set();
+    return [...nseMatches, ...remoteMatches].filter(item => {
+      const key = `${item.symbol}:${item.exchange}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 10);
   },
 
   getStockPrice: async (symbol) => {
@@ -853,6 +883,73 @@ export const financialDataAPI = {
         console.warn(`[Tradient Price] No valid price data for ${tradientSymbol}`);
       } catch (tradientError) {
         console.error(`[Tradient Price] API Error for ${tradientSymbol}:`, tradientError.message);
+      }
+
+      // Fallback 1: Twelve Data Quote (for global/US tickers or NSE fallback)
+      const twelveKey = getSafeEnv('TWELVEDATA_API_KEY');
+      if (twelveKey) {
+        try {
+          const tdRes = await axios.get(
+            `https://api.twelvedata.com/quote?symbol=${encodeURIComponent(cleanSymbol)}&apikey=${twelveKey}`,
+            { timeout: 8000 }
+          );
+          const td = tdRes.data;
+          const rawClose = parseFloat(td?.close || 0);
+          if (rawClose > 0) {
+            const rawOpen = parseFloat(td?.open || rawClose);
+            const rawHigh = parseFloat(td?.high || rawClose);
+            const rawLow = parseFloat(td?.low || rawClose);
+            const fx = (td.currency && td.currency.toUpperCase() !== 'INR')
+              ? await financialDataAPI.getExchangeRate()
+              : 1;
+            const price = parseFloat((rawClose * fx).toFixed(2));
+            const open = parseFloat((rawOpen * fx).toFixed(2));
+            const change = price - open;
+            return {
+              symbol: cleanSymbol,
+              price,
+              change,
+              changePercent: open > 0 ? ((change / open) * 100) : 0,
+              high: parseFloat((rawHigh * fx).toFixed(2)),
+              low: parseFloat((rawLow * fx).toFixed(2)),
+              open,
+              source: 'TwelveData',
+              currency: 'INR'
+            };
+          }
+        } catch (e) {
+          console.warn(`[TwelveData Price] Failed for ${cleanSymbol}:`, e.message);
+        }
+      }
+
+      // Fallback 2: Finnhub Quote (US stocks, converted to INR)
+      const finnhubKey = getSafeEnv('NEWS_API_KEY_2');
+      if (finnhubKey) {
+        try {
+          const fhRes = await axios.get(
+            `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(tradientSymbol)}&token=${finnhubKey}`,
+            { timeout: 8000 }
+          );
+          const fh = fhRes.data;
+          if (fh && parseFloat(fh.c) > 0) {
+            const fx = await financialDataAPI.getExchangeRate();
+            const price = parseFloat((fh.c * fx).toFixed(2));
+            const prevClose = parseFloat(((fh.pc || fh.c) * fx).toFixed(2));
+            return {
+              symbol: cleanSymbol,
+              price,
+              change: parseFloat((price - prevClose).toFixed(2)),
+              changePercent: parseFloat(fh.dp || 0),
+              high: parseFloat(((fh.h || fh.c) * fx).toFixed(2)),
+              low: parseFloat(((fh.l || fh.c) * fx).toFixed(2)),
+              open: parseFloat(((fh.o || fh.c) * fx).toFixed(2)),
+              source: 'Finnhub',
+              currency: 'INR'
+            };
+          }
+        } catch (e) {
+          console.warn(`[Finnhub Price] Failed for ${tradientSymbol}:`, e.message);
+        }
       }
 
       // Fallback: Return zero to signal UI to use existing DB price
