@@ -978,7 +978,7 @@ export const financialDataAPI = {
       const mockD = (p) => (Math.sin(p) * 2.5);
 
       // 1. Primary (Free & Live): API Ninjas Commodity Price API
-      const ninjasKey = getSafeEnv('API_NINJAS_KEY') || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
+      const ninjasKey = getSafeEnv('API_NINJAS_KEY');
       if (ninjasKey) {
         try {
           const items = [
@@ -1371,7 +1371,8 @@ export const financialDataAPI = {
   },
   getBenchmarkRate: async () => {
     try {
-      const ninjasKey = getSafeEnv('API_NINJAS_KEY') || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
+      const ninjasKey = getSafeEnv('API_NINJAS_KEY');
+      if (!ninjasKey) return { benchmark: 6.50 };
       const response = await axios.get('https://api.api-ninjas.com/v2/interestrate?rate=central_bank_in', {
         headers: { 'X-Api-Key': ninjasKey },
         timeout: 5000
@@ -1384,7 +1385,8 @@ export const financialDataAPI = {
   },
   getMortgageRates: async () => {
     try {
-      const ninjasKey = getSafeEnv('API_NINJAS_KEY') || 'W5W3ziDRNbwcmmHNlzmQyDVHxPArrPl5dasCaclJ';
+      const ninjasKey = getSafeEnv('API_NINJAS_KEY');
+      if (!ninjasKey) return [];
       const response = await axios.get('https://api.api-ninjas.com/v1/mortgagerate', {
         headers: { 'X-Api-Key': ninjasKey },
         timeout: 5000
